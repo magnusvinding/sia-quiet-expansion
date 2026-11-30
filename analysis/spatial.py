@@ -1,0 +1,199 @@
+"""Fresh spatial sampling for the eight-shape and speed comparisons.
+
+Each archived C++ call samples the causal geometry of blocked launches. Its
+importance and control-variate weights enter the prior integrals before division.
+The saved outputs are sufficient statistics summed within random scrambles.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+import numpy as np
+import pandas as pd
+from scipy.stats import qmc
+from common import BY_KEY, MAIN, PRIORS, Q_EDGES, Q_PRIORS, RHO, ROOT, SHAPES, exact_evidence, prior_tail, simulation_compiler
+from geometry import prepare
+
+FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
+RANGES = ((-9, 11), (-9, 5.2), (-16, 10), (-22, 16))
+BINS = 4096
+MUGRID = np.linspace(-1, 10, 65537)
+MODES = ("uniform", "0.1", "0.5", "0.9")
+SPEED_BINS = np.linspace(0., 1., 11)
+
+
+def batch(work, shape, mode, index, power, geometry):
+    seed = 335987 + 104729*index
+    samples = qmc.Sobol(7, scramble=True, bits=52, seed=seed).random_base2(power)
+    if mode != "uniform":
+        samples[:, 1] = float(mode)
+    run = subprocess.run([str(work / "spatial"), str(4736999+3419021*index), "uniform"],
+                         input=samples.astype("<f8").tobytes(), cwd=work/shape,
+                         capture_output=True, check=True)
+    mu, v, u0, empty, outside, inside, birth, arrival, distance, loud, ref = (
+        np.frombuffer(run.stdout, dtype="<f8").reshape(len(samples), 11).T)
+    if not np.isfinite([mu, v, empty, outside, inside, distance, loud]).all():
+        raise ValueError("Nonfinite spatial estimate")
+    logmu = np.log10(mu)
+    logz = logmu + 3*np.log10(v)
+    z = mu*v**3
+    surviving = np.exp(np.interp(logz, geometry["logz"], geometry["logD"]))
+    enclosed = np.exp(np.interp(logz, geometry["logz"], geometry["logC"]))
+    mass = RHO*geometry["S"]*(-np.expm1(-z))/(mu*surviving)
+    # Bin directly in loud fraction to preserve the very narrow upper q intervals.
+    qbin = np.searchsorted(Q_EDGES[1:-1], 1-loud, side="right")
+    vbin = np.minimum((10*v).astype(int), 9)
+    vsq, moments, quantiles = [], [], []
+    for prior in PRIORS:
+        tail = prior_tail(logmu, prior)
+        lower = np.maximum(-1., logmu)
+        if prior == PRIORS[0]:
+            y0 = lower + u0*(10.-lower)
+        else:
+            y0 = np.interp((1-u0)*tail, prior_tail(MUGRID, prior)[::-1], MUGRID[::-1])
+        mu0 = 10.**y0
+        p = mu/mu0
+        w = tail/len(mu)
+        moments.append([np.dot(w, value) for value in
+                        (empty, outside, inside, empty*p, outside*p, empty*(loud<=.1))])
+        if mode == "uniform":
+            vsq.append(np.bincount(vbin*10+qbin, weights=w*empty, minlength=100).reshape(10,10))
+            values = (mass, 1000*distance, mu0*geometry["H"]/(geometry["S"]*RHO),
+                      mu0/mu*enclosed/surviving)
+            hist = []
+            for i, (value, (lo, hi)) in enumerate(zip(values, RANGES)):
+                coordinate = np.log10(np.maximum(value, 1e-40))
+                bins = np.clip(((coordinate-lo)/(hi-lo)*BINS).astype(int), 0, BINS-1)
+                weights = w * (inside if i==1 else empty-outside)
+                hist.append(np.bincount(bins, weights=weights, minlength=BINS))
+            quantiles.append(hist)
+    return np.array(moments), np.array(vsq), np.array(quantiles)
+
+
+def simulate(cache, shapes, batches, power, workers):
+    cache.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        subprocess.run([simulation_compiler(), "-O3", "-std=c++17", str(ROOT/"model"/"spatial.cpp"),
+                        "-o", str(work/"spatial")], check=True)
+        qmc.Sobol(7, scramble=True, seed=1).random(1)
+        for shape in shapes:
+            prepare(BY_KEY[shape], work/shape)
+            with np.load(work/shape/"geometry.npz") as d:
+                geometry = dict(d)
+            saved = {"batches": batches, "power": power}
+            modes = MODES if shape in MAIN else ("uniform",)
+            for mode in modes:
+                def draw(i):
+                    return batch(work, shape, mode, 4400+i, power, geometry)
+                with ThreadPoolExecutor(workers) as pool:
+                    rows = list(pool.map(draw, range(batches)))
+                saved["moments_"+mode] = np.array([r[0] for r in rows])
+                if mode == "uniform":
+                    saved["qv"] = np.array([r[1] for r in rows])
+                    saved["hist"] = np.mean([r[2] for r in rows], axis=0)
+            target = cache/(shape+".npz")
+            with tempfile.NamedTemporaryFile(dir=cache, delete=False) as f:
+                np.savez_compressed(f, **saved)
+                Path(f.name).replace(target)
+            print(f"Finished {shape}", flush=True)
+
+
+def replay_main(reference, scratch):
+    """Regenerate the main spatial samples and verify every array before integration."""
+    simulate(scratch, MAIN, batches=32, power=15, workers=4)
+    for shape in MAIN:
+        with np.load(reference / (shape + ".npz")) as old, np.load(scratch / (shape + ".npz")) as new:
+            if set(old.files) != set(new.files):
+                raise ValueError(f"Exact spatial replay failed for {shape}.npz: array names differ.")
+            for key in old.files:
+                # ZIP metadata is irrelevant. On the pinned Linux environment the
+                # array payloads, including floating-point bit patterns, agree.
+                a, b = old[key], new[key]
+                if a.dtype != b.dtype or a.shape != b.shape or a.tobytes() != b.tobytes():
+                    raise ValueError(
+                        f"Exact spatial replay failed for {shape}.npz, array {key}. "
+                        "Array types, dimensions and all bits must match. Compiler and math-library "
+                        "differences can affect floating-point results. See SIMULATIONS.md for "
+                        "running the sampler independently on this platform."
+                    )
+    for shape in SHAPES:
+        if shape not in MAIN:
+            shutil.copyfile(reference / (shape + ".npz"), scratch / (shape + ".npz"))
+    print(f"Reproduced all arrays in {len(MAIN)} benchmark spatial files.", flush=True)
+    return scratch, len(MAIN)
+
+
+def summarize(cache, output):
+    speeds, occupancy, outcomes, medians, qv, speed_tail = [], [], [], [], [], []
+    for shape in SHAPES:
+        with np.load(cache/(shape+".npz")) as data:
+            hist = data["hist"]
+            for mode in (m for m in MODES if "moments_"+m in data):
+                mom = data["moments_"+mode].mean(axis=0)
+                for j, prior in enumerate(PRIORS):
+                    e, o, direct_inside, ep, op, high = mom[j]
+                    z, zp, no_civ = exact_evidence(prior)
+                    for qp, fraction in Q_PRIORS.items():
+                        den = fraction*e + (1-fraction)*z
+                        inside = fraction*(e-o)
+                        independent_inside = fraction*(ep-op)
+                        outside = fraction*o + (1-fraction)*z
+                        independent_outside = fraction*op + (1-fraction)*zp
+                        label = (shape, prior, qp)
+                        speeds.append((*label, mode, 100*fraction*high/den))
+                        if mode != "uniform":
+                            continue
+                        occupancy.append((*label, 100*inside/den))
+                        for figure, numerators in (
+                            ("explanations", (inside, fraction*(o-z), z-no_civ, no_civ)),
+                            ("own_expansion", (inside-independent_inside, independent_inside,
+                                               outside-independent_outside, independent_outside))):
+                            np.testing.assert_allclose(sum(numerators), den, rtol=1e-12)
+                            outcomes.extend((*label, figure, i, 100*n/den) for i,n in enumerate(numerators,1))
+                        weights = fraction*data["qv"][:,j].mean(axis=0)
+                        atom = (1-fraction)*z/10
+                        for vi, row in enumerate(weights):
+                            qv.append((*label, vi/10, (vi+1)/10, True, 0, 0, 100*atom/den))
+                            qv.extend((*label, vi/10, (vi+1)/10, False, lo, hi, 100*w/den)
+                                      for lo,hi,w in zip(Q_EDGES[:-1], Q_EDGES[1:], row))
+                        speed_tail.append((*label, 100*(weights[5:].sum()+5*atom)/den))
+            for j, prior in enumerate(PRIORS):
+                for name, h, (lo, hi) in zip(FIELDS, hist[j], RANGES):
+                    cdf = np.maximum.accumulate(np.r_[0.,np.cumsum(h)]/h.sum())
+                    q = 10**np.interp([.05,.5,.95], cdf, np.linspace(lo, hi, BINS+1))
+                    medians.append((shape, prior, name, *q))
+    output.mkdir(parents=True, exist_ok=True)
+    keys = ["shape", "mu0_prior", "q_prior"]
+    for name, rows, columns in (
+        ("speed_comparison", speeds, keys+["speed", "q_ge_90_percent"]),
+        ("inside_by_shape", occupancy, keys+["inside_percent"]),
+        ("outcomes", outcomes, keys+["figure", "category", "posterior_percent"]),
+        ("conditional_territories", medians, ["shape","mu0_prior","metric","p05","median","p95"]),
+        ("speed_q_joint", qv, keys+["v_lower","v_upper","q_atom","q_lower","q_upper","posterior_percent"]),
+        ("speed_above_half", speed_tail, keys+["posterior_percent"])):
+        pd.DataFrame(rows, columns=columns).to_csv(output/(name+".csv"), index=False)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cache", type=Path, default=ROOT/"data"/"spatial")
+    p.add_argument("--out", type=Path, default=ROOT/"replication_results")
+    p.add_argument("--simulate", action="store_true")
+    p.add_argument("--shapes", nargs="+", choices=SHAPES, default=SHAPES)
+    p.add_argument("--batches", type=int, default=32)
+    p.add_argument("--power", type=int, default=15)
+    p.add_argument("--workers", type=int, default=4)
+    ns=p.parse_args()
+    if ns.simulate:
+        if min(ns.batches,ns.power,ns.workers)<1:
+            p.error("Batches, power and workers must be positive.")
+        simulate(ns.cache, ns.shapes, ns.batches, ns.power, ns.workers)
+    else:
+        summarize(ns.cache, ns.out)

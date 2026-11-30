@@ -1,0 +1,94 @@
+"""Positive cell quadrature for common-speed fronts in flat Lambda-CDM."""
+import json
+from math import comb
+from pathlib import Path
+
+import numpy as np
+from scipy.integrate import cumulative_simpson
+from scipy.interpolate import PchipInterpolator
+from shapes import raw, legendre_unit
+
+H0 = 67.4 * (365.25 * 86400 * 1e9) / 3.0856775814913673e19
+OM, OR = 0.315, 9.2e-5
+OL = 1-OM-OR
+FOUR_PI_3 = 4*np.pi/3
+RHO = 172931.3073611864
+
+
+def cosmology(n):
+    scale = np.linspace(0,1,n)
+    denominator = H0*np.sqrt(OR+OM*scale+OL*scale**4)
+    time = cumulative_simpson(scale/denominator,x=scale,initial=0)
+    conformal = cumulative_simpson(1/denominator,x=scale,initial=0)
+    return scale,time,conformal
+
+
+def prepare(shape, directory, n=65537):
+    directory = Path(directory)
+    directory.mkdir(exist_ok=True,parents=True)
+    scale, age, eta = cosmology(131073)
+    start_eta = float(PchipInterpolator(age,eta)(shape.start))
+    extent = eta[-1]-start_eta
+    u = np.linspace(0,extent,n)
+    a = PchipInterpolator(eta,scale)(start_eta+u)
+    t = PchipInterpolator(eta,age)(start_eta+u)
+    t[0], t[-1] = shape.start, age[-1]
+    h = raw(t,shape) / raw(t[-1], shape)[0]
+    formation = PchipInterpolator(u,h*a)
+    spacing = extent/(n-1)
+    unit, weights = legendre_unit(6)
+    nodes = u[:-1,None] + spacing*unit
+    density = np.maximum(formation(nodes),0)
+    cell_mass = spacing*weights*density
+    # moments[k,i] = integral g(b)(u_i-b)^k db, with g=h*a.
+    moments = np.zeros((4,n))
+    for k in range(4):
+        increments = np.sum(cell_mass * (spacing*(1-unit))**k,axis=1)
+        for j in range(k):
+            increments += comb(k,j)*spacing**(k-j)*moments[j,:-1]
+        moments[k,1:] = np.cumsum(increments)
+    measure = np.sum(cell_mass*(extent-nodes)**3,axis=1)
+    light_mass = moments[3,-1]
+    assert abs(measure.sum()/light_mass-1)<2e-11
+    S = FOUR_PI_3*light_mass
+    H = moments[0,-1]
+    moments /= light_mass
+    exposure = PchipInterpolator(u,moments[3])
+    # Continuous velocity and intensity lookups are smooth in log10(mu*v^3).
+    panels = 256
+    x,w = legendre_unit(24)
+    qnodes = (extent/panels)*(np.arange(panels)[:,None]+x)
+    qweights = ((extent/panels)*np.maximum(formation(qnodes),0)*w).ravel()
+    qnodes = qnodes.ravel()
+    light_weights = qweights*(extent-qnodes)**3/light_mass
+    B = np.maximum(exposure(qnodes),0)
+    assert max(abs(light_weights.sum()-1),abs(qweights.sum()/H-1))<5e-8
+    logz = np.linspace(-18,10,7001)
+    values = []
+    for group in np.array_split(logz,110):
+        optical_depth = (10.**group)[:,None]*B
+        unclaimed = np.exp(-optical_depth)
+        values.append(np.stack((unclaimed@qweights,(-np.expm1(-optical_depth))@qweights,
+                                unclaimed@light_weights),axis=-1))
+    D, C, f = np.vstack(values).T
+    assert np.all(D>0) and np.all(C>0) and np.all(f>0)
+    assert np.max(np.abs((C+D)/H-1))<5e-8
+    np.savez(directory/'geometry.npz',logz=logz,logD=np.log(D),logC=np.log(C),logf=np.log(f),S=S,H=H)
+    # The spatial engine needs all four backward-cone moments and light-cone time quantiles.
+    np.r_[float(n-1),extent,moments.T.ravel(),float(len(logz)),logz[0],logz[-1],np.log(f)].astype('<f8').tofile(directory/'cosmology.bin')
+    subdivisions = 512
+    levels = np.r_[np.concatenate([np.ldexp(1+np.arange(subdivisions)/subdivisions,e) for e in range(-72,-1)]),.5]
+    left = np.r_[0,np.cumsum(measure)]
+    right = np.r_[0,np.cumsum(measure[::-1])]
+    inverse = []
+    for probabilities,coords in ((left,u),(right,u[::-1])):
+        probabilities = probabilities/probabilities[-1]
+        keep = np.r_[True,np.diff(probabilities)>0]
+        inverse.append(PchipInterpolator(probabilities[keep],0.5*coords[keep])(levels))
+    np.r_[extent,extent/2,0.,0.,*inverse].astype('<f8').tofile(directory/'inverse.bin')
+    z = 1e10/8
+    K = float(1e10*np.dot(np.exp(-z*B),light_weights))
+    diagnostics = dict(t0=float(t[-1]),S=S,H=H,eta_span_Gly=extent,mean_launches=K,
+                       t_start=shape.start,h_start=h[0],first_dense_time_Gyr=float(np.interp(1/z,moments[3],t)))
+    (directory/'geometry.json').write_text(json.dumps(diagnostics,indent=2))
+    return diagnostics

@@ -1,0 +1,1433 @@
+{
+  "model": "p=1, v=.5c, h(t)=((t-5)/(t0-5))^5 after 5 Gyr",
+  "normalization": "W_relative = exp(1)*mu*E[q^K]; mu=1,q=0 has weight 1",
+  "mu_values": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0,
+    10000.0,
+    100000.0,
+    1000000.0,
+    10000000.0,
+    100000000.0,
+    1000000000.0,
+    10000000000.0
+  ],
+  "q_low": [
+    0.0,
+    0.01,
+    0.05,
+    0.1,
+    0.5,
+    0.9,
+    0.99
+  ],
+  "q_high": [
+    0.999,
+    0.9999,
+    0.99999,
+    0.999999,
+    1.0
+  ],
+  "negligible_threshold": 0.001,
+  "results": [
+    {
+      "mu": 0.1,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -1.4025850929940455,
+      "relative_weight": 0.245960311115695,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.01,
+      "status": "retained published estimate",
+      "relative_weight": 0.24620651373645344,
+      "SE": 3.024514612487721e-08,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.05,
+      "status": "retained published estimate",
+      "relative_weight": 0.24719377254795732,
+      "SE": 1.394962587711202e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.1,
+      "status": "retained history estimate",
+      "relative_weight": 0.24843337153217082,
+      "SE": 2.5095711389881766e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.5,
+      "status": "retained published estimate",
+      "relative_weight": 0.2585744989297118,
+      "SE": 3.949163560611162e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.9,
+      "status": "retained published estimate",
+      "relative_weight": 0.269124879343877,
+      "SE": 2.9073465011638118e-08,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.99,
+      "status": "retained published estimate",
+      "relative_weight": 0.27155665213716956,
+      "SE": 3.2152029035339776e-10,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 0.27180101773549364,
+      "SE": 3.2461853967201086e-12,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 0.27182546621443204,
+      "SE": 3.2492856386026306e-14,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 0.271827911181553,
+      "SE": 3.2495956826663646e-16,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 0.27182815567945734,
+      "SE": 3.2496266806534677e-18,
+      "display_negligible": false
+    },
+    {
+      "mu": 0.1,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 0.27182818284590454,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": 0.0,
+      "relative_weight": 1.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.01,
+      "status": "retained published estimate",
+      "relative_weight": 1.0101092361662387,
+      "SE": 5.562849329516201e-06,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.05,
+      "status": "retained published estimate",
+      "relative_weight": 1.0515663523052696,
+      "SE": 2.609049509467901e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.1,
+      "status": "retained history estimate",
+      "relative_weight": 1.1057596945169612,
+      "SE": 4.796283901833688e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.5,
+      "status": "retained published estimate",
+      "relative_weight": 1.6511771213442354,
+      "SE": 9.199758019785221e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.9,
+      "status": "retained published estimate",
+      "relative_weight": 2.460923455652042,
+      "SE": 8.609051789529544e-06,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.99,
+      "status": "retained published estimate",
+      "relative_weight": 2.6913932916576937,
+      "SE": 1.0105686750408696e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 2.7155810752587746,
+      "SE": 1.0265276440097607e-09,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 2.718011633762291,
+      "SE": 1.0281339740243936e-11,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 2.71825480779522,
+      "SE": 1.0282947118714613e-13,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 2.7182791263807204,
+      "SE": 1.028310786885067e-15,
+      "display_negligible": false
+    },
+    {
+      "mu": 1.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 2.718281828459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -6.697414907005954,
+      "relative_weight": 0.0012340980408667957,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.01,
+      "status": "retained published estimate",
+      "relative_weight": 0.0013779549999009195,
+      "SE": 1.8175809543844017e-08,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.05,
+      "status": "retained published estimate",
+      "relative_weight": 0.002131397218826714,
+      "SE": 6.440888777119081e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.1,
+      "status": "retained first-origin importance sample with exact K<=1 contribution",
+      "relative_weight": 0.0036430841062762174,
+      "SE": 6.6015276267307415e-06,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.5,
+      "status": "retained published estimate",
+      "relative_weight": 0.2178155058954216,
+      "SE": 0.0005327291504752688,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.9,
+      "status": "retained published estimate",
+      "relative_weight": 10.521506343805651,
+      "SE": 0.0006682105416087878,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.99,
+      "status": "retained published estimate",
+      "relative_weight": 24.728743453337586,
+      "SE": 1.5378973758632715e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 26.92690827422259,
+      "SE": 1.6732672648714105e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 27.157118997626778,
+      "SE": 1.6874598532632737e-09,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 27.180247269698274,
+      "SE": 1.6888858849953563e-11,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 27.18256117223592,
+      "SE": 1.6890285562460153e-13,
+      "display_negligible": false
+    },
+    {
+      "mu": 10.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 27.18281828459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -94.39482981401191,
+      "relative_weight": 1.0112214926104436e-41,
+      "display_negligible": true
+    },
+    {
+      "mu": 100.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.0003492108937058529,
+      "q_aux": 0.8,
+      "display_negligible": true
+    },
+    {
+      "mu": 100.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.0003492108937058529,
+      "q_aux": 0.8,
+      "display_negligible": true
+    },
+    {
+      "mu": 100.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.0003492108937058529,
+      "q_aux": 0.8,
+      "display_negligible": true
+    },
+    {
+      "mu": 100.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.0003492108937058529,
+      "q_aux": 0.8,
+      "display_negligible": true
+    },
+    {
+      "mu": 100.0,
+      "q": 0.9,
+      "status": "retained published estimate",
+      "relative_weight": 0.2603346556828139,
+      "SE": 0.0006194655522129952,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 0.99,
+      "status": "retained published estimate",
+      "relative_weight": 134.57458538485105,
+      "SE": 0.0025905380702880994,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 253.3568688499665,
+      "SE": 4.849757616526302e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 269.92183671592556,
+      "SE": 5.16469338478228e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 271.6369421701038,
+      "SE": 5.197301423544028e-09,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 271.80905270353276,
+      "SE": 5.200573638497372e-11,
+      "display_negligible": false
+    },
+    {
+      "mu": 100.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 271.8281828459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -992.0922447210179,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 3.296881538739547e-07,
+      "q_aux": 0.93,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 3.296881538739547e-07,
+      "q_aux": 0.93,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 3.296881538739547e-07,
+      "q_aux": 0.93,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 3.296881538739547e-07,
+      "q_aux": 0.93,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 3.296881538739547e-07,
+      "q_aux": 0.93,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.99,
+      "status": "retained history estimate",
+      "relative_weight": 92.56909121362754,
+      "SE": 0.013545529032012232,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 1935.719879230981,
+      "SE": 0.0028008445691219052,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 2627.4995780980007,
+      "SE": 3.8013539185182474e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 2709.063799602724,
+      "SE": 3.9193511226138325e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 2717.358611724546,
+      "SE": 3.931351434399989e-09,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 2718.2818284590453,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -9989.789659628024,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.4492241168055972e-06,
+      "q_aux": 0.98,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.4492241168055972e-06,
+      "q_aux": 0.98,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.4492241168055972e-06,
+      "q_aux": 0.98,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.4492241168055972e-06,
+      "q_aux": 0.98,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.4492241168055972e-06,
+      "q_aux": 0.98,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.99,
+      "status": "retained history estimate",
+      "relative_weight": 0.17536505536600633,
+      "SE": 0.0003909038051137552,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 8157.663956121691,
+      "SE": 0.17063517755844007,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 24098.21493099632,
+      "SE": 0.005038070355167605,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 26857.34968800243,
+      "SE": 5.614930030955162e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 27150.09449160967,
+      "SE": 5.67613827906093e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 27182.818284590452,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -99987.48707453503,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.00014912762638052466,
+      "q_aux": 0.994,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.00014912762638052466,
+      "q_aux": 0.994,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.00014912762638052466,
+      "q_aux": 0.994,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.00014912762638052466,
+      "q_aux": 0.994,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.00014912762638052466,
+      "q_aux": 0.994,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.99,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 0.00014912762638052466,
+      "q_aux": 0.994,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 7631.596066263956,
+      "SE": 0.6828258838257936,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 190108.6874427651,
+      "SE": 0.1691168869586228,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 262279.28239659395,
+      "SE": 0.0023320652899669284,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 270857.84571754327,
+      "SE": 2.408228756756885e-05,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 271828.1828459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -999985.184489442,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.0748349260907345e-06,
+      "q_aux": 0.997,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.0748349260907345e-06,
+      "q_aux": 0.997,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.0748349260907345e-06,
+      "q_aux": 0.997,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.0748349260907345e-06,
+      "q_aux": 0.997,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.0748349260907345e-06,
+      "q_aux": 0.997,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.99,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.0748349260907345e-06,
+      "q_aux": 0.997,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 195.15986101894035,
+      "SE": 0.04936783038590454,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 1046058.3612840811,
+      "SE": 2.613503312329439,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 2470683.756135228,
+      "SE": 0.06168049563618445,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 2692444.222382167,
+      "SE": 0.0006721183824376217,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 2718281.828459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -9999982.881904349,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 5.6204218786081926e-14,
+      "q_aux": 0.998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 5.6204218786081926e-14,
+      "q_aux": 0.998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 5.6204218786081926e-14,
+      "q_aux": 0.998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 5.6204218786081926e-14,
+      "q_aux": 0.998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 5.6204218786081926e-14,
+      "q_aux": 0.998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.99,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 5.6204218786081926e-14,
+      "q_aux": 0.998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.999,
+      "status": "retained history estimate",
+      "relative_weight": 0.0011974355747883928,
+      "SE": 7.98198311576361e-07,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.9999,
+      "status": "retained history estimate",
+      "relative_weight": 2498795.206934616,
+      "SE": 16.295760651319828,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.99999,
+      "status": "retained history estimate",
+      "relative_weight": 21410586.860416844,
+      "SE": 1.3943847738143096,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000.0,
+      "q": 0.999999,
+      "status": "retained history estimate",
+      "relative_weight": 26541642.527277686,
+      "SE": 0.01728329361647855,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 27182818.28459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -99999980.57931925,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.99,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.999,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.6116720634199354e-17,
+      "q_aux": 0.999,
+      "display_negligible": true
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.9999,
+      "status": "new history estimate",
+      "relative_weight": 898473.5542869733,
+      "SE": 57.449956132958086,
+      "ESS": 399.2897334194257,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.99999,
+      "status": "new history estimate",
+      "relative_weight": 153529527.72148055,
+      "SE": 98.18316462230138,
+      "ESS": 399.99288574023643,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000000.0,
+      "q": 0.999999,
+      "status": "new history estimate",
+      "relative_weight": 256734355.41300797,
+      "SE": 1.6418853476654764,
+      "ESS": 399.9999288515193,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 100000000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 271828182.8459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -999999978.2767341,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.99,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.999,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 4.213505376500339e-20,
+      "q_aux": 0.9995,
+      "display_negligible": true
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.9999,
+      "status": "new history estimate",
+      "relative_weight": 4660.533805091699,
+      "SE": 0.7203165557895165,
+      "ESS": 398.4387813189303,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.99999,
+      "status": "new history estimate",
+      "relative_weight": 720539226.4387901,
+      "SE": 1115.4185385372368,
+      "ESS": 399.9843208750474,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 0.999999,
+      "status": "new history estimate",
+      "relative_weight": 2380292268.9295907,
+      "SE": 36.85608213163259,
+      "ESS": 399.9998431560493,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 1000000000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 2718281828.459045,
+      "SE": 0.0,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.0,
+      "status": "exact endpoint",
+      "log_relative_weight": -9999999975.97415,
+      "relative_weight": null,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.01,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.05,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.1,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.5,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.9,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.99,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.999,
+      "status": "bounded below display threshold by higher q",
+      "relative_weight": null,
+      "upper_estimate": 1.5019371120189196e-16,
+      "q_aux": 0.9998,
+      "display_negligible": true
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.9999,
+      "status": "new history estimate",
+      "relative_weight": 0.0020087624712892176,
+      "SE": 5.9939520246019e-07,
+      "ESS": 396.5336250330819,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.99999,
+      "status": "new history estimate",
+      "relative_weight": 1321435893.0126235,
+      "SE": 3929.2988250033295,
+      "ESS": 399.9652860597197,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 0.999999,
+      "status": "new history estimate",
+      "relative_weight": 20089472247.164646,
+      "SE": 597.1879078529928,
+      "ESS": 399.99965297363656,
+      "samples": 400,
+      "display_negligible": false
+    },
+    {
+      "mu": 10000000000.0,
+      "q": 1.0,
+      "status": "exact endpoint",
+      "relative_weight": 27182818284.59045,
+      "SE": 0.0,
+      "display_negligible": false
+    }
+  ],
+  "upper_estimates": [
+    {
+      "mu": 100.0,
+      "q_aux": 0.8,
+      "relative_weight": 0.0003200613904254363,
+      "SE": 5.829900656083325e-06,
+      "ESS": 2618.7270396667955,
+      "upper_estimate": 0.0003492108937058529
+    },
+    {
+      "mu": 1000.0,
+      "q_aux": 0.93,
+      "relative_weight": 3.0865700958307696e-07,
+      "SE": 4.206228858175542e-09,
+      "ESS": 4352.050198351639,
+      "upper_estimate": 3.296881538739547e-07
+    },
+    {
+      "mu": 10000.0,
+      "q_aux": 0.98,
+      "relative_weight": 1.371289456951856e-06,
+      "SE": 1.5586931970748227e-08,
+      "ESS": 3025.6810088650427,
+      "upper_estimate": 1.4492241168055972e-06
+    },
+    {
+      "mu": 100000.0,
+      "q_aux": 0.994,
+      "relative_weight": 0.00014661212260905728,
+      "SE": 5.031007542934767e-07,
+      "ESS": 4191.29138940022,
+      "upper_estimate": 0.00014912762638052466
+    },
+    {
+      "mu": 1000000.0,
+      "q_aux": 0.997,
+      "relative_weight": 1.062010258043133e-06,
+      "SE": 2.5649336095203253e-09,
+      "ESS": 4663.612277044715,
+      "upper_estimate": 1.0748349260907345e-06
+    },
+    {
+      "mu": 10000000.0,
+      "q_aux": 0.998,
+      "relative_weight": 5.543383448414988e-14,
+      "SE": 1.5407686038640883e-16,
+      "ESS": 4465.568570754753,
+      "upper_estimate": 5.6204218786081926e-14
+    },
+    {
+      "mu": 100000000.0,
+      "q_aux": 0.999,
+      "relative_weight": 4.466493504508455e-17,
+      "SE": 2.9035711782296187e-19,
+      "ESS": 335.39149533661384,
+      "upper_estimate": 4.6116720634199354e-17
+    },
+    {
+      "mu": 1000000000.0,
+      "q_aux": 0.9995,
+      "relative_weight": 4.1331935458011286e-20,
+      "SE": 1.6062366139842085e-22,
+      "ESS": 362.6220886958711,
+      "upper_estimate": 4.213505376500339e-20
+    },
+    {
+      "mu": 10000000000.0,
+      "q_aux": 0.9998,
+      "relative_weight": 1.4929820663282563e-16,
+      "SE": 1.7910091381326545e-19,
+      "ESS": 386.2944654343284,
+      "upper_estimate": 1.5019371120189196e-16
+    }
+  ],
+  "mean_count_checks": [
+    {
+      "mu": 0.1,
+      "n": 1000000,
+      "sample_EK": 0.099474,
+      "analytic_EK": 0.09993977908118126,
+      "SE_EK": 0.00031507939094619085,
+      "z_EK": -1.4782911690368261
+    },
+    {
+      "mu": 1.0,
+      "n": 1000000,
+      "sample_EK": 0.994363,
+      "analytic_EK": 0.9940395521109063,
+      "SE_EK": 0.0009917742726282064,
+      "z_EK": 0.32613055008628716
+    },
+    {
+      "mu": 10.0,
+      "n": 1000000,
+      "sample_EK": 9.459281,
+      "analytic_EK": 9.458679343795117,
+      "SE_EK": 0.002970088682929482,
+      "z_EK": 0.20257179805500206
+    },
+    {
+      "mu": 100.0,
+      "n": 100000,
+      "sample_EK": 70.38832,
+      "analytic_EK": 70.37834453712065,
+      "SE_EK": 0.02911353554200378,
+      "z_EK": 0.3426400364513259
+    },
+    {
+      "mu": 1000.0,
+      "n": 110000,
+      "sample_EK": 339.8671090909091,
+      "analytic_EK": 339.6903139667089,
+      "SE_EK": 0.07855049337819602,
+      "z_EK": 2.250719462052969
+    },
+    {
+      "mu": 10000.0,
+      "n": 11000,
+      "sample_EK": 1204.088,
+      "analytic_EK": 1204.5672057458096,
+      "SE_EK": 0.5294594656410319,
+      "z_EK": -0.9050848590069764
+    },
+    {
+      "mu": 100000.0,
+      "n": 6000,
+      "sample_EK": 3575.278333333333,
+      "analytic_EK": 3576.060463032381,
+      "SE_EK": 1.287102376340148,
+      "z_EK": -0.6076670460913699
+    },
+    {
+      "mu": 1000000.0,
+      "n": 6000,
+      "sample_EK": 9551.771666666667,
+      "analytic_EK": 9550.594948322463,
+      "SE_EK": 2.131758061227627,
+      "z_EK": 0.551994321309944
+    },
+    {
+      "mu": 10000000.0,
+      "n": 6000,
+      "sample_EK": 23872.52733333333,
+      "analytic_EK": 23870.2016180438,
+      "SE_EK": 3.4770808880212867,
+      "z_EK": 0.6688700563577397
+    },
+    {
+      "mu": 100000000.0,
+      "n": 400,
+      "sample_EK": 57129.8925,
+      "analytic_EK": 57128.33271606245,
+      "SE_EK": 21.113885959485298,
+      "z_EK": 0.07387479218880193
+    },
+    {
+      "mu": 1000000000.0,
+      "n": 400,
+      "sample_EK": 132752.13,
+      "analytic_EK": 132776.84842953354,
+      "SE_EK": 31.34911842164842,
+      "z_EK": -0.7884888245043074
+    },
+    {
+      "mu": 10000000000.0,
+      "n": 400,
+      "sample_EK": 302413.6025,
+      "analytic_EK": 302389.4693066035,
+      "SE_EK": 46.62896631906326,
+      "z_EK": 0.5175579752586361
+    }
+  ],
+  "bound_note": "Higher-q estimates plus five estimated MC standard errors; not a distribution-free coverage guarantee."
+}

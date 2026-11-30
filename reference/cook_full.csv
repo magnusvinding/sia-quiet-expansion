@@ -1,0 +1,81 @@
+figure,series_or_panel,mu0_prior,q_prior,quantity,unit,posterior_percent,p05,median,p95,MW_equivalents_per_comoving_Gly3,posterior_percent_MC_SE_pp,p05_MC_SE,median_MC_SE,p95_MC_SE
+1,1,Log-uniform,Uniform,Inside quiet-expansionist territory,percent,99.89635312,,,,,7.328e-06,,,
+1,2,Log-uniform,Uniform,"Quiet expansion in our past light cone, yet to reach us",percent,0.06902659683,,,,,7.028e-06,,,
+1,3,Log-uniform,Uniform,"Other civilizations in our past light cone, none expanded",percent,0.03328758281,,,,,7.242e-07,,,
+1,4,Log-uniform,Uniform,No other civilization in our past light cone,percent,0.001332696964,,,,,2.899e-08,,,
+1,1,Log-uniform,A,Inside quiet-expansionist territory,percent,96.58595855,,,,,7.304e-05,,,
+1,2,Log-uniform,A,"Quiet expansion in our past light cone, yet to reach us",percent,0.06673917327,,,,,6.778e-06,,,
+1,3,Log-uniform,A,"Other civilizations in our past light cone, none expanded",percent,3.218448915,,,,,6.77e-05,,,
+1,4,Log-uniform,A,No other civilization in our past light cone,percent,0.1288533662,,,,,2.71e-06,,,
+1,1,Log-uniform,B,Inside quiet-expansionist territory,percent,74.2251095,,,,,0.0004175,,,
+1,2,Log-uniform,B,"Quiet expansion in our past light cone, yet to reach us",percent,0.05128822572,,,,,5.128e-06,,,
+1,3,Log-uniform,B,"Other civilizations in our past light cone, none expanded",percent,24.73338016,,,,,0.0003999,,,
+1,4,Log-uniform,B,No other civilization in our past light cone,percent,0.9902221149,,,,,1.601e-05,,,
+1,1,Log-uniform,C,Inside quiet-expansionist territory,percent,22.3898427,,,,,0.0003788,,,
+1,2,Log-uniform,C,"Quiet expansion in our past light cone, yet to reach us",percent,0.01547098164,,,,,1.503e-06,,,
+1,3,Log-uniform,C,"Other civilizations in our past light cone, none expanded",percent,74.60770286,,,,,0.000364,,,
+1,4,Log-uniform,C,No other civilization in our past light cone,percent,2.986983454,,,,,1.457e-05,,,
+1,1,Soft cutoff,Uniform,Inside quiet-expansionist territory,percent,98.71959008,,,,,0.0001388,,,
+1,2,Soft cutoff,Uniform,"Quiet expansion in our past light cone, yet to reach us",percent,0.8290416014,,,,,0.0001128,,,
+1,3,Soft cutoff,Uniform,"Other civilizations in our past light cone, none expanded",percent,0.4267603754,,,,,3.182e-05,,,
+1,4,Soft cutoff,Uniform,No other civilization in our past light cone,percent,0.02460793946,,,,,1.835e-06,,,
+1,1,Soft cutoff,A,Inside quiet-expansionist territory,percent,68.23048281,,,,,0.001652,,,
+1,2,Soft cutoff,A,"Quiet expansion in our past light cone, yet to reach us",percent,0.5729957821,,,,,6.927e-05,,,
+1,3,Soft cutoff,A,"Other civilizations in our past light cone, none expanded",percent,29.49573275,,,,,0.001521,,,
+1,4,Soft cutoff,A,No other civilization in our past light cone,percent,1.700788657,,,,,8.771e-05,,,
+1,1,Soft cutoff,B,Inside quiet-expansionist territory,percent,17.91914202,,,,,0.001116,,,
+1,2,Soft cutoff,B,"Quiet expansion in our past light cone, yet to reach us",percent,0.1504839534,,,,,1.539e-05,,,
+1,3,Soft cutoff,B,"Other civilizations in our past light cone, none expanded",percent,77.46365003,,,,,0.00105,,,
+1,4,Soft cutoff,B,No other civilization in our past light cone,percent,4.466723998,,,,,6.055e-05,,,
+1,1,Soft cutoff,C,Inside quiet-expansionist territory,percent,2.139922613,,,,,0.0001589,,,
+1,2,Soft cutoff,C,"Quiet expansion in our past light cone, yet to reach us",percent,0.01797095054,,,,,1.774e-06,,,
+1,3,Soft cutoff,C,"Other civilizations in our past light cone, none expanded",percent,92.50789809,,,,,0.0001498,,,
+1,4,Soft cutoff,C,No other civilization in our past light cone,percent,5.334208345,,,,,8.638e-06,,,
+2,1,Log-uniform,Uniform,"Inside quiet territory, intrinsic non-expansion",percent,65.61125299,,,,,0.0003886,,,
+2,2,Log-uniform,Uniform,"Inside quiet territory, expansion prevented",percent,34.28510013,,,,,0.0003855,,,
+2,3,Log-uniform,Uniform,"Outside quiet territory, intrinsic non-expansion",percent,0.09874649104,,,,,6.973e-06,,,
+2,4,Log-uniform,Uniform,"Outside quiet territory, initiates expansion",percent,0.004900385563,,,,,3.555e-07,,,
+2,1,Log-uniform,A,"Inside quiet territory, intrinsic non-expansion",percent,63.43700809,,,,,0.0004082,,,
+2,2,Log-uniform,A,"Inside quiet territory, expansion prevented",percent,33.14895045,,,,,0.0003569,,,
+2,3,Log-uniform,A,"Outside quiet territory, intrinsic non-expansion",percent,3.275142354,,,,,7.005e-05,,,
+2,4,Log-uniform,A,"Outside quiet territory, initiates expansion",percent,0.1388991006,,,,,2.985e-06,,,
+2,1,Log-uniform,B,"Inside quiet territory, intrinsic non-expansion",percent,48.7505528,,,,,0.0005147,,,
+2,2,Log-uniform,B,"Inside quiet territory, expansion prevented",percent,25.4745567,,,,,0.0002168,,,
+2,3,Log-uniform,B,"Outside quiet territory, intrinsic non-expansion",percent,24.73086515,,,,,0.0004005,,,
+2,4,Log-uniform,B,"Outside quiet territory, initiates expansion",percent,1.044025354,,,,,1.692e-05,,,
+2,1,Log-uniform,C,"Inside quiet territory, intrinsic non-expansion",percent,14.70549813,,,,,0.0003142,,,
+2,2,Log-uniform,C,"Inside quiet territory, expansion prevented",percent,7.684344574,,,,,9.542e-05,,,
+2,3,Log-uniform,C,"Outside quiet territory, intrinsic non-expansion",percent,74.46793519,,,,,0.0003635,,,
+2,4,Log-uniform,C,"Outside quiet territory, initiates expansion",percent,3.142222104,,,,,1.534e-05,,,
+2,1,Soft cutoff,Uniform,"Inside quiet territory, intrinsic non-expansion",percent,64.28945382,,,,,0.001119,,,
+2,2,Soft cutoff,Uniform,"Inside quiet territory, expansion prevented",percent,34.43013626,,,,,0.001029,,,
+2,3,Soft cutoff,Uniform,"Outside quiet territory, intrinsic non-expansion",percent,1.190563447,,,,,0.0001289,,,
+2,4,Soft cutoff,Uniform,"Outside quiet territory, initiates expansion",percent,0.08984646879,,,,,9.915e-06,,,
+2,1,Soft cutoff,A,"Inside quiet territory, intrinsic non-expansion",percent,44.43394133,,,,,0.001735,,,
+2,2,Soft cutoff,A,"Inside quiet territory, expansion prevented",percent,23.79654148,,,,,0.0004035,,,
+2,3,Soft cutoff,A,"Outside quiet territory, intrinsic non-expansion",percent,29.93657434,,,,,0.001556,,,
+2,4,Soft cutoff,A,"Outside quiet territory, initiates expansion",percent,1.832942844,,,,,9.553e-05,,,
+2,1,Soft cutoff,B,"Inside quiet territory, intrinsic non-expansion",percent,11.66953644,,,,,0.0008943,,,
+2,2,Soft cutoff,B,"Inside quiet territory, expansion prevented",percent,6.249605585,,,,,0.000251,,,
+2,3,Soft cutoff,B,"Outside quiet territory, intrinsic non-expansion",percent,77.37155949,,,,,0.001052,,,
+2,4,Soft cutoff,B,"Outside quiet territory, initiates expansion",percent,4.709298488,,,,,6.409e-05,,,
+2,1,Soft cutoff,C,"Inside quiet territory, intrinsic non-expansion",percent,1.393588202,,,,,0.0001234,,,
+2,2,Soft cutoff,C,"Inside quiet territory, expansion prevented",percent,0.7463344115,,,,,3.826e-05,,,
+2,3,Soft cutoff,C,"Outside quiet territory, intrinsic non-expansion",percent,92.24866327,,,,,0.0001498,,,
+2,4,Soft cutoff,C,"Outside quiet territory, initiates expansion",percent,5.611414116,,,,,9.117e-06,,,
+3,1,Log-uniform,All four (inside quiet territory),Civilizations at our stage per Milky Way stellar mass to date,civilizations per Milky Way stellar-mass equivalent,,2.128293248,159.8185209,545.7417853,172931.307361,,0.0005473,0.04286,0.04019
+3,2,Log-uniform,All four (inside quiet territory),Quiet expansion origins in our past light cone,origins,,4928,76830,427894,,,8.708,28.62,131.7
+3,3,Log-uniform,All four (inside quiet territory),Median launch date in our past light cone,Gyr after Big Bang,,5.248466265,5.415860392,6.132152866,,,3.799e-05,5.88e-05,0.0006641
+3,4,Log-uniform,All four (inside quiet territory),Age of the expansion that enveloped us,Gyr,,8.008864007,8.544348285,8.712222274,,,0.0001646,3.04e-05,3.708e-05
+3,5,Log-uniform,All four (inside quiet territory),Stellar mass per territory,Milky Way stellar-mass equivalents,,2853.325032,16262.21175,184408.914,172931.307361,,0.268,1.446,34.18
+3,6,Log-uniform,All four (inside quiet territory),Time since our location was enveloped,Gyr,,7.449343996,8.301584678,8.536224678,,,0.0001167,4.166e-05,3.148e-05
+3,7,Log-uniform,All four (inside quiet territory),Civilizations at our stage arisen per quiet territory to date,civilizations,,116648.0736,1964875.413,15372474.42,,,37.31,407,9048
+3,8,Log-uniform,All four (inside quiet territory),Distance to the origin of the expansion that enveloped us,"million light-years, comoving",,102.9016529,338.5104568,949.6043481,,,0.02398,0.0351,0.1303
+3,1,Soft cutoff,All four (inside quiet territory),Civilizations at our stage per Milky Way stellar mass to date,civilizations per Milky Way stellar-mass equivalent,,0.009206591821,1.838873125,104.7294189,172931.307361,,5.592e-06,0.0006862,0.01772
+3,2,Soft cutoff,All four (inside quiet territory),Quiet expansion origins in our past light cone,origins,,477,10122,119010,,,2.491,9.259,56.76
+3,3,Soft cutoff,All four (inside quiet territory),Median launch date in our past light cone,Gyr after Big Bang,,5.375779486,5.84732457,7.618772395,,,7.709e-05,0.0005335,0.004816
+3,4,Soft cutoff,All four (inside quiet territory),Age of the expansion that enveloped us,Gyr,,6.896508075,8.295488185,8.652857645,,,0.0004419,6.831e-05,4.193e-05
+3,5,Soft cutoff,All four (inside quiet territory),Stellar mass per territory,Milky Way stellar-mass equivalents,,9227.957839,95318.92576,887749.1596,172931.307361,,1.29,14.09,137.2
+3,6,Soft cutoff,All four (inside quiet territory),Time since our location was enveloped,Gyr,,5.770027503,7.814581852,8.389985902,,,0.0008416,8.924e-05,5.711e-05
+3,7,Soft cutoff,All four (inside quiet territory),Civilizations at our stage arisen per quiet territory to date,civilizations,,3102.437784,164246.1274,2887255.875,,,1.711,41.21,1652
+3,8,Soft cutoff,All four (inside quiet territory),Distance to the origin of the expansion that enveloped us,"million light-years, comoving",,166.8275995,601.0134558,1770.663673,,,0.03536,0.1072,0.4005

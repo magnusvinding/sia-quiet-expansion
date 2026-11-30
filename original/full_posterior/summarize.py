@@ -1,0 +1,126 @@
+"""Integrate the four priors, preserve small outcomes, and compute conditional CDFs."""
+from pathlib import Path
+from functools import lru_cache
+import json, csv, sys
+import numpy as np
+from scipy.special import ndtr
+from scipy.integrate import quad
+ROOT=Path(__file__).resolve().parent
+G=np.load(ROOT/'geometry.npz')
+T0, S, H = G['t'][-1], float(G['S']), float(G['H'])
+STELLAR_DENSITY=172931.3073611864
+LN10=np.log(10)
+P05=np.array([.05,.50,.95])
+QPRIORS={'Uniform':1.,'A':.01,'B':.001,'C':.0001}
+PRIORS=['Log-uniform','Soft cutoff']
+def primitive(x):
+    return x*ndtr(x)+np.exp(-.5*x*x)/np.sqrt(2*np.pi)
+SOFT_NORM=primitive(8)-primitive(-3)
+LOG_GRID=np.linspace(-1,10,65537)
+SOFT_TAIL=(primitive(7-LOG_GRID)-primitive(-3))/SOFT_NORM
+def masses(mu):
+    y=np.log10(mu); lower=np.maximum(-1.,y)
+    a0=(10.-lower)/11
+    b0=(primitive(7.-lower)-primitive(-3))/SOFT_NORM
+    l0=10.**(y-lower); b=10.**(y-10.)
+    a1=(l0-b)/(11*LN10)
+    integ=np.exp(LN10*(y-7)+LN10*LN10/2)*(ndtr(7-LN10-lower)-ndtr(-3-LN10))
+    b1=(l0*ndtr(7-lower)-b*ndtr(-3)-integ)/(SOFT_NORM*LN10)
+    return ((a0,a1),(b0,b1))
+@lru_cache(None)
+def exact_zero(j):
+    def prior(y):
+        return 1/11 if j==0 else ndtr(7-y)/SOFT_NORM
+    def integral(fun):
+        return quad(lambda y:prior(y)*fun(10.**y),-1,10,epsabs=2e-14)[0]
+    return np.array([integral(lambda m:-np.expm1(-m)),
+                     integral(lambda m:(-np.expm1(-m)-m*np.exp(-m))/m),
+                     integral(lambda m:m*np.exp(-m))])
+# Histogram x-coordinates are log10 for positive scale quantities, in Gyr for dates.
+bins=40000
+specs=[(-12,4,True),(-1,10.5,True),(float(G['t'][0]),13.8,False),(0,max(8.8,float(T0-G['t'][0])+.005),False),
+       (-9,8.5,True),(0,max(8.8,float(T0-G['t'][0])+.005),False),(-15,11,True),(-6,4.2,True)]
+labels=['Civilizations at our stage per Milky Way stellar mass to date',
+        'Quiet expansion origins in our past light cone','Median launch date in our past light cone',
+        'Age of the expansion that enveloped us','Stellar mass per territory',
+        'Time since our location was enveloped','Civilizations at our stage arisen per quiet territory to date',
+        'Distance to the origin of the expansion that enveloped us']
+units=['civilizations per Milky Way stellar-mass equivalent','origins','Gyr after Big Bang','Gyr',
+       'Milky Way stellar-mass equivalents','Gyr','civilizations','million light-years, comoving']
+def histogram(x,w,i):
+    lo,hi,log=specs[i]
+    if log:x=np.log10(np.maximum(1.e-35,x))
+    idx=np.clip(np.floor((x-lo)*bins/(hi-lo)).astype(int),0,bins-1)
+    return np.bincount(idx,weights=w,minlength=bins)
+def quantile(hist,i,p=P05):
+    lo,hi,log=specs[i]
+    cum=np.r_[0.,np.cumsum(hist)]
+    cum/=cum[-1]
+    # A finite-sample control correction can have either sign. This removes
+    # nonmonotonic jumps far in the tails, which do not affect the central quantiles.
+    x=np.interp(p,np.maximum.accumulate(cum),np.linspace(lo,hi,bins+1))
+    return 10.**x if log else x
+def batch(path):
+    mu,v,r0,U,O,I,birth,arrival,distance,r,ref=np.fromfile(path,dtype='<f8').reshape(-1,11).T
+    z=mu*v**3
+    lz=np.log10(z)
+    fr=np.exp(np.interp(lz,G['gz'],np.log(G['f'])))
+    survive=np.exp(np.interp(lz,G['gz'],np.log(G['D'])))
+    claimed=np.exp(np.interp(lz,G['gz'],np.log(G['claimed'])))
+    t_med=np.interp(lz,G['gz'],G['med'])
+    t_birth=np.interp(birth,G['u'],G['t']); t_arr=np.interp(arrival,G['u'],G['t'])
+    assert np.all(t_arr+1e-10>=t_birth)
+    mean_count=mu*fr
+    mean_mass=STELLAR_DENSITY*S*(-np.expm1(-z))/(mu*survive)
+    moments=[];hists=[];n=len(mu)
+    for j,(a0,a1) in enumerate(masses(mu)):
+        lower=np.maximum(-1,np.log10(mu))
+        y0=lower+r0*(10-lower) if j==0 else np.interp((1-r0)*a0,SOFT_TAIL[::-1],LOG_GRID[::-1])
+        mu0=10.**y0
+        assert np.min(mu0/mu)>.99999997
+        w=(U-O)*a0/n
+        hw=I*a0/n
+        values=[mu0*H/(S*STELLAR_DENSITY),mean_count,t_med,T0-t_birth,mean_mass,T0-t_arr,
+                (mu0/mu)*claimed/survive,distance*1000]
+        hists.append(np.stack([histogram(value,hw if i in (3,5,7) else w,i) for i,value in enumerate(values)]))
+        moments.append([np.mean(arr) for arr in (U*a0,U*a1,O*a0,O*a1,I*a0,I*a1,U*a0*(r<=.1),ref*a0)])
+    return np.array(moments),np.array(hists)
+def scenarios(j,vec):
+    U,Up,O,Op=vec[:4];Z,Zp,Zc=exact_zero(j)
+    rows=[]
+    for name,eps in QPRIORS.items():
+        den=eps*U+(1-eps)*Z
+        I=eps*(U-O); Ip=eps*(Up-Op); outside=eps*O+(1-eps)*Z; outside_p=eps*Op+(1-eps)*Zp
+        f1=np.array([I,eps*(O-Z),Z-Zc,Zc])/den
+        f2=np.array([I-Ip,Ip,outside-outside_p,outside_p])/den
+        assert np.min(f1)>0 and np.min(f2)>0 and abs(f1.sum()-1)<1e-12 and abs(f2.sum()-1)<1e-12
+        rows.append(np.r_[f1*100,f2*100,100*eps*vec[6]/den])
+    return np.array(rows)
+def main():
+    draws=sorted((ROOT/'draws').glob('batch-*.bin'))
+    out=ROOT/'intermediates';out.mkdir(exist_ok=True)
+    mom=[];bygroup=np.zeros((8,2,8,bins));batchquant=[]
+    for k,path in enumerate(draws):
+        save=out/(path.stem+'.npz')
+        if save.exists():
+            obj=np.load(save);h=obj['hist'];m=obj['mom']
+        else:
+            m,h=batch(path); np.savez_compressed(save,hist=h,mom=m)
+        bygroup[k%8]+=h; mom.append(m)
+        batchquant.append([[quantile(arr,i) for i,arr in enumerate(hj)] for hj in h])
+    mom=np.array(mom);ms=mom.mean(axis=0)
+    meansh=bygroup.sum(axis=0)/len(draws)
+    stats=np.array([[quantile(row,i) for i,row in enumerate(hp)] for hp in meansh])
+    posterior=np.array([scenarios(j,ms[j]) for j in range(2)])
+    pb=np.array([[scenarios(j,m[j]) for j in range(2)] for m in mom])
+    qb=np.array([[[quantile(row,i) for i,row in enumerate(hp)] for hp in h] for h in bygroup])
+    np.savez(ROOT/'summary.npz',mom=mom,hist=meansh,group_hist=bygroup,quantiles=stats,posterior=posterior,
+             p_se=pb.std(axis=0,ddof=1)/np.sqrt(len(pb)),q_se=qb.std(axis=0,ddof=1)/np.sqrt(len(qb)))
+    for j,prior in enumerate(PRIORS):
+        print(prior,'figures 1 and 2, q>=.9; rows Uniform,A,B,C')
+        print(posterior[j].round(6))
+        print('first-controller integral vs U-O, relative',ms[j,4]/(ms[j,0]-ms[j,2])-1)
+        print('inside-conditional model/host percentiles')
+        print(stats[j].round(4))
+    print('randomized runs',len(draws),'max probability s.e. (points)',np.max(pb.std(axis=0,ddof=1)/np.sqrt(len(pb))))
+if __name__=='__main__':main()

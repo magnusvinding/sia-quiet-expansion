@@ -1,0 +1,162 @@
+# Running the simulations
+
+`python reproduce.py` is the short replay. It integrates priors, computes probabilities and quantiles, and runs the numerical checks using the included data. This guide covers regenerating the expensive inputs. Run the commands below in a separate working copy of the repository if you want to preserve the published inputs for comparison. The native samplers require a C++17 compiler. The fast spatial and full-posterior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
+
+## Eight-shape estimates and independent speed calculations
+
+For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. The command stops before integration if the array names, dimensions, data types or any stored bits differ. Floating-point rounding can trigger this check on a different compiler or math library.
+
+To generate and analyze the complete eight-shape caches on your own toolchain, run the following from the repository root. These commands write fresh samples to the specified directories and summarize them without comparing their bit patterns to the reference.
+
+```sh
+python analysis/eight_shapes.py --simulate --cache fresh/eight_shapes --workers 4
+python analysis/eight_shapes.py --cache fresh/eight_shapes --out fresh/tables
+python analysis/spatial.py --simulate --cache fresh/spatial --batches 32 --power 15 --workers 4
+python analysis/spatial.py --cache fresh/spatial --out fresh/tables
+```
+
+The first command repeats the original eight-shape median run with 64 scrambles, 131,072 samples per scramble and starting index 4400. The medians are recovered from weighted empirical distributions. The same draws provide an independent estimate of the evidence in the occupancy workbook. The second sampler provides an independent check on the eight shapes and the three fixed speeds for the benchmark shapes. Subsetting `--shapes` is supported for sampling. Summarizing a new cache expects all eight shape files.
+
+The model geometry is computed in [model/geometry.py](model/geometry.py). The importance sampler in [model/spatial.cpp](model/spatial.cpp) uses causal first arrivals, importance weights, analytic void terms and geometry lookups. The low-abundance launch-count simulators in the benchmark directories provide separate checks. Files under `data/spatial/` and `data/eight_shapes/` contain the retained per-scramble moments and binned weights used by the short replay.
+
+## Full observer-conditioned results
+
+These commands regenerate the three full-posterior runs with the sample budgets used for the distributed cache. Each one writes its tables and the four cache files required to replay it.
+
+```sh
+python analysis/rebuild_full.py hanson --simulate --batches 32 --power 15 --direct-batches 32 --direct-power 4 --cache fresh/full --out fresh/tables
+python analysis/rebuild_full.py olson --simulate --batches 32 --power 15 --direct-batches 12 --direct-power 3 --cache fresh/full --out fresh/tables
+python analysis/rebuild_full.py cook --simulate --batches 128 --power 17 --direct-batches 32 --direct-power 4 --cache fresh/full --out fresh/tables
+```
+
+The Cook line uses the original full-resolution budget. These jobs can write several GB of intermediate draws. Supply `--work` followed by a new directory to keep the full intermediate histories. The posterior outcomes come from weighted sampling moments. For launch counts in our past light cone and the median launch time in a history, the second stage samples realized histories around the candidate quantiles. Host age, arrival age and origin distance use the first expansion to reach the observer. The [original Cook validation script](original/full_posterior/replicate.sh) also has additional numerical diagnostics.
+
+## Decision dates and the alternative q prior
+
+From the repository root, the following commands regenerate the 12 decision-date histograms from their seeds.
+
+```sh
+(
+  cd original/decision_dates
+  python geometry.py
+  g++ -O3 -std=c++17 -fopenmp outside_histograms.cpp -o outside_histograms
+  python run_simulations.py
+  python calculate.py
+)
+python original/mixed_prior/decision_weights.py --batches 96 --power 15 --workers 4
+```
+
+The date calculation is conditional on the location remaining unreached and the civilization independently launching. The published rows use a uniform speed and a uniform quiet fraction. The alternative-q table instead conditions on the ordinary observer evidence at today’s date. The two scripts retain separate inputs and apply those different conditions explicitly.
+
+## Benchmark grids at fixed speed
+
+**Hanson et al.** The early, middle and high-abundance production runs build on one another. The last command also fills in the 53-point analysis grid. These are substantial production jobs.
+
+```sh
+(
+  cd original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run
+  python run_all.py 4
+  python summarize_histories.py
+)
+python original/hanson_production/sia_highmu/run_extension.py 4
+python original/hanson_production/sia_mu10/run_new.py 4
+python original/hanson_grid/analysis/prepare_counts.py
+python original/hanson_grid/analysis/calculate_continuous.py
+```
+
+At high rates the Hanson production code computes the expected number of successful launches after each time and chooses an early cutoff once the remaining expected count is below 10⁻⁴⁵. This avoids generating the overwhelming majority of would-be births that are blocked late. Separate first-origin importance samples and progressively reweighted histories supply estimates where direct draws give very few matches. A larger-q upper estimate can establish a table’s “≈0” label even when a point estimate is unavailable. [High-rate preparation](original/hanson_production/sia_mu10/prepare_new.py) · [Weight and bound calculation](original/hanson_production/sia_mu10/analyze_tables.py)
+
+The radiation-inclusive low-abundance occupancy calculation uses independent fixed-count strata. In `original/hanson_tables/`, run
+
+```sh
+python recompute.py prepare
+python recompute.py one-launch 256
+python recompute.py one-launch 512
+g++ -O3 -std=c++17 -fopenmp stratify_radiation.cpp -o stratify_radiation
+./stratify_radiation birth_lookup.txt 1000000 2026111701 42 > strata_run_2026111701.json
+./stratify_radiation birth_lookup.txt 1000000 2026111702 42 > strata_run_2026111702.json
+python recompute.py combine
+python recompute.py structural
+python compare_q_intrinsic.py
+```
+
+**Olson.** In `original/olson_grid/`, run
+
+```sh
+python prepare.py
+g++ -O3 -std=c++17 simulate.cpp -o simulate
+python run_all.py
+python summarize.py
+```
+
+`python summarize.py --from-histograms` replays the retained count data. The output includes 530 grid entries. The Olson rate and light-cone conversion are defined in `rates.py`.
+
+**Cook.** In `original/cook_grid/`, run
+
+```sh
+python prepare.py
+g++ -O3 -std=c++17 simulate.cpp -o simulate
+g++ -O3 -std=c++17 shell.cpp -o simulate_shell
+g++ -O3 -std=c++17 first_origin.cpp -o first_origin
+python run.py
+./simulate_shell 2381964711 0 runs/shell_0.csv
+./simulate_shell 928612259 1 runs/shell_1.csv
+python run_first.py
+python geometry.py
+python analyze.py
+python surface.py
+```
+
+If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.
+
+## Original speed calculations
+
+In `original/cook_speed/`, the sequence is
+
+```sh
+python prepare_lookup.py
+python setup.py
+g++ -O3 -std=c++17 direct.cpp -o direct
+g++ -O3 -std=c++17 small_counts.cpp -o small_counts
+python run_jobs.py --fresh
+python run_fixed.py
+python posterior.py
+```
+
+In `original/hanson_speed/`, run the following in a fresh working copy. Renaming the cached q-interval nodes tells the joint calculation to rebuild them from the new launch histories.
+
+```sh
+python prepare_speed.py
+g++ -O3 -std=c++17 -fopenmp simulate_fast.cpp -o simulate_fast
+g++ -O3 -std=c++17 -fopenmp simulate_outside.cpp -o simulate_outside
+python run_speed.py
+python run_outside.py
+python analyze_speed.py
+mv q_interval_nodes.json q_interval_nodes.original.json
+python qv_calculate.py
+python marginal_speed.py
+```
+
+The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
+
+## Weight surfaces
+
+To render the three benchmark surfaces from their original dense grids, run from the repository root
+
+```sh
+python original/surfaces/plot.py --output weights-by-shape.png
+```
+
+This renderer compiles a small C++ rasterizer and uses Matplotlib. To regenerate the underlying grids from the included count data, run `python original/hanson_surface/build_data.py`, `python original/olson_surface/build_grid.py`, and the Cook `surface.py` step above. The Hanson high-q refinement includes supplementary half-decade histories. The generators write their numeric arrays in their own directories. The comparison renderer reads the packaged copies of those arrays under `original/surfaces/sources/`.
+
+## Precision and provenance
+
+The original simulation seeds and input assumptions are in the source code. The quick replay uses sufficient statistics wherever possible. The full-posterior estimator was adapted to the Hanson and Olson shapes. The exhibit index identifies the results estimated by this pipeline and those obtained from the original simulations. Each row of [verification.csv](replication_results/verification.csv) identifies its comparison, number of values, error scale and maximum difference. A numerical standard error describes sampling under the specified model. Uncertainty in the physical or anthropic assumptions is a separate question.
+
+The directory names under [original](original/) preserve the structure expected by the historical scripts. For Hanson, three successive production stages read one another’s data at relative paths. The mixed-prior sampler has a separate version of the shared geometry and C++ driver. Its sampling proposal extends through log₁₀ μ = 12, while the eight-shape version ends at 10. The driver uses the corresponding proposal Jacobian and the geometry uses a matching lookup range. Both final abundance priors in this essay stop at log₁₀ μ₀ = 10. The seeds and these source variants are retained together.
+
+## Empty skies in the fast sampler
+
+The history estimator sums qᴷ over neutral launch histories. The C++ probe instead proposes loud and quiet candidates. At a common expansion speed, a loud candidate is blocked if an earlier quiet candidate can reach it, provided the sky is empty. If that quiet candidate was blocked, an earlier candidate can also reach the same location. The probe examines the relevant past cones. A known Poisson expectation is used as a reference and the simulated correction accounts for overlapping blocking regions. The parameter proposal concentrates samples near very high quiet fractions when many launches are expected. The prior integral includes its Jacobian. This is why the sampler and the qᴷ calculation can estimate the same probability using different draws. [Probe implementation](model/probe.cpp) · [Parameter weights and first arrivals](model/spatial.cpp)
+
+For the outside-territory term in the fast sampler, μv³ is the expected candidate count in the observer’s backward expansion cone. The probability of no candidate there is exp(−μv³). The driver drops that outside contribution at μv³ ≥ 65, where this factor is below 6 × 10⁻²⁹. Separate rare-event routines are used for the fixed-parameter diagnostics, which can ask about extremely small conditional probabilities. Their stochastic upper estimates and log-space controls are identified in the outputs. The fast command checks reproducibility of its own sampler. The fixed-μ production programs remain independently runnable using the commands above.

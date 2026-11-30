@@ -1,0 +1,39 @@
+calculation,comparison,values_checked,passed,max_absolute_difference,unit,category
+Decision-date posterior from original histograms,original histories,30,30,0.0,percentage points,archive and original-seed comparisons
+Cook fixed-p posterior Pr_q_ge_90,original histories,8,8,0.0,probability,archive and original-seed comparisons
+Cook fixed-p posterior Pr_inside_quiet,original histories,8,8,0.0,probability,archive and original-seed comparisons
+Hanson stratified quiet occupation,original histories,18,18,8.326672684688674e-17,probability,archive and original-seed comparisons
+Inverse scaling of planets per civilization with abundance,analytic,30,30,3.3306690738754696e-16,ratio,analytic and normalization checks
+Reciprocal planet frequencies,analytic,30,30,2.220446049250313e-16,ratio,analytic and normalization checks
+Simulated observer allocation and equivalent mixture prior,analytic,6,6,1.4210854715202004e-14,percentage points,analytic and normalization checks
+Eight-shape original unrounded quantiles,original seeds,192,192,9.015010959956271e-14,relative,archive and original-seed comparisons
+cook positive point weights,original histories,400,400,0.0,relative,archive and original-seed comparisons
+olson positive point weights,original histories,311,311,0.0,relative,archive and original-seed comparisons
+Hanson positive point weights,original histories,83,83,7.749356711883593e-14,relative,archive and original-seed comparisons
+Hanson quoted upper estimates,original histories,53,53,1.6553425297161084e-13,relative,archive and original-seed comparisons
+olson fixed q and intrinsic joint bars,archived numerical plot data,440,440,2.1077916825262832e-06,percentage points,archive and original-seed comparisons
+cook fixed q and intrinsic joint bars,archived numerical plot data,440,440,1.890048118013965e-09,percentage points,archive and original-seed comparisons
+Hanson speed table,archived numerical table,32,32,0.00013847740883932147,percentage points,archive and original-seed comparisons
+Cook speed table,original histories,32,32,0.0,percentage points,archive and original-seed comparisons
+Hanson joint q and v bars,original speed nodes,660,660,5.329070518200751e-15,percentage points,archive and original-seed comparisons
+Hanson posterior v above 0.5,original speed nodes,8,8,0.0,percentage points,archive and original-seed comparisons
+olson explanations and outcomes,independent simulation,64,64,0.03389435625000203,percentage points,independent estimator comparisons
+olson eight conditional distributions,independent spatial histories,48,48,0.009212950776520179,relative,independent estimator comparisons
+cook explanations and outcomes,original spatial moments,64,64,4.822254595637787e-09,percentage points,archive and original-seed comparisons
+cook eight conditional distributions,original spatial histories,48,48,4.269440356807763e-10,relative,archive and original-seed comparisons
+Hanson dispositions and own expansion,original speed nodes,32,32,2.1316282072803006e-14,percentage points,archive and original-seed comparisons
+benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage points,analytic and normalization checks
+fixed_q_mu_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
+fixed_q_intrinsic_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
+hanson_q_speed_joint sums,normalization,8,8,2.842170943040401e-14,percentage points,analytic and normalization checks
+Full posterior high_q_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Full posterior inside_quiet_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Full posterior high_q_given_launch_and_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Alternative prior high_q_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Alternative prior inside_quiet_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Introductory SIA example,analytic,3,3,0.0,percentage points,analytic and normalization checks
+Main shape light-cone integrals,original geometry,3,3,3.455099385973881e-05,Gly³ Gyr,archive and original-seed comparisons
+Independent eight-shape occupancy,independent spatial histories,64,64,0.01497574985002359,percentage points,independent estimator comparisons
+hanson speed estimators,independent spatial histories,32,32,0.007856593042916415,percentage points,independent estimator comparisons
+cook speed estimators,independent spatial histories,32,32,0.007052246142222884,percentage points,independent estimator comparisons
+olson speed estimators,independent spatial histories,16,16,0.026293734077739828,percentage points,independent estimator comparisons

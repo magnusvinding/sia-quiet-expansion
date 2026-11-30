@@ -1,0 +1,65 @@
+shape,mu0_prior,q_prior,posterior_percent
+cook1,Log-uniform,Uniform,79.03721497650074
+cook1,Log-uniform,A,76.63400846882902
+cook1,Log-uniform,B,65.19866987625709
+cook1,Log-uniform,C,52.87118932821998
+cook1,Soft cutoff,Uniform,79.09097588393581
+cook1,Soft cutoff,A,66.55492840165168
+cook1,Soft cutoff,B,53.366529482270906
+cook1,Soft cutoff,C,50.37545850807759
+cook,Log-uniform,Uniform,83.11517601650586
+cook,Log-uniform,A,82.01766028536221
+cook,Log-uniform,B,74.60447173924558
+cook,Log-uniform,C,57.421394148299704
+cook,Soft cutoff,Uniform,82.82949018335006
+cook,Soft cutoff,A,72.68787944574161
+cook,Soft cutoff,B,55.95741529658499
+cook,Soft cutoff,C,50.71140231936675
+hanson,Log-uniform,Uniform,86.50108283786945
+hanson,Log-uniform,A,85.71449303049359
+hanson,Log-uniform,B,79.86393926638367
+hanson,Log-uniform,C,61.32004992133713
+hanson,Soft cutoff,Uniform,84.7141771148899
+hanson,Soft cutoff,A,74.61466816263919
+hanson,Soft cutoff,B,56.75327722119965
+hanson,Soft cutoff,C,50.81794440423679
+cook4,Log-uniform,Uniform,86.9735760754495
+cook4,Log-uniform,A,86.54023804136098
+cook4,Log-uniform,B,83.02184758004458
+cook4,Log-uniform,C,66.82315223971865
+cook4,Soft cutoff,Uniform,86.346866778604
+cook4,Soft cutoff,A,79.17306133372641
+cook4,Soft cutoff,B,60.440282892797256
+cook4,Soft cutoff,C,51.40680749826979
+olson,Log-uniform,Uniform,91.62617331896661
+olson,Log-uniform,A,91.3166322091656
+olson,Log-uniform,B,88.70040943581131
+olson,Log-uniform,C,73.69587429842629
+olson,Soft cutoff,Uniform,90.40139022860805
+olson,Soft cutoff,A,81.0193843736317
+olson,Soft cutoff,B,59.97058474393581
+olson,Soft cutoff,C,51.280629187162866
+hanson12,Log-uniform,Uniform,89.30460789387982
+hanson12,Log-uniform,A,89.09836771210813
+hanson12,Log-uniform,B,87.31821213725178
+hanson12,Log-uniform,C,75.64293749022758
+hanson12,Soft cutoff,Uniform,88.19780592743683
+hanson12,Soft cutoff,A,83.33388989492649
+hanson12,Soft cutoff,B,65.4495903664461
+hanson12,Soft cutoff,C,52.42719626956814
+hanson_undelayed,Log-uniform,Uniform,89.66342827465299
+hanson_undelayed,Log-uniform,A,89.4753246743694
+hanson_undelayed,Log-uniform,B,87.84374501978584
+hanson_undelayed,Log-uniform,C,76.77655671506878
+hanson_undelayed,Soft cutoff,Uniform,88.47934700924066
+hanson_undelayed,Soft cutoff,A,83.80381418763565
+hanson_undelayed,Soft cutoff,B,66.06176073178858
+hanson_undelayed,Soft cutoff,C,52.57048384112322
+cook_unadjusted,Log-uniform,Uniform,90.75467488332043
+cook_unadjusted,Log-uniform,A,90.68973090440556
+cook_unadjusted,Log-uniform,B,90.10868928081156
+cook_unadjusted,Log-uniform,C,85.09691633531712
+cook_unadjusted,Soft cutoff,Uniform,90.38475475541301
+cook_unadjusted,Soft cutoff,A,88.24174397358128
+cook_unadjusted,Soft cutoff,B,75.79704912908976
+cook_unadjusted,Soft cutoff,C,56.06387655714164

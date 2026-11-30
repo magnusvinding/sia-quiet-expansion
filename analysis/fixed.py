@@ -1,0 +1,221 @@
+"""Integrate the 0.5c launch histories over q, p and the emergence priors."""
+import sys
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from scipy.interpolate import PchipInterpolator
+from scipy.special import roots_legendre
+from scipy.stats import poisson
+
+from common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+
+sys.path.insert(0, str(ROOT/"original"/"hanson_grid"/"analysis"))
+import likelihood_core as hanson
+
+INTERVALS = list(zip(Q_EDGES[:-1], Q_EDGES[1:]))
+WIDTH = np.diff(Q_EDGES)
+
+
+def history_bins(k):
+    """For each K, integral of q**K over each bin and derivative with respect to K."""
+    k = np.asarray(k, dtype=float)
+    bins = np.stack([hanson.g(k, a, b) for a,b in INTERVALS], axis=-1)
+    slopes = np.stack([hanson.dg(k, a, b) for a,b in INTERVALS], axis=-1)
+    return bins, slopes
+
+
+def positive_interpolator(x, integrated_bins, all_q):
+    total = PchipInterpolator(x, np.log(all_q))
+    fractions = PchipInterpolator(x, np.log(np.maximum(integrated_bins/all_q[:,None], 1e-300)), axis=0)
+    def evaluate(y):
+        f = np.exp(fractions(y))
+        return np.exp(total(y))[:,None]*f/f.sum(axis=1)[:,None]
+    return evaluate
+
+
+def olson_kernel():
+    folder = ROOT/"original"/"olson_grid"/"results"
+    strata = pd.read_csv(folder/"fixed_count_histories.csv")
+    counts = np.arange(int(strata.potential_N.max())+1)
+    g, _ = history_bins(counts)
+    conditional = np.zeros_like(g)
+    conditional[:2] = g[:2]
+    for n, frame in strata.groupby("potential_N"):
+        conditional[n] = np.average(g[frame.actual_K], weights=frame.histories, axis=0)
+    direct = pd.read_csv(folder/"launch_histories.csv")
+    diag = pd.read_csv(folder/"launch_diagnostics.csv")
+    logs, values = [], []
+    for (_, frame), row in zip(direct.groupby("mu"), diag.sort_values("mu").itertuples(), strict=True):
+        m = row.mu
+        logs.append(np.log10(m))
+        if m <= 100:
+            values.append(poisson.pmf(counts, m)@conditional)
+        else:
+            actual = frame.actual_K.to_numpy()
+            b, db = history_bins(row.exact_mean_K)
+            per_history, _ = history_bins(actual)
+            residual = per_history-b-(actual-row.exact_mean_K)[:,None]*db
+            values.append(b+np.average(np.maximum(residual,0.), weights=frame.histories, axis=0))
+    values=np.array(values)
+    curve=positive_interpolator(logs, values, values.sum(axis=1))
+    def evaluate(y):
+        lower=y<=2.
+        result=np.empty((len(y),len(WIDTH)))
+        result[lower]=poisson.pmf(counts, 10.**y[lower,None])@conditional
+        result[~lower]=curve(y[~lower])
+        return result
+    return evaluate
+
+
+def likelihood(shape):
+    if shape=="hanson":
+        orig=hanson.Integrands(hanson.FULL)
+        def regular(y):
+            values=orig(y)
+            # Normalize bin fractions to the independently controlled full-q integral.
+            return values[:,:10]*(values[:,10]/values[:,:10].sum(axis=1))[:,None]
+    elif shape=="cook":
+        with np.load(ROOT/"original"/"cook_grid"/"results"/"posterior_kernels.npz") as d:
+            regular=positive_interpolator(d["x"],d["nodes"][:,:10],d["nodes"][:,10])
+    else:
+        regular=olson_kernel()
+    def poisson_bins(mu):
+        return np.exp(-mu[:,None]*(1-Q_EDGES[1:]))*(-np.expm1(-mu[:,None]*WIDTH))/mu[:,None]
+    correction=(regular(np.array([-1.]))[0]-poisson_bins(np.array([.1]))[0])/.1**2
+    def evaluate(y):
+        low = y < -1
+        result = np.empty((len(y), len(WIDTH)))
+        mu = 10.**y[low]
+        result[low] = poisson_bins(mu)+mu[:,None]**2*correction
+        result[~low] = regular(y[~low])
+        return result
+    return evaluate
+
+
+def quadrature():
+    # At fixed mu, each 1-p bin introduces two kinks in the prior mass.
+    pec = 1-Q_EDGES[:-1]
+    shifted = (np.log10(pec)[:,None]+np.array([-1.,10.])).ravel()
+    knots = np.unique(np.round(np.r_[np.arange(-14,-1,.25), hanson.Y, shifted, 10.],12))
+    x,w = roots_legendre(32)
+    widths = np.diff(knots)/2
+    return ((knots[:-1,None]+widths[:,None]*(1+x)).ravel(), (widths[:,None]*w).ravel())
+
+
+def outside_q_integrals(shape,y):
+    """Uniform-q and q>=0.9 weights for an unreached observer at speed 0.5.
+
+    The empty inner cone has exact probability exp(-mu/8). The zero-launch
+    contribution is also analytic. Conditioned histograms supply the remaining
+    q integrals, which matter mainly at low and intermediate intensity.
+    """
+    mu=10.**y
+    grid=[]; conditional=[]
+    if shape=="cook":
+        import zipfile
+        with zipfile.ZipFile(ROOT/"original/cook_grid/histories.zip") as archive:
+            counts=pd.concat([pd.read_csv(archive.open(f"runs/shell_{i}.csv")) for i in (0,1)])
+        tables=counts.rename(columns={"N":"n","K":"k","histories":"count"})
+        fn=[np.array([1.,.1]),np.array([.5,.095])]
+        for n,tab in tables.groupby("n"):
+            assert n==len(fn)
+            k=tab.k.to_numpy()
+            fn.append(np.average(np.column_stack((hanson.g(k,0.,1.),hanson.g(k,.9,1.))),axis=0,weights=tab["count"]))
+        valid=mu<400
+        result=np.zeros((len(mu),2))
+        result[valid]=np.exp(-mu[valid,None]/8)*(poisson.pmf(np.arange(len(fn)),mu[valid,None]*.875)@np.array(fn))
+        return result
+    if shape=="hanson":
+        histories=[]
+        for node in hanson.META:
+            x=node["log10_mu"]
+            h=np.concatenate([hanson.HIST[f"y{x:.3f}_half{i}"] for i in (0,1)])
+            if node["mu"]<=100:
+                histories.append((node["mu"],h[:,0],h[:,1],h[:,2]))
+    else:
+        frame=pd.read_csv(ROOT/"original/olson_grid/results/launch_histories.csv")
+        histories=[(m,h.actual_K.to_numpy(),h.reached_J.to_numpy(),h.histories.to_numpy())
+                   for m,h in frame.groupby("mu") if m<=100]
+    for m,k,j,n in histories:
+        use=(j==0)&(k>0)
+        if np.any(use):
+            grid.append(np.log10(m))
+            conditional.append([np.average(hanson.g(k[use],a,1.),weights=n[use]) for a in (0.,.9)])
+    cond=np.exp(PchipInterpolator(grid,np.log(conditional),axis=0)(np.clip(y,grid[0],grid[-1])))
+    low=y<grid[0]
+    first=np.array([.5,.095])
+    cond[low]=first+(np.array(conditional[0])-first)*mu[low,None]/10.**grid[0]
+    p0=np.exp(-mu)
+    return p0[:,None]*np.array([1.,.1])+(np.exp(-mu/8)-p0)[:,None]*cond
+
+
+def summarize(output):
+    y,dy=quadrature()
+    mu=10.**y
+    fixed=y>=-1
+    p_edges=1-Q_EDGES
+    headlines=[]; paths=[]; joint=[]; fixed_joint=[]; prior_rows=[]
+    for shape in MAIN:
+        g=likelihood(shape)(y)
+        outside=outside_q_integrals(shape,y)
+        for prior in PRIORS:
+            fixed_weights = dy[fixed]*prior_density(y[fixed],prior)*mu[fixed]
+            fq = fixed_weights@g[fixed]
+            f0 = np.dot(fixed_weights,np.exp(-mu[fixed]))
+            # SIA mu0 dp becomes dmu after substituting mu=p*mu0.
+            # For p in [lo,hi], mu0 lies in [mu/hi,mu/lo].
+            common = LN10*dy*mu
+            slabs=[]
+            for hi,lo in zip(p_edges[:-1],p_edges[1:]):
+                a=prior_tail(y-np.log10(hi),prior)
+                b=prior_tail(y-np.log10(lo),prior) if lo>0 else 0.
+                slabs.append(common*np.maximum(a-b,0.))
+            slabs=np.array(slabs)
+            bins=slabs@g
+            atom=slabs@np.exp(-mu)
+            for name,numerator in (("neither",f0),("q_only",fq.sum()),("p_only",atom.sum()),("both",bins.sum())):
+                paths.append((shape,prior,name,numerator/f0))
+            for qp,eps in Q_PRIORS.items():
+                den_p1 = eps*fq.sum()+(1-eps)*f0
+                den_joint = eps*bins.sum()+(1-eps)*atom.sum()
+                for p_mode,distribution,den,atom_weight,out in (
+                    ("1",fq,den_p1,f0,fixed_weights@outside[fixed]),
+                    ("uniform",bins.sum(axis=0),den_joint,atom.sum(),slabs.sum(axis=0)@outside)):
+                    high = eps*distribution[3:].sum()/den
+                    inside=eps*(distribution.sum()-out[0])/den
+                    high_inside=high-eps*out[1]/den
+                    headlines.append((shape,prior,qp,p_mode,100*high,100*(1-eps)*atom_weight/den,
+                                      100*inside,100*high_inside))
+                for i,(a,b) in enumerate(INTERVALS):
+                    joint.append((shape,prior,qp,a,b,True,0.,0.,100*(1-eps)*atom[i]/den_joint))
+                    joint.extend((shape,prior,qp,a,b,False,lo,hi,100*eps*w/den_joint) for (lo,hi),w in zip(INTERVALS,bins[i]))
+                for l in range(-1,10):
+                    which=(y[fixed]>=l)&(y[fixed]<l+1)
+                    w=fixed_weights[which]
+                    z=w@np.exp(-mu[fixed][which])
+                    fixed_joint.append((shape,prior,qp,l,l+1,True,0.,0.,100*(1-eps)*z/den_p1))
+                    u=w@g[fixed][which]
+                    fixed_joint.extend((shape,prior,qp,l,l+1,False,lo,hi,100*eps*val/den_p1) for (lo,hi),val in zip(INTERVALS,u))
+            if shape==MAIN[0]:
+                for l in range(-1,10):
+                    prior_rows.append((prior,l,l+1,100*(prior_tail(l,prior)-prior_tail(l+1,prior))))
+    output.mkdir(exist_ok=True,parents=True)
+    fields=["shape","mu0_prior","q_prior"]
+    q_fields=["q_atom","q_lower","q_upper","posterior_percent"]
+    for name,rows,columns in (
+        ("fixed_headlines",headlines,fields+["p","q_ge_90_percent","q_zero_percent","inside_percent","q_ge_90_and_inside_percent"]),
+        ("path_weights",paths,["shape","mu0_prior","available_paths","relative_weight"]),
+        ("fixed_q_intrinsic_joint",joint,fields+["intrinsic_lower","intrinsic_upper"]+q_fields),
+        ("fixed_q_mu_joint",fixed_joint,fields+["log10_mu_lower","log10_mu_upper"]+q_fields),
+        ("emergence_prior_bins",prior_rows,["mu_prior","log10_mu_lower","log10_mu_upper","prior_percent"])):
+        pd.DataFrame(rows,columns=columns).to_csv(output/(name+".csv"),index=False)
+    qprior=[]
+    for qp,eps in Q_PRIORS.items():
+        qprior.append((qp, True,0,0,100*(1-eps)))
+        qprior.extend((qp,False,lo,hi,100*eps*(hi-lo)) for lo,hi in INTERVALS)
+    pd.DataFrame(qprior,columns=["q_prior","q_atom","q_lower","q_upper","prior_percent"]).to_csv(
+        output/"quiet_prior_bins.csv",index=False)
+
+
+if __name__=="__main__":
+    summarize(ROOT/"replication_results")

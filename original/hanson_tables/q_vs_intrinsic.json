@@ -1,0 +1,76 @@
+{
+  "mu0_prior": "continuous log-uniform on [0.1,1e10]",
+  "source": "retained radiation-inclusive 53-node histograms; fixed-q mean-controlled kernels; PCHIP correction interpolation",
+  "rows": [
+    {
+      "fraction": 0.0,
+      "intrinsic_weight": 1.0,
+      "quiet_weight": 1.0,
+      "ratio": 1.0,
+      "quadrature_relative_change": 0.0
+    },
+    {
+      "fraction": 0.1,
+      "intrinsic_weight": 1.1222779634268536,
+      "quiet_weight": 1.1240347151317773,
+      "ratio": 1.0015653445600585,
+      "quadrature_relative_change": 1.2894130207996568e-12
+    },
+    {
+      "fraction": 0.5,
+      "intrinsic_weight": 2.1025421927520482,
+      "quiet_weight": 2.1301057934320053,
+      "ratio": 1.0131096540059816,
+      "quadrature_relative_change": 1.119992987241858e-12
+    },
+    {
+      "fraction": 0.9,
+      "intrinsic_weight": 10.941742837052105,
+      "quiet_weight": 12.253264172031482,
+      "ratio": 1.1198640248186205,
+      "quadrature_relative_change": -2.369215934550084e-13
+    },
+    {
+      "fraction": 0.99,
+      "intrinsic_weight": 110.40662995588809,
+      "quiet_weight": 239.7378118167689,
+      "ratio": 2.171407748905603,
+      "quadrature_relative_change": -3.6048941609578833e-13
+    },
+    {
+      "fraction": 0.999,
+      "intrinsic_weight": 1105.0604065095094,
+      "quiet_weight": 16978.326673289932,
+      "ratio": 15.364161608973388,
+      "quadrature_relative_change": 8.482103908136196e-14
+    },
+    {
+      "fraction": 0.9999,
+      "intrinsic_weight": 11051.59866421847,
+      "quiet_weight": 4374508.317480056,
+      "ratio": 395.825839355107,
+      "quadrature_relative_change": 2.8199664825478976e-14
+    },
+    {
+      "fraction": 0.99999,
+      "intrinsic_weight": 110516.98129103119,
+      "quiet_weight": 1473639650.258411,
+      "ratio": 13334.056296541296,
+      "quadrature_relative_change": -1.9417800700693988e-13
+    },
+    {
+      "fraction": 0.999999,
+      "intrinsic_weight": 1105170.8075267815,
+      "quiet_weight": 8859620070.825039,
+      "ratio": 8016.516551547029,
+      "quadrature_relative_change": -4.907185768843192e-14
+    },
+    {
+      "fraction": 1.0,
+      "intrinsic_weight": 11051709180.64596,
+      "quiet_weight": 11051709180.64596,
+      "ratio": 1.0,
+      "quadrature_relative_change": 0.0
+    }
+  ]
+}

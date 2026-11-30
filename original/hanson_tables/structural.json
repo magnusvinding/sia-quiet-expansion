@@ -1,0 +1,182 @@
+{
+  "config": {
+    "H0_km_s_Mpc": 67.4,
+    "H0_Gyr_inverse": 0.06893079992407986,
+    "Omega_m": 0.315,
+    "Omega_r": 9.2e-05,
+    "Omega_Lambda": 0.6849080000000001,
+    "t0_Gyr": 13.790692524135595,
+    "eta0_Gly": 46.13327054011618,
+    "kappa_Gly3_Gyr": 74.54477381598926,
+    "onset_Gyr": 5.0,
+    "n": 6,
+    "rate_power": 5,
+    "p": 1.0,
+    "v_fraction_c": 0.5,
+    "mu_values": [
+      0.1,
+      1.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+    ],
+    "q_values": [
+      0.0,
+      0.01,
+      0.05,
+      0.5,
+      0.9,
+      0.99,
+      0.999,
+      0.9999,
+      1.0
+    ],
+    "A_values_Gly_minus3_Gyr_minus1": [
+      0.001341475664636745,
+      0.013414756646367447,
+      0.13414756646367448,
+      1.3414756646367447,
+      13.414756646367447,
+      134.14756646367448
+    ],
+    "cosmology_grid_points": 200001,
+    "model": "homogeneous Poisson potential launches; equal speeds; first arrival; persistent quietness; perfect loud detection; observer yield preserved"
+  },
+  "mu_per_A": 74.54477381598926,
+  "quadrature_mu_per_A": 74.54477383287607,
+  "rows": [
+    {
+      "mu": 0.1,
+      "A": 0.001341475664636745,
+      "expected_K": 0.09993977908180922,
+      "median_PLC_launch_Gyr": 10.106026571243689,
+      "actual_launch_density": 0.0019545843286241805,
+      "mean_native_per_quiet_territory": 0.005542024437554582,
+      "claimed_fraction": 0.012422199506118572,
+      "mean_controlled_MW_equivalents": 1099050.662299469,
+      "potential_civs_per_MW": 1.13653028634872e-08
+    },
+    {
+      "mu": 1.0,
+      "A": 0.013414756646367447,
+      "expected_K": 0.9940395521171066,
+      "median_PLC_launch_Gyr": 10.09729585678783,
+      "actual_launch_density": 0.018609009004365483,
+      "mean_native_per_quiet_territory": 0.05616407745173868,
+      "claimed_fraction": 0.1175030974154046,
+      "mean_controlled_MW_equivalents": 1091942.308710147,
+      "potential_civs_per_MW": 1.13653028634872e-07
+    },
+    {
+      "mu": 10.0,
+      "A": 0.13414756646367448,
+      "expected_K": 9.45867934385107,
+      "median_PLC_launch_Gyr": 10.018066884547002,
+      "actual_launch_density": 0.1208330998285665,
+      "mean_native_per_quiet_territory": 0.6265548806801586,
+      "claimed_fraction": 0.7134952031398099,
+      "mean_controlled_MW_equivalents": 1021124.6624472728,
+      "potential_civs_per_MW": 1.13653028634872e-06
+    },
+    {
+      "mu": 100.0,
+      "A": 1.3414756646367447,
+      "expected_K": 70.37834453746648,
+      "median_PLC_launch_Gyr": 9.594447745993158,
+      "actual_launch_density": 0.25084563963187306,
+      "mean_native_per_quiet_territory": 6.83516383072479,
+      "claimed_fraction": 0.999996273346828,
+      "mean_controlled_MW_equivalents": 689390.7470744342,
+      "potential_civs_per_MW": 1.1365302863487199e-05
+    },
+    {
+      "mu": 1000.0,
+      "A": 13.414756646367447,
+      "expected_K": 339.6903139682775,
+      "median_PLC_launch_Gyr": 8.792571817894292,
+      "actual_launch_density": 0.4333682167891114,
+      "mean_native_per_quiet_territory": 44.352118743288024,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 399040.12491377373,
+      "potential_civs_per_MW": 0.000113653028634872
+    },
+    {
+      "mu": 10000.0,
+      "A": 134.14756646367448,
+      "expected_K": 1204.5672057512431,
+      "median_PLC_launch_Gyr": 7.984126746093504,
+      "actual_launch_density": 0.782930019297843,
+      "mean_native_per_quiet_territory": 250.0335067368251,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 220877.0938637361,
+      "potential_civs_per_MW": 0.00113653028634872
+    },
+    {
+      "mu": 100000.0,
+      "A": 1341.4756646367448,
+      "expected_K": 3576.060463050492,
+      "median_PLC_launch_Gyr": 7.310979674668999,
+      "actual_launch_density": 1.465373085696995,
+      "mean_native_per_quiet_territory": 1340.2397852276913,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 118011.79443590828,
+      "potential_civs_per_MW": 0.011365302863487201
+    },
+    {
+      "mu": 1000000.0,
+      "A": 13414.756646367448,
+      "expected_K": 9550.594948368349,
+      "median_PLC_launch_Gyr": 6.780660122287781,
+      "actual_launch_density": 2.82184586346526,
+      "mean_native_per_quiet_territory": 6964.00368140279,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 61283.04511601662,
+      "potential_civs_per_MW": 0.113653028634872
+    },
+    {
+      "mu": 10000000.0,
+      "A": 134147.56646367448,
+      "expected_K": 23870.20161816067,
+      "median_PLC_launch_Gyr": 6.37035637380696,
+      "actual_launch_density": 5.560475793115654,
+      "mean_native_per_quiet_territory": 35345.19618652115,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 31100.09175389095,
+      "potential_civs_per_MW": 1.13653028634872
+    },
+    {
+      "mu": 100000000.0,
+      "A": 1341475.6646367447,
+      "expected_K": 57128.33271633693,
+      "median_PLC_launch_Gyr": 6.0548004608695,
+      "actual_launch_density": 11.162388447023515,
+      "mean_native_per_quiet_territory": 176073.9226804377,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 15492.321216190881,
+      "potential_civs_per_MW": 11.3653028634872
+    },
+    {
+      "mu": 1000000000.0,
+      "A": 13414756.646367447,
+      "expected_K": 132776.84843019833,
+      "median_PLC_launch_Gyr": 5.812472283437902,
+      "actual_launch_density": 22.744861862860123,
+      "mean_native_per_quiet_territory": 864113.5831481122,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 7603.093322961189,
+      "potential_civs_per_MW": 113.65302863487202
+    },
+    {
+      "mu": 10000000000.0,
+      "A": 134147566.46367447,
+      "expected_K": 302389.4693081204,
+      "median_PLC_launch_Gyr": 5.626327660652756,
+      "actual_launch_density": 46.9016174155621,
+      "mean_native_per_quiet_territory": 4190508.391871304,
+      "claimed_fraction": 1.0,
+      "mean_controlled_MW_equivalents": 3687.1075431997206,
+      "potential_civs_per_MW": 1136.53028634872
+    }
+  ]
+}

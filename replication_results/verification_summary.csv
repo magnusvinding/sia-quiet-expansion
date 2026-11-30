@@ -1,0 +1,5 @@
+category,values_checked,passed
+analytic and normalization checks,173,173
+archive and original-seed comparisons,2964,2964
+independent estimator comparisons,256,256
+fresh spatial files resimulated in this invocation,0,0

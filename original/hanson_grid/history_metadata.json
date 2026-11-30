@@ -1,0 +1,479 @@
+[
+  {
+    "mu": 0.1,
+    "expected_K": 0.09993977908118128,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": -1.0,
+    "samples": 1000000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 0.1778279410038923,
+    "expected_K": 0.17763767605084568,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": -0.75,
+    "samples": 32768,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 0.31622776601683794,
+    "expected_K": 0.31562705062952706,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": -0.5,
+    "samples": 32768,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 0.5623413251903491,
+    "expected_K": 0.5604470419611198,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": -0.25,
+    "samples": 32768,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 1.0,
+    "expected_K": 0.9940395521109027,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 0.0,
+    "samples": 1000000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 1.7782794100389228,
+    "expected_K": 1.7595958596838464,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 0.25,
+    "samples": 32768,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 3.1622776601683795,
+    "expected_K": 3.104098516184593,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 0.5,
+    "samples": 32768,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 5.623413251903491,
+    "expected_K": 5.444281844087533,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 0.75,
+    "samples": 32768,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 10.0,
+    "expected_K": 9.458679343795305,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 1.0,
+    "samples": 1000000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 17.78279410038923,
+    "expected_K": 16.194452405336598,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 1.25,
+    "samples": 8192,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 31.622776601683793,
+    "expected_K": 27.157903350996936,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 1.5,
+    "samples": 8192,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 56.23413251903491,
+    "expected_K": 44.364189613254105,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": -0.0,
+    "log10_mu": 1.75,
+    "samples": 8192,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 100.0,
+    "expected_K": 70.3783445371201,
+    "cdf_cut": 1.0,
+    "omitted_expected_origins": 2.9024753121808825e-21,
+    "log10_mu": 2.0,
+    "samples": 100000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 177.82794100389228,
+    "expected_K": 108.4068108668165,
+    "cdf_cut": 0.9999999999997611,
+    "omitted_expected_origins": 9.736642288778884e-21,
+    "log10_mu": 2.25,
+    "samples": 2048,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 316.22776601683796,
+    "expected_K": 162.4467175585432,
+    "cdf_cut": 0.9999994639727091,
+    "omitted_expected_origins": 9.947800763686219e-21,
+    "log10_mu": 2.5,
+    "samples": 2048,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 562.341325190349,
+    "expected_K": 237.47674999472082,
+    "cdf_cut": 0.9990155814736267,
+    "omitted_expected_origins": 9.984452734567343e-21,
+    "log10_mu": 2.75,
+    "samples": 2048,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 1000.0,
+    "expected_K": 339.6903139667173,
+    "cdf_cut": 0.9869728014673457,
+    "omitted_expected_origins": 9.980661651012001e-21,
+    "log10_mu": 3.0,
+    "samples": 110000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 1778.2794100389228,
+    "expected_K": 476.7800152516626,
+    "cdf_cut": 0.9492929389267288,
+    "omitted_expected_origins": 9.981939573923659e-21,
+    "log10_mu": 3.25,
+    "samples": 1024,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 3162.2776601683795,
+    "expected_K": 658.2849540547064,
+    "cdf_cut": 0.881549936381789,
+    "omitted_expected_origins": 9.976554323951746e-21,
+    "log10_mu": 3.5,
+    "samples": 1024,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 5623.413251903491,
+    "expected_K": 896.014754726843,
+    "cdf_cut": 0.7896336631861794,
+    "omitted_expected_origins": 9.952767908971924e-21,
+    "log10_mu": 3.75,
+    "samples": 1024,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 10000.0,
+    "expected_K": 1204.5672057458146,
+    "cdf_cut": 0.6840725066433795,
+    "omitted_expected_origins": 9.967806999532164e-21,
+    "log10_mu": 4.0,
+    "samples": 11000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 17782.794100389227,
+    "expected_K": 1601.9599878982265,
+    "cdf_cut": 0.5754369980357101,
+    "omitted_expected_origins": 9.95388969802479e-21,
+    "log10_mu": 4.25,
+    "samples": 256,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 31622.776601683792,
+    "expected_K": 2110.401353619191,
+    "cdf_cut": 0.47187743676270494,
+    "omitted_expected_origins": 9.978776434627391e-21,
+    "log10_mu": 4.5,
+    "samples": 256,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 56234.13251903491,
+    "expected_K": 2757.2299511573556,
+    "cdf_cut": 0.3786098490413065,
+    "omitted_expected_origins": 9.960002279551463e-21,
+    "log10_mu": 4.75,
+    "samples": 256,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 100000.0,
+    "expected_K": 3576.060463032403,
+    "cdf_cut": 0.2981479993535641,
+    "omitted_expected_origins": 9.934769656969203e-21,
+    "log10_mu": 5.0,
+    "samples": 6000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 177827.94100389228,
+    "expected_K": 4608.179591560202,
+    "cdf_cut": 0.23103816562758128,
+    "omitted_expected_origins": 9.936882226566164e-21,
+    "log10_mu": 5.25,
+    "samples": 128,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 316227.7660168379,
+    "expected_K": 5904.246469407165,
+    "cdf_cut": 0.17656814514382907,
+    "omitted_expected_origins": 9.958390212385805e-21,
+    "log10_mu": 5.5,
+    "samples": 128,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 562341.3251903491,
+    "expected_K": 7526.363157391415,
+    "cdf_cut": 0.13333029784614098,
+    "omitted_expected_origins": 9.989869307925594e-21,
+    "log10_mu": 5.75,
+    "samples": 128,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 1000000.0,
+    "expected_K": 9550.594948322489,
+    "cdf_cut": 0.09964008825075996,
+    "omitted_expected_origins": 9.979109293857855e-21,
+    "log10_mu": 6.0,
+    "samples": 6000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 1778279.410038923,
+    "expected_K": 12070.037249951318,
+    "cdf_cut": 0.07379324340859399,
+    "omitted_expected_origins": 9.893706668143957e-21,
+    "log10_mu": 6.25,
+    "samples": 64,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 3162277.6601683795,
+    "expected_K": 15198.546509085567,
+    "cdf_cut": 0.054208503204926504,
+    "omitted_expected_origins": 9.951161536985544e-21,
+    "log10_mu": 6.5,
+    "samples": 64,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 5623413.251903491,
+    "expected_K": 19075.27773484351,
+    "cdf_cut": 0.03954290592968023,
+    "omitted_expected_origins": 9.992453207910016e-21,
+    "log10_mu": 6.75,
+    "samples": 64,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 10000000.0,
+    "expected_K": 23870.201618043935,
+    "cdf_cut": 0.028670621790907305,
+    "omitted_expected_origins": 9.880481769601961e-21,
+    "log10_mu": 7.0,
+    "samples": 6000,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 17782794.100389227,
+    "expected_K": 29790.811160628553,
+    "cdf_cut": 0.020668700797260093,
+    "omitted_expected_origins": 9.977667449748788e-21,
+    "log10_mu": 7.25,
+    "samples": 32,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 31622776.60168379,
+    "expected_K": 37090.27249924153,
+    "cdf_cut": 0.014829413444689347,
+    "omitted_expected_origins": 9.925603566855743e-21,
+    "log10_mu": 7.5,
+    "samples": 32,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 56234132.51903491,
+    "expected_K": 46077.32889783228,
+    "cdf_cut": 0.010593902777595764,
+    "omitted_expected_origins": 9.818945773364114e-21,
+    "log10_mu": 7.75,
+    "samples": 32,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 100000000.0,
+    "expected_K": 57128.33271606252,
+    "cdf_cut": 0.007536329607926487,
+    "omitted_expected_origins": 9.971537122709332e-21,
+    "log10_mu": 8.0,
+    "samples": 400,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 133352143.2163324,
+    "expected_K": 63567.446923577256,
+    "cdf_cut": 0.006349345953972106,
+    "omitted_expected_origins": 9.833577398737703e-21,
+    "log10_mu": 8.125,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 177827941.00389227,
+    "expected_K": 70701.85998240631,
+    "cdf_cut": 0.005343715633747183,
+    "omitted_expected_origins": 9.889345036438747e-21,
+    "log10_mu": 8.25,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 237137370.56616554,
+    "expected_K": 78604.65112703932,
+    "cdf_cut": 0.004493790991709557,
+    "omitted_expected_origins": 9.946355049427965e-21,
+    "log10_mu": 8.375,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 316227766.01683795,
+    "expected_K": 87356.45898130821,
+    "cdf_cut": 0.003777089325967392,
+    "omitted_expected_origins": 9.790879572175083e-21,
+    "log10_mu": 8.5,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 421696503.42858225,
+    "expected_K": 97046.2559730954,
+    "cdf_cut": 0.003171455172801168,
+    "omitted_expected_origins": 9.911495387347318e-21,
+    "log10_mu": 8.625,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 562341325.1903491,
+    "expected_K": 107772.20159974246,
+    "cdf_cut": 0.002661571207147332,
+    "omitted_expected_origins": 9.879499409580088e-21,
+    "log10_mu": 8.75,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 749894209.3324559,
+    "expected_K": 119642.58254151104,
+    "cdf_cut": 0.0022318733406534643,
+    "omitted_expected_origins": 9.988034250241598e-21,
+    "log10_mu": 8.875,
+    "samples": 24,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 1000000000.0,
+    "expected_K": 132776.84842953345,
+    "cdf_cut": 0.001871064929026857,
+    "omitted_expected_origins": 9.77451838154974e-21,
+    "log10_mu": 9.0,
+    "samples": 400,
+    "kind": "recovered original histories"
+  },
+  {
+    "mu": 1333521432.163324,
+    "expected_K": 147306.75296549633,
+    "cdf_cut": 0.0015671922955095374,
+    "omitted_expected_origins": 9.83359609172081e-21,
+    "log10_mu": 9.125,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 1778279410.0389228,
+    "expected_K": 163377.61107107427,
+    "cdf_cut": 0.0013117949867923503,
+    "omitted_expected_origins": 9.991900453253045e-21,
+    "log10_mu": 9.25,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 2371373705.6616554,
+    "expected_K": 181149.68382494585,
+    "cdf_cut": 0.001097918406452759,
+    "omitted_expected_origins": 9.754619996144907e-21,
+    "log10_mu": 9.375,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 3162277660.1683793,
+    "expected_K": 200799.70413407584,
+    "cdf_cut": 0.0009181517510930612,
+    "omitted_expected_origins": 9.805506399249211e-21,
+    "log10_mu": 9.5,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 4216965034.2858224,
+    "expected_K": 222522.55739483243,
+    "cdf_cut": 0.000767346524691382,
+    "omitted_expected_origins": 9.975720760676442e-21,
+    "log10_mu": 9.625,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 5623413251.903491,
+    "expected_K": 246533.1328405373,
+    "cdf_cut": 0.0006413041838712576,
+    "omitted_expected_origins": 9.742725259982044e-21,
+    "log10_mu": 9.75,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 7498942093.324558,
+    "expected_K": 273068.3628585465,
+    "cdf_cut": 0.0005354981178874744,
+    "omitted_expected_origins": 9.89515973723683e-21,
+    "log10_mu": 9.875,
+    "samples": 16,
+    "kind": "supplementary histories"
+  },
+  {
+    "mu": 10000000000.0,
+    "expected_K": 302389.4693066046,
+    "cdf_cut": 0.0004470246861802524,
+    "omitted_expected_origins": 9.920537099338659e-21,
+    "log10_mu": 10.0,
+    "samples": 400,
+    "kind": "recovered original histories"
+  }
+]

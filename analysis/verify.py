@@ -1,0 +1,253 @@
+"""Verify numerical results against archived runs, independent estimators and analytic identities."""
+import csv
+import json
+
+import numpy as np
+import pandas as pd
+from common import ROOT
+
+REF = ROOT / "reference"
+
+
+def check_result_files(out):
+    """Require every published scientific table, including those outside the numerical checks."""
+    inventory = ROOT / "analysis" / "scientific_outputs.txt"
+    names = inventory.read_text(encoding="utf-8").splitlines()
+    problems = []
+    for name in names:
+        path = out / name
+        if not path.is_file():
+            problems.append(f"{name} (missing)")
+            continue
+        with path.open(encoding="utf-8", newline="") as handle:
+            rows = csv.reader(handle)
+            header = next(rows, [])
+            first_row = next(rows, [])
+        if not any(header) or not any(first_row) or len(first_row) != len(header):
+            problems.append(f"{name} (expected a header and a complete first data row)")
+    if problems:
+        raise SystemExit(f"Incomplete scientific results in {out}:\n  " + "\n  ".join(problems))
+    print(f"Found all {len(names)} scientific result CSVs with a header and data.", flush=True)
+
+
+def verify(out, spatial_replays=0):
+    check_result_files(out)
+
+    def result(name):
+        return pd.read_csv(out/(name+".csv"))
+    def reference(name):
+        return pd.read_csv(REF/(name+".csv"))
+
+    rows=[]
+    def check(section, calc, expected, tolerance, unit, kind, identifiers=None):
+        a,b=np.broadcast_arrays(np.asarray(calc,float),np.asarray(expected,float))
+        if not a.size:
+            raise ValueError("Empty check: "+section)
+        tol=np.broadcast_to(np.asarray(tolerance,float),a.shape)
+        good=np.isfinite(a)&np.isfinite(b)&(np.abs(a-b)<=tol+16*np.finfo(float).eps*np.maximum(1,abs(b)))
+        errors=np.abs(a-b)
+        worst=int(np.argmax(errors))
+        rows.append([section,kind,a.size,int(good.sum()),float(errors.flat[worst]),unit])
+        if not good.all():
+            i=int(np.flatnonzero(~good)[0])
+            who=list(identifiers)[i] if identifiers is not None else i
+            print(f"  {section} [{who}]: calculated {a.flat[i]:g}, reference {b.flat[i]:g}, tolerance {tol.flat[i]:g}")
+
+    def pair(left,right,keys,n):
+        joint=left.merge(right,on=keys,validate="one_to_one")
+        if len(joint)!=n:
+            raise ValueError(f"Joined {len(joint)} rows on {keys}; expected {n}")
+        return joint
+
+    # Use the numerical exports from the original runs to check the derived tables.
+    date_keys = ["date_Gyr", "shape", "mu0_prior", "q_prior", "speed_over_c", "condition"]
+    dates = pd.read_csv(ROOT / "original/decision_dates/quiet-expansion-by-date.csv")
+    selected = dates[(dates.q_prior == "Uniform") & (dates.speed_over_c == "uniform")
+                     & (dates.condition == "Independently expands")].copy()
+    selected["shape"] = selected["shape"].map({"Hanson et al.": "hanson", "Olson": "olson", "Cook": "cook"})
+    joined = pair(result("decision_dates"), selected, date_keys, 30)
+    check("Decision-date posterior from original histograms", joined.posterior_percent_x,
+          joined.posterior_percent_y, 1e-8, "percentage points", "original histories")
+
+    cooked = pair(result("cook_fixed_p1"), reference("cook_fixed_p1"), ["mu_prior", "q_prior"], 8)
+    for column in ("Pr_q_ge_90", "Pr_inside_quiet"):
+        check("Cook fixed-p posterior " + column, cooked[column + "_x"], cooked[column + "_y"],
+              1e-9, "probability", "original histories")
+
+    low_rates = json.loads((REF / "hanson_occupancy.json").read_text())["rows"]
+    archived = pd.DataFrame([(row["mu"], cell["q"], cell["quiet_probability"])
+                             for row in low_rates for cell in row["cells"]],
+                            columns=["mu", "q", "quiet_probability"])
+    joined = pair(archived, result("hanson_fixed_occupancy"), ["mu", "q"], 18)
+    check("Hanson stratified quiet occupation", joined.inside_probability_or_lower_estimate,
+          joined.quiet_probability, 1e-12, "probability", "original histories")
+
+    # Unsuppressed frequencies are proportional to abundance at fixed shape.
+    planets = result("planet_frequencies")
+    expected_grid = pd.MultiIndex.from_product(
+        [["hanson", "olson", "cook"], 10.0 ** np.arange(4, 14)], names=["shape", "mu0"])
+    if not planets.set_index(["shape", "mu0"]).index.sort_values().equals(expected_grid.sort_values()):
+        raise AssertionError("Missing or repeated shape and abundance in the planet frequencies")
+    scaled = planets.planets_per_civilization * planets.mu0
+    check("Inverse scaling of planets per civilization with abundance",
+          scaled / scaled.groupby(planets["shape"]).transform("first"), 1.0, 1e-12, "ratio", "analytic")
+    check("Reciprocal planet frequencies", planets.civs_per_planet * planets.planets_per_civilization,
+          1.0, 1e-12, "ratio", "analytic")
+
+    # With 999 purely grabby runs per quiet-allowed run, the mixture gives prior B.
+    allocation = result("simulation_allocation")
+    if not ((allocation.grabby_runs == 999) & (allocation.quiet_allowed_runs == 1)).all():
+        raise AssertionError("Unexpected mixture in the simulation allocation")
+    occupation = result("eight_shape_occupancy").query("q_prior == 'B'")
+    joined = pair(allocation, occupation, ["shape", "mu0_prior"], 6)
+    check("Simulated observer allocation and equivalent mixture prior", joined.inside_percent_x,
+          joined.inside_percent_y, 1e-10, "percentage points", "analytic")
+
+    f=reference("eight_shape_quantiles")
+    f["shape"]=f.emergence_shape.map({"Cook, 1 step":"cook1","Cook, 2 steps":"cook","Hanson et al., 6 steps":"hanson",
+        "Cook, 4 steps":"cook4","Olson":"olson","Hanson et al., 12 steps":"hanson12","Hanson et al., no delay":"hanson_undelayed","Cook, no delay":"cook_unadjusted"})
+    names={"Stellar mass per territory":"stellar_mass_MW",
+           "Comoving distance to origin of first expansion to reach our location":"distance_Mly",
+           "Civilizations at our stage per Milky Way stellar mass to date":"civs_per_MW",
+           "Civilizations at our stage per quiet territory to date":"civs_per_quiet_territory"}
+    f["metric"]=f.quantity.map(names)
+    t=pair(f,result("eight_shape_territories"),["shape","mu0_prior","metric"],64)
+    check("Eight-shape original unrounded quantiles",
+          np.concatenate([t[c]/t["posterior_"+c]-1 for c in ("p05","median","p95")]),0,1e-10,"relative","original seeds")
+
+    for sh,grid,measure in (("cook","cook_grid","relative_SIA_weight"),("olson","olson_grid","weight")):
+        x=reference(grid)
+        allpts=result(sh+"_point_weights")
+        t=pair(x,allpts,["mu","q"],len(x))
+        a,b=t[measure+"_x"],t[measure+"_y"]
+        if not a.isna().equals(b.isna()):
+            raise AssertionError("Censoring differs for "+grid)
+        finite=np.isfinite(a)&(a>0)
+        check(sh+" positive point weights",b[finite]/a[finite]-1,0,1e-8,"relative","original histories")
+    h=json.loads((REF/"hanson_tables.json").read_text())
+    t=pair(pd.DataFrame(h["point_weights"]["results"]),result("hanson_point_weights"),["mu","q"],144)
+    if not (t["status_x"]==t["status_y"]).all():
+        raise AssertionError("Changed Hanson rare-event status")
+    a,b=t.relative_weight_x,t.relative_weight_y
+    check("Hanson positive point weights",b[a>0]/a[a>0]-1,0,1e-9,"relative","original histories")
+    bounds=t.upper_estimate_x.notna()
+    check("Hanson quoted upper estimates",t.upper_estimate_y[bounds]/t.upper_estimate_x[bounds]-1,0,1e-9,"relative","original histories")
+
+    for sh,tolerance in (("olson",.00001),("cook",.000001)):
+        source=reference(sh+"_fixed_joint").copy()
+        source.q_prior=source.q_prior.replace({"Skeptical":"A","Very skeptical":"B","Extremely skeptical":"C"})
+        source["q_atom"]=source.q_bin_type=="point mass"
+        source["i"]=source.non_expansion_lower.round(7)
+        part=result("fixed_q_intrinsic_joint").query("shape==@sh and mu0_prior=='Log-uniform'").copy()
+        part["i"]=part.intrinsic_lower.round(7)
+        for g in (part,source):
+            g["q"]=g.q_lower.round(7)
+        t=pair(source,part,["q_prior","q_atom","i","q"],440)
+        check(sh+" fixed q and intrinsic joint bars",t.posterior_percent_y,t.posterior_percent_x,tolerance,"percentage points","archived numerical plot data")
+
+    priors={"log_uniform":"Log-uniform","soft_cutoff":"Soft cutoff"}
+    f=reference("hanson_speed").rename(columns={"speed_prior_or_fixed_value":"speed"})
+    f.mu0_prior=f.mu0_prior.map(priors)
+    t=pair(f,result("benchmark_speed").query("shape=='hanson'"),["mu0_prior","q_prior","speed"],32)
+    check("Hanson speed table",t.q_ge_90_percent_y,t.q_ge_90_percent_x,.0002,"percentage points","archived numerical table")
+    f=reference("cook_speed").melt(id_vars=["Prior over μ₀","Prior over q"],var_name="speed",value_name="target")
+    f=f.rename(columns={"Prior over μ₀":"mu0_prior","Prior over q":"q_prior"})
+    f.speed=f.speed.str.replace("v = ","",regex=False).replace({"Uniform v":"uniform"})
+    t=pair(f,result("benchmark_speed").query("shape=='cook'"),["mu0_prior","q_prior","speed"],32)
+    check("Cook speed table",t.q_ge_90_percent,t.target,1e-7,"percentage points","original histories")
+    f=reference("hanson_qv");f.mu0_prior=f.mu0_prior.map(priors)
+    f=f.rename(columns={"q_is_atom":"q_atom"})
+    g=result("hanson_q_speed_joint")
+    for u in (f,g):
+        u["v"]=u.v_lower.round(3);u["q"]=u.q_lower.round(7)
+    t=pair(f,g,["mu0_prior","q_prior","v","q","q_atom"],660)
+    check("Hanson joint q and v bars",t.posterior_percent_y,t.posterior_percent_x,1e-9,"percentage points","original speed nodes")
+    t=pair(reference("hanson_speed_marginal"),result("hanson_marginal_speed"),["mu0_prior","q_prior"],8)
+    check("Hanson posterior v above 0.5",100*t.P_v_gt_0_5_y,100*t.P_v_gt_0_5_x,1e-8,"percentage points","original speed nodes")
+
+    outcomes=result("benchmark_outcomes")
+    for sh in ("olson","cook"):
+        ref=reference(sh+"_full")
+        f=ref[ref.figure<3].rename(columns={"series_or_panel":"category"})
+        t=pair(f,outcomes[outcomes["shape"]==sh],["figure","mu0_prior","q_prior","category"],64)
+        check(sh+" explanations and outcomes",t.posterior_percent_y,t.posterior_percent_x,.08 if sh=="olson" else 1e-7,"percentage points",
+              "independent simulation" if sh=="olson" else "original spatial moments")
+        f=ref[ref.figure==3].rename(columns={"series_or_panel":"panel"})
+        t=pair(f,result(sh+"_conditional_full"),["mu0_prior","panel"],16)
+        errors=[]
+        for m in ("p05","median","p95"):
+            expected=t[m+"_x"]
+            if sh=="olson":
+                expected=t[m+"_at_172931"].fillna(expected)
+            errors.extend(t[m+"_y"]/expected-1)
+        check(sh+" eight conditional distributions",errors,0,.02 if sh=="olson" else 1e-8,"relative",
+              "independent spatial histories" if sh=="olson" else "original spatial histories")
+    f=reference("hanson_own_expansion")
+    f.mu0_prior=f.mu0_prior.map(priors)
+    names=["P_intrinsic_inside_quiet","P_prevented_by_quiet","P_intrinsic_outside_quiet","P_initiates_expansion"]
+    f=f.melt(id_vars=["mu0_prior","q_prior"],value_vars=names,var_name="name",value_name="p")
+    f["category"]=f.name.map({k:i+1 for i,k in enumerate(names)})
+    t=pair(f,outcomes.query("shape=='hanson' and figure==2"),["mu0_prior","q_prior","category"],32)
+    check("Hanson dispositions and own expansion",t.posterior_percent,100*t.p,1e-8,"percentage points","original speed nodes")
+    for name,grp in (("benchmark_outcomes",["shape","q_prior","mu0_prior","figure"]),
+                     ("fixed_q_mu_joint",["shape","q_prior","mu0_prior"]),("fixed_q_intrinsic_joint",["shape","q_prior","mu0_prior"]),
+                     ("hanson_q_speed_joint",["q_prior","mu0_prior"])):
+        g=result(name)
+        check(name+" sums",g.groupby(grp).posterior_percent.sum(),100,1e-8,"percentage points","normalization")
+        if g.posterior_percent.min() < -1e-9:
+            raise AssertionError("Negative posterior probability in "+name)
+    f=reference("mixed_prior_and_selection").copy()
+    f.q_prior=f.q_prior.replace({"Proposed": "50% at zero, 49% below 0.999, 1% at or above 0.999"})
+    f.mu0_prior=f.mu0_prior.replace({"log_uniform":"Log-uniform","soft_cutoff_7":"Soft cutoff"})
+    t=pair(f,result("full_headlines"),["shape","mu0_prior","q_prior"],30)
+    for name in ("high_q_given_evidence_pct","inside_quiet_given_evidence_pct","high_q_given_launch_and_evidence_pct"):
+        check("Full posterior "+name,t[name+"_y"],t[name+"_x"],1e-8,"percentage points","original mixed-prior moments")
+    alternative = result("alternative_q_prior")
+    source = f.loc[f.q_prior == "50% at zero, 49% below 0.999, 1% at or above 0.999"]
+    alternative = pair(alternative, source, ["shape", "mu0_prior", "q_prior"], 6)
+    for column in ("high_q_given_evidence_pct", "inside_quiet_given_evidence_pct"):
+        check("Alternative prior " + column, alternative[column + "_x"], alternative[column + "_y"],
+              1e-8, "percentage points", "original mixed-prior moments")
+    joint=t.high_q_and_inside_given_evidence_pct
+    if not ((joint<=t.high_q_given_evidence_pct_y+1e-10)&(joint<=t.inside_quiet_given_evidence_pct_y+1e-10)&(joint>=0)).all():
+        raise AssertionError("Invalid high-q and quiet-territory joint probability")
+    check("Introductory SIA example",result("sia_example").posterior_percent,[62.5,25.,12.5],1e-9,"percentage points","analytic")
+    shape=result("shape_constants").set_index("shape").loc[["hanson","olson","cook"]]
+    check("Main shape light-cone integrals",shape.mu0_per_A_Gly3_Gyr,[74.5448,1542.1306,243.4748],.00006,"Gly³ Gyr","original geometry")
+    occ=result("hanson_small_q_checks")
+    if len(occ)!=21 or not (occ.inside_probability_lower_estimate>.999).all():
+        raise AssertionError("Unexpected low-q occupancy diagnostic")
+    bound=result("hanson_high_abundance_occupancy_bound")
+    if not (bound.ln_outside_probability_upper+bound.absolute_quadrature_change<0).all():
+        raise AssertionError("High-abundance change-of-measure bound failed")
+    f=result("eight_shape_occupancy_independent")
+    t=pair(f,result("eight_shape_occupancy"),["shape","mu0_prior","q_prior"],64)
+    check("Independent eight-shape occupancy",t.inside_percent_x,t.inside_percent_y,.05,"percentage points","independent spatial histories")
+    paired = result("speed_estimators")
+    for shape, tolerance in (("hanson", .01), ("cook", .01), ("olson", .05)):
+        points = paired[(paired["shape"] == shape) & paired.separate_estimate]
+        expected = 16 if shape == "olson" else 32
+        if len(points) != expected:
+            raise AssertionError(f"Missing independent speed estimate for {shape}")
+        check(shape + " speed estimators", points.q_ge_90_percent_primary, points.q_ge_90_percent_spatial,
+              tolerance, "percentage points", "independent spatial histories")
+    report=pd.DataFrame(rows,columns=["calculation","comparison","values_checked","passed","max_absolute_difference","unit"])
+    kinds = {
+        "analytic": "analytic and normalization checks",
+        "normalization": "analytic and normalization checks",
+    }
+    def category(kind):
+        if kind.startswith("independent"):
+            return "independent estimator comparisons"
+        return kinds.get(kind, "archive and original-seed comparisons")
+    report["category"] = report.comparison.map(category)
+    report.to_csv(out/"verification.csv",index=False)
+    failures=int((report.values_checked-report.passed).sum())
+    if failures:
+        raise AssertionError(f"{failures} checks failed. See {out/'verification.csv'}")
+    counts = report.groupby("category")[["values_checked", "passed"]].sum()
+    for name, row in counts.iterrows():
+        print(f"  {name}: {row.passed}/{row.values_checked}", flush=True)
+    counts.loc["fresh spatial files resimulated in this invocation"] = [spatial_replays, spatial_replays]
+    counts.to_csv(out / "verification_summary.csv")
+    print(f"Fresh spatial cache files compared in this invocation: {spatial_replays}.", flush=True)

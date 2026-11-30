@@ -1,0 +1,179 @@
+"""Compare all matching civilizations with those that can or do launch independently."""
+import argparse
+import csv
+import os
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+import numpy as np
+from scipy.integrate import quad
+from scipy.special import gammainc, ndtr
+from scipy.stats import qmc
+
+HERE = Path(__file__).resolve().parent
+MODEL = HERE / "model"
+sys.path.insert(0, str(MODEL))
+from geometry import prepare
+from shapes import BY_KEY
+
+SHAPES = ("hanson", "olson", "cook")
+EMERGENCE_PRIORS = ("log_uniform", "soft_cutoff_7")
+MU_MIN, MU_MAX, MID = -1., 10., 7.  # Coordinates in log10(mu0)
+LN10 = np.log(10.)
+
+# Each entry contains the point mass at q=0 and the three continuous densities
+# on [0,.9), [.9,.999), and [.999,1]. Endpoints of continuous ranges have zero mass.
+Q_PRIORS = {
+    "A": (.99, [.01, .01, .01]),
+    "B": (.999, [.001, .001, .001]),
+    "C": (.9999, [.0001, .0001, .0001]),
+    "Uniform": (0., [1., 1., 1.]),
+    "Proposed": (.5, [.49/.999, .49/.999, .01/.001]),
+}
+
+
+def primitive(z):
+    return z*ndtr(z) + np.exp(-z*z/2)/np.sqrt(2*np.pi)
+
+
+NORM = primitive(MID-MU_MIN) - primitive(MID-MU_MAX)
+
+
+def prior_density(x, index):
+    return (1/(MU_MAX-MU_MIN), ndtr(MID-x)/NORM)[index]
+
+
+def tail_weights(mu):
+    """Integrate out uniform p at fixed mu = mu0*p, with and without a launch factor p."""
+    lower = np.clip(np.log10(mu), MU_MIN, MU_MAX)
+    width = MU_MAX - MU_MIN
+    count = np.array([
+        (MU_MAX-lower)/width,
+        (primitive(MID-lower)-primitive(MID-MU_MAX))/NORM,
+    ])
+    # launch = integral of (mu/10**x)*prior(x) dx from lower to MU_MAX.
+    normal_term = np.exp(-LN10*MID + LN10**2/2)
+    weighted_cdf = normal_term * (ndtr(MID-LN10-lower) - ndtr(MID-LN10-MU_MAX))
+    launch = mu/LN10*np.array([
+        (10.**-lower-10.**-MU_MAX)/width,
+        (10.**-lower*ndtr(MID-lower) - 10.**-MU_MAX*ndtr(MID-MU_MAX)
+         - weighted_cdf)/NORM,
+    ])
+    return count, launch
+
+
+def all_grabby():
+    # At q=0, matching the evidence implies no would-be launch in the past light cone.
+    results = []
+    for i in range(len(EMERGENCE_PRIORS)):
+        count = quad(lambda x: prior_density(x,i)*(-np.expm1(-10.**x)), MU_MIN, MU_MAX)[0]
+        launch = quad(lambda x: prior_density(x,i)*gammainc(2,10.**x)/10.**x,
+                      MU_MIN, MU_MAX)[0]
+        results.append([count, count, launch])  # all, outside, launches
+    return np.array(results)
+
+
+def simulate_batch(work, shape, batch, power):
+    draws = qmc.Sobol(7, scramble=True, bits=52, seed=489779+batch*39419).random_base2(power)
+    result = subprocess.run(
+        [str(work / "spatial"), str(8748211+batch*279173), "uniform"],
+        cwd=work/shape, input=draws.astype("<f8").tobytes(), capture_output=True, check=True)
+    data = np.frombuffer(result.stdout, dtype="<f8").reshape(-1,11)
+    assert data.shape[0] == len(draws) and np.isfinite(data).all()
+    mu, empty, outside, loud_fraction = data[:,0], data[:,3], data[:,4], data[:,9]
+    count_prior, launch_prior = tail_weights(mu)
+    integrands = np.stack([count_prior*empty, count_prior*outside, launch_prior*outside], axis=1)
+    bins = (loud_fraction>.1, (loud_fraction<=.1) & (loud_fraction>.001), loud_fraction<=.001)
+    return np.stack([integrands[:,:,part].sum(axis=2)/len(draws) for part in bins], axis=-1)
+
+
+FIELDS = ("high_q_given_evidence_pct", "inside_quiet_given_evidence_pct",
+          "launch_given_evidence_pct", "high_q_given_outside_and_evidence_pct",
+          "high_q_given_launch_and_evidence_pct", "zero_q_given_launch_and_evidence_pct")
+
+
+def summarize_bins(bins, zero, point, density):
+    weighted = bins * np.asarray(density)
+    matching, outside, launch = weighted.sum(axis=-1) + point*zero
+    high_matching, high_outside, high_launch = weighted[:,1:].sum(axis=-1)
+    return 100*np.array([high_matching/matching, 1-outside/matching, launch/matching,
+                         high_outside/outside, high_launch/launch, point*zero[2]/launch])
+
+
+def report(moments):
+    zero = all_grabby()
+    rows = []
+    for shape in SHAPES:
+        a = moments[shape]
+        batches = len(a)
+        summed = a.sum(axis=0)
+        for i, prior in enumerate(EMERGENCE_PRIORS):
+            for name,(point,density) in Q_PRIORS.items():
+                args = (zero[i],point,density)
+                values = summarize_bins(summed[i]/batches,*args)
+                leave_one_out = np.array([summarize_bins((summed[i]-b[i])/(batches-1),*args)
+                                          for b in a])
+                errors = leave_one_out.std(axis=0, ddof=1)*(batches-1)/np.sqrt(batches)
+                assert np.all((values >= 0) & (values <= 100))
+                row = {"shape":shape, "mu0_prior":prior, "q_prior":name}
+                row.update(zip(FIELDS, values))
+                row.update(zip((k+"_mc_se" for k in FIELDS), errors))
+                rows.append(row)
+    with (HERE/"results.csv").open("w",newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=rows[0])
+        writer.writeheader()
+        writer.writerows(rows)
+    return rows
+
+
+def validate_weights():
+    for mass,density in Q_PRIORS.values():
+        np.testing.assert_allclose(mass+np.dot(density,[.9,.099,.001]),1.)
+    for mu in (0.003, .1, 1., 100., 1.e7, 1.e9, 9.9e9, 1.e11):
+        lower = max(MU_MIN,np.log10(mu))
+        for i in range(len(EMERGENCE_PRIORS)):
+            for power,values in enumerate(tail_weights(np.array([mu]))):
+                check = (quad(lambda x: prior_density(x,i)*(mu/10.**x)**power,lower,MU_MAX)[0]
+                         if lower<MU_MAX else 0.)
+                np.testing.assert_allclose(values[i,0], check, rtol=3e-7, atol=1e-14)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-moments", action="store_true")
+    parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--batches", type=int, default=96)
+    parser.add_argument("--power", type=int, default=15)
+    args = parser.parse_args()
+    validate_weights()
+    path = HERE / "batch_moments.npz"
+    if args.from_moments:
+        with np.load(path) as saved:
+            moments = {s:saved[s] for s in SHAPES}
+    else:
+        if args.workers<1 or args.batches<2:
+            parser.error("Use at least one worker and two batches.")
+        moments = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            subprocess.run(["g++","-std=c++17","-O3",str(MODEL/"spatial.cpp"),
+                            "-o",str(work/"spatial")],check=True)
+            with ThreadPoolExecutor(max_workers=min(3,args.workers)) as pool:
+                list(pool.map(lambda s: prepare(BY_KEY[s],work/s),SHAPES))
+            qmc.Sobol(7,scramble=True,seed=1).random(1)
+            for shape in SHAPES:
+                with ThreadPoolExecutor(max_workers=args.workers) as pool:
+                    values=list(pool.map(lambda i:simulate_batch(work,shape,i,args.power),
+                                         range(args.batches)))
+                moments[shape]=np.stack(values)
+        np.savez_compressed(path,**moments)
+    report(moments)
+
+
+if __name__ == "__main__":
+    main()

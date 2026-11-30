@@ -1,0 +1,149 @@
+{
+  "intermediate_rates": 11,
+  "max_height_error_before_refinement": 0.01420045636516587,
+  "p95_height_error_before_refinement": 0.0024586883706422674,
+  "weight_normalization": "W_Q=e*mu*E[q^K]; W_p=mu0*exp(1-p*mu0)",
+  "interpolation": "PCHIP in log(mu) of log((-log E[q^K])/(1-q)); finite q=1 limit E[K]",
+  "geometry": "p=1, common expansion speed .5c, original shifted hard-steps shape and cosmology",
+  "uncertainty": "Smooth quiet surface is a Monte Carlo and interpolation estimate, not an analytic solution.",
+  "summaries": [
+    {
+      "mu": 0.1,
+      "histories": 1000000,
+      "analytic_mean_K": 0.09993977908118126,
+      "sample_mean_K": 0.099474
+    },
+    {
+      "mu": 0.31622776601683794,
+      "histories": 100000,
+      "analytic_mean_K": 0.3156270506295245,
+      "sample_mean_K": 0.31672
+    },
+    {
+      "mu": 1.0,
+      "histories": 1000000,
+      "analytic_mean_K": 0.9940395521109063,
+      "sample_mean_K": 0.994363
+    },
+    {
+      "mu": 3.1622776601683795,
+      "histories": 100000,
+      "analytic_mean_K": 3.104098516184598,
+      "sample_mean_K": 3.0998
+    },
+    {
+      "mu": 10.0,
+      "histories": 1000000,
+      "analytic_mean_K": 9.458679343795117,
+      "sample_mean_K": 9.459281
+    },
+    {
+      "mu": 31.622776601683793,
+      "histories": 100000,
+      "analytic_mean_K": 27.157903350997206,
+      "sample_mean_K": 27.1339
+    },
+    {
+      "mu": 100.0,
+      "histories": 100000,
+      "analytic_mean_K": 70.37834453712065,
+      "sample_mean_K": 70.38832
+    },
+    {
+      "mu": 316.22776601683796,
+      "histories": 100000,
+      "analytic_mean_K": 162.4467175585407,
+      "sample_mean_K": 162.443
+    },
+    {
+      "mu": 1000.0,
+      "histories": 110000,
+      "analytic_mean_K": 339.6903139667089,
+      "sample_mean_K": 339.8671090909091
+    },
+    {
+      "mu": 3162.2776601683795,
+      "histories": 3000,
+      "analytic_mean_K": 658.2849540546994,
+      "sample_mean_K": 657.7153333333333
+    },
+    {
+      "mu": 10000.0,
+      "histories": 11000,
+      "analytic_mean_K": 1204.5672057458096,
+      "sample_mean_K": 1204.088
+    },
+    {
+      "mu": 31622.776601683792,
+      "histories": 1600,
+      "analytic_mean_K": 2110.4013536192288,
+      "sample_mean_K": 2107.73875
+    },
+    {
+      "mu": 100000.0,
+      "histories": 6000,
+      "analytic_mean_K": 3576.060463032381,
+      "sample_mean_K": 3575.278333333333
+    },
+    {
+      "mu": 316227.7660168379,
+      "histories": 600,
+      "analytic_mean_K": 5904.246469407242,
+      "sample_mean_K": 5906.493333333333
+    },
+    {
+      "mu": 1000000.0,
+      "histories": 6000,
+      "analytic_mean_K": 9550.594948322463,
+      "sample_mean_K": 9551.771666666667
+    },
+    {
+      "mu": 3162277.6601683795,
+      "histories": 240,
+      "analytic_mean_K": 15198.546509085489,
+      "sample_mean_K": 15215.829166666666
+    },
+    {
+      "mu": 10000000.0,
+      "histories": 6000,
+      "analytic_mean_K": 23870.2016180438,
+      "sample_mean_K": 23872.52733333333
+    },
+    {
+      "mu": 31622776.60168379,
+      "histories": 120,
+      "analytic_mean_K": 37090.272499241364,
+      "sample_mean_K": 37153.50833333333
+    },
+    {
+      "mu": 100000000.0,
+      "histories": 400,
+      "analytic_mean_K": 57128.33271606245,
+      "sample_mean_K": 57129.8925
+    },
+    {
+      "mu": 316227766.01683795,
+      "histories": 80,
+      "analytic_mean_K": 87356.4589813082,
+      "sample_mean_K": 87435.175
+    },
+    {
+      "mu": 1000000000.0,
+      "histories": 400,
+      "analytic_mean_K": 132776.84842953354,
+      "sample_mean_K": 132752.13
+    },
+    {
+      "mu": 3162277660.1683793,
+      "histories": 60,
+      "analytic_mean_K": 200799.70413407526,
+      "sample_mean_K": 200770.3
+    },
+    {
+      "mu": 10000000000.0,
+      "histories": 400,
+      "analytic_mean_K": 302389.4693066035,
+      "sample_mean_K": 302413.6025
+    }
+  ]
+}

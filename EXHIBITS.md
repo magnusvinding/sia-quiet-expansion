@@ -1,0 +1,207 @@
+# Exhibits by essay section
+
+Find each table, figure or worked example by section heading and description. The result links point to the numerical files used for the exhibits. Conceptual illustrations describe model assumptions. The [calculation index](CALCULATIONS.md) links the implementations.
+
+## Summary
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| High quiet fraction and quiet occupation | Joint and marginal probabilities from the mixed-prior integrals | [full_headlines.csv](replication_results/full_headlines.csv) |
+
+## Extending the grabby-aliens model
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Three types of aliens | Conceptual illustration | Classification of strategies. |
+
+## The Self-Indication Assumption
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| SIA example | Analytic calculation | [sia_example.csv](replication_results/sia_example.csv) |
+
+## Applying SIA to the extended model
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Quiet and grabby expansion in space and time | Conceptual illustration | An illustrative history. |
+
+## The core calculation
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Amplitude and emergence shape | Conceptual illustration | Definition of r(t) = A h(t). |
+| Distance reached after a common launch | Analytic calculation | [front_distance_example.csv](replication_results/front_distance_example.csv) |
+| Two launches in one observer’s cone | Worked example | The diagram specifies K = 2 and J = 1. |
+
+## The probability that we are in quiet-expansionist territory
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Weight of observers inside quiet territory | Match histories with weight qᴷ and require a front to have reached the observer | [Model and notation](README.md) |
+
+## Hanson et al.’s shape
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Hanson emergence rate | Analytic calculation | [emergence_shapes.csv](replication_results/emergence_shapes.csv) |
+
+## Varying μ and q
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Relative SIA weights, q from zero to 99% | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
+| Relative SIA weights, q from 99.9% to one | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
+| Relative-weight surface | Historical numeric surface | [original/surfaces/sources/](original/surfaces/sources/) |
+| High-q relative-weight surface | Historical numeric surface | [original/hanson_surface/](original/hanson_surface/) |
+| Quiet territory at fixed μ and q | Recovered stratified calculation and reconstructed or bounded high-μ cells | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
+| Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
+| Galactic scales at fixed μ | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
+
+## Adding priors over μ and q
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| The three skeptical priors over q | Analytic prior masses | [quiet_prior_bins.csv](replication_results/quiet_prior_bins.csv) |
+| Joint q and μ, log-uniform abundance | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| Soft-cutoff abundance prior | Analytic prior masses | [emergence_prior_bins.csv](replication_results/emergence_prior_bins.csv) |
+| Joint q and μ, soft cutoff | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+
+## Varying p and comparing the separate influences of q and p
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Intrinsic and quiet weight surfaces | Analytic intrinsic surface and historical quiet surface | [intrinsic_surface.csv](replication_results/intrinsic_surface.csv) |
+| Quiet versus intrinsic weights at matched fractions | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
+
+## Evaluating the joint influence of q and p
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Joint q and intrinsic non-expansion, log-uniform abundance | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| Joint q and intrinsic non-expansion, soft cutoff | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| Joint q and intrinsic non-expansion, uniform q | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| Hanson path weights | Reintegration of recovered Hanson grid | [path_weights.csv](replication_results/path_weights.csv) |
+
+## Varying v
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Two expansion speeds | Conceptual illustration | Two illustrative histories with specified speeds. |
+| Hanson speed table | Historical speed-node calculations and dedicated 0.5c integration | [benchmark_speed.csv](replication_results/benchmark_speed.csv) |
+| Joint q and speed | Recovered speed-node integration | [hanson_q_speed_joint.csv](replication_results/hanson_q_speed_joint.csv) |
+
+## Implications of the full SIA posterior
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Hanson explanations for empty skies | Reconstructed partition using historical Hanson evidence and exact void terms | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Hanson outcomes for our civilization | Recovered Hanson outcome integrator | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Hanson medians and intervals | Weighted spatial histories and realized-history correction for the Hanson shape | [hanson_conditional_full.csv](replication_results/hanson_conditional_full.csv) |
+
+## Olson’s shape
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Olson and Hanson emergence rates | Analytic calculation | [emergence_shapes.csv](replication_results/emergence_shapes.csv) |
+
+## Varying μ and q (Olson’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Olson and Hanson relative weights | Historical numeric surfaces | [original/surfaces/sources/](original/surfaces/sources/) |
+
+## Evaluating the joint influence of q and p (Olson’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Olson joint q and intrinsic non-expansion | Reintegration of historical Olson counts, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| Olson path weights | Reintegration of recovered Olson grid | [path_weights.csv](replication_results/path_weights.csv) |
+
+## Varying v (Olson’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Olson speed table | Dedicated 0.5c grid, recovered uniform-speed moments and independent fixed 0.1c / 0.9c draws | [benchmark_speed.csv](replication_results/benchmark_speed.csv) |
+
+## Implications of the full SIA posterior (Olson’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Olson explanations for empty skies | Independent histories with the recovered full-posterior estimator. Historical numeric export also available | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Olson outcomes for our civilization | Independent full-posterior histories for the Olson shape | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Olson medians and intervals | Independent histories. Archived numerical quantiles use the corrected stellar-density columns where applicable | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
+
+## Cook’s shape
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Three emergence rates | Analytic calculation | [emergence_shapes.csv](replication_results/emergence_shapes.csv) |
+
+## Varying μ and q (Cook’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Three relative-weight surfaces | Historical numeric surfaces and comparison renderer | [original/surfaces/sources/](original/surfaces/sources/) |
+
+## Evaluating the joint influence of q and p (Cook’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Cook joint q and intrinsic non-expansion | Reintegration of historical Cook kernels, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| Three shapes, posterior high-q probability at 0.5c | Dedicated fixed-speed integrations for all three shapes | [fixed_headlines.csv](replication_results/fixed_headlines.csv) |
+| Cook path weights | Reintegration of recovered Cook kernels | [path_weights.csv](replication_results/path_weights.csv) |
+
+## Varying v (Cook’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Cook speed table | Recovered Cook speed analysis | [benchmark_speed.csv](replication_results/benchmark_speed.csv) |
+
+## Implications of the full SIA posterior (Cook’s shape)
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Cook explanations for empty skies | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Cook outcomes for our civilization | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Cook medians and intervals | Recovered Cook spatial moments, weighted distributions and realized-history correction | [cook_conditional_full.csv](replication_results/cook_conditional_full.csv) |
+
+## Implications across shapes
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Quiet occupation across eight shapes | Integration of archived evidence components with a separate estimate from spatial histories | [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv) |
+| Territory medians across eight shapes | Original seeded eight-shape calculation and archived quantiles | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
+
+## Are the upper tails of our priors over μ₀ and q too high?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Unsuppressed emergence per planet | Analytic calculation with shape-specific rates | [planet_frequencies.csv](replication_results/planet_frequencies.csv) |
+| Alternative prior with 1% above q = 99.9% | Recovered mixed-prior integration from original moments | [alternative_q_prior.csv](replication_results/alternative_q_prior.csv) |
+
+## Could SIA reasoning itself help motivate quiet expansion?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Choice of expansion strategy | Conceptual illustration | Decision setting for an independently expanding civilization. |
+| High-q posterior at five cosmic ages | Recovered decision-date histograms and abundance integration | [decision_dates.csv](replication_results/decision_dates.csv) |
+
+## Two self-locating questions
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Quiet occupation within a simulation and among its simulators | Conceptual illustration | The two questions have four combinations of answers. |
+| Conditioning on the simulation scenario | Conceptual illustration | Scope of the two self-locating questions. |
+
+## Quiet expansion within simulations
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Equal-volume simulation runs and matching observers | Analytic mixture of original evidence components | [simulation_allocation.csv](replication_results/simulation_allocation.csv) |
+
+## Quiet expansion among simulators
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Initial quiet expansion and a possible later transition | Conceptual illustration | Illustrative timescales. |

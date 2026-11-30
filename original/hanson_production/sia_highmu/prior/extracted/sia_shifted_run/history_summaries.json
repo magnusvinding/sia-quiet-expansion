@@ -1,0 +1,173 @@
+{
+  "base0.1_half0": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 500000
+  },
+  "base0.1_half1": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 500000
+  },
+  "base1_half0": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 500000
+  },
+  "base1_half1": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 500000
+  },
+  "base10_half0": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 500000
+  },
+  "base10_half1": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 500000
+  },
+  "base100_half0": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 50000
+  },
+  "base100_half1": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 50000
+  },
+  "base1000_half0": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 55000
+  },
+  "base1000_half1": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 55000
+  },
+  "base10000_half0": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 5500
+  },
+  "base10000_half1": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 5500
+  },
+  "first10low": {
+    "columns": [
+      "K",
+      "J",
+      "N",
+      "count",
+      "sum_weight",
+      "sum_weight_squared"
+    ],
+    "n": 1000000
+  },
+  "first100low": {
+    "columns": [
+      "K",
+      "J",
+      "N",
+      "count",
+      "sum_weight",
+      "sum_weight_squared"
+    ],
+    "n": 500000
+  },
+  "first100half": {
+    "columns": [
+      "K",
+      "J",
+      "N",
+      "count",
+      "sum_weight",
+      "sum_weight_squared"
+    ],
+    "n": 2000000
+  },
+  "first100half_alt": {
+    "columns": [
+      "K",
+      "J",
+      "N",
+      "count",
+      "sum_weight",
+      "sum_weight_squared"
+    ],
+    "n": 2000000
+  },
+  "shell100low": {
+    "columns": [
+      "K",
+      "J",
+      "N",
+      "count",
+      "sum_weight",
+      "sum_weight_squared"
+    ],
+    "n": 1000000
+  },
+  "shell100half": {
+    "columns": [
+      "K",
+      "J",
+      "N",
+      "count",
+      "sum_weight",
+      "sum_weight_squared"
+    ],
+    "n": 1000000
+  },
+  "shell100high": {
+    "columns": [
+      "K",
+      "J",
+      "count"
+    ],
+    "n": 200000,
+    "log_importance_weight": -12.5
+  }
+}

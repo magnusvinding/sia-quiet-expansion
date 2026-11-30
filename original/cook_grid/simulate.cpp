@@ -1,0 +1,230 @@
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+using std::vector;
+
+struct Random {
+    uint64_t x,y;
+    static uint64_t mix(uint64_t &z) {
+        uint64_t w=(z+=0x9e3779b97f4a7c15ULL);
+        w=(w^(w>>30))*0xbf58476d1ce4e5b9ULL;
+        w=(w^(w>>27))*0x94d049bb133111ebULL;
+        return w^(w>>31);
+    }
+    explicit Random(uint64_t seed): x(mix(seed)),y(mix(seed)) {}
+    double uniform() {
+        uint64_t a=x,b=y,out=a+b;
+        b^=a;
+        x=((a<<24)|(a>>40))^b^(b<<16);
+        y=(b<<37)|(b>>27);
+        return ((out>>12)+0.5)*0x1p-52;
+    }
+    double exponential(){return -std::log(uniform());}
+};
+
+struct Lookup {
+    static constexpr int bins=512, length=71*bins+1;
+    double R,smax,Gmax;
+    int nf;
+    vector<double> tab;
+    Lookup(){
+        std::ifstream in("inverse.bin",std::ios::binary|std::ios::ate);
+        std::size_t bytes=in.tellg(); tab.resize(bytes/8); in.seekg(0);
+        in.read((char*)tab.data(),bytes);
+        R=tab[0];smax=tab[1];Gmax=tab[2];nf=(int)tab[3];
+    }
+    double quantile(double x,int distribution) const{
+        int side=x>.5;
+        if(side) x=1-x;
+        const double* b=tab.data()+4+(distribution*2+side)*length;
+        if(x>=.5) return b[length-1];
+        int e;
+        double mant=std::frexp(std::max(x,0x1p-72),&e)*2.;
+        double offset=(mant-1.)*bins;
+        int k=(int)offset;
+        int i=(e-1+72)*bins+k;
+        return b[i]+(offset-k)*(b[i+1]-b[i]);
+    }
+    double local_cdf(double s)const{
+        const double* b=tab.data()+4+4*length;
+        double f=std::clamp(s/smax,0.,1.)*(nf-1);
+        int i=std::min((int)f,nf-2);
+        return b[i]+(f-i)*(b[i+1]-b[i]);
+    }
+};
+
+struct Event{double x,y,z,s;};
+inline double sq(double x){return x*x;}
+inline bool covers(const Event& a,const Event& b){
+    double d=b.s-a.s;
+    return d>=0&&sq(a.x-b.x)+sq(a.y-b.y)+sq(a.z-b.z)<=sq(d);
+}
+Event sample_cone(Random& rng,const Lookup& table,double s){
+    double x,y,z,r2;
+    do{
+        x=2*rng.uniform()-1; y=2*rng.uniform()-1; z=2*rng.uniform()-1;
+        r2=x*x+y*y+z*z;
+    }while(r2>=1.);
+    double radius=table.R-2*s;
+    return {x*radius,y*radius,z*radius,s};
+}
+struct Parameters{int id; double lg,mu,mean,cut,cell,Fsplit,ssplit,Gsplit,sstop;};
+vector<Parameters> read_grid(){
+    std::ifstream in("grid.txt"),ins("split.txt");vector<Parameters> v; Parameters p;
+    while(in>>p.id>>p.lg>>p.mu>>p.mean>>p.cut>>p.cell){
+        ins>>p.Fsplit>>p.ssplit>>p.Gsplit>>p.sstop;v.push_back(p);
+    }
+    return v;
+}
+struct Cell{int best=-1; double cover=1e100;};
+struct Node{double first=1e100;int head=-1;};
+struct Accepted{Event e;int next;};
+struct Domain{
+    int n,depth; double radius,width;
+    vector<Cell> cells;
+    vector<Node> tree;
+    vector<Accepted> events;
+    Domain(double r,double spacing):radius(r){
+        depth=std::clamp((int)std::round(std::log2(2*r/spacing)),1,6);
+        n=1<<depth; width=2*r/n; cells.resize(n*n*n);
+        tree.resize(((1<<(3*(depth+1)))-1)/7);
+    }
+    void clear(){
+        std::fill(cells.begin(),cells.end(),Cell{});std::fill(tree.begin(),tree.end(),Node{});
+        events.clear();
+    }
+    int cellid(int i,int j,int k)const{return (k*n+j)*n+i;}
+    int index(double x)const{return std::clamp((int)((x+radius)/width),0,n-1);}
+    bool search(int node,int level,double cx,double cy,double cz,double half,const Event& p)const{
+        const Node &nd=tree[node];
+        double delta=p.s-nd.first;
+        if(delta<0.) return false;
+        double ax=p.x-cx,ay=p.y-cy,az=p.z-cz;
+        if(sq(std::max(0.,std::abs(ax)-half))+sq(std::max(0.,std::abs(ay)-half))+sq(std::max(0.,std::abs(az)-half))>delta*delta)return false;
+        if(!level){
+            for(int j=nd.head;j>=0;j=events[j].next) if(covers(events[j].e,p))return true;
+            return false;
+        }
+        int near=(ax>0)+2*(ay>0)+4*(az>0);
+        double h=.5*half;
+        constexpr int order[8]={0,1,2,4,3,5,6,7};
+        for(int d:order){
+            int k=near^d;
+            if(search(node*8+1+k,level-1,cx+((k&1)?h:-h),cy+((k&2)?h:-h),cz+((k&4)?h:-h),h,p))return true;
+        }
+        return false;
+    }
+    bool blocked(const Event& p)const{
+        const Cell& c=cells[cellid(index(p.x),index(p.y),index(p.z))];
+        if(p.s>=c.cover)return true;
+        if(c.best>=0 && covers(events[c.best].e,p))return true;
+        return search(0,depth,0,0,0,radius,p);
+    }
+    void add(const Event& e){
+        int i=index(e.x),j=index(e.y),k=index(e.z);
+        int node=0;
+        tree[node].first=std::min(tree[node].first,e.s);
+        for(int b=depth-1;b>=0;--b){
+            int o=((i>>b)&1)+2*((j>>b)&1)+4*((k>>b)&1);
+            node=node*8+1+o; tree[node].first=std::min(tree[node].first,e.s);
+        }
+        int idx=(int)events.size();
+        events.push_back({e,tree[node].head});tree[node].head=idx;
+        for(int z=std::max(0,k-1);z<=std::min(n-1,k+1);z++){
+            double dz=sq(std::abs((z+.5)*width-radius-e.z)+width*.5);
+            for(int y=std::max(0,j-1);y<=std::min(n-1,j+1);y++){
+                double dy=dz+sq(std::abs((y+.5)*width-radius-e.y)+width*.5);
+                for(int x=std::max(0,i-1);x<=std::min(n-1,i+1);x++){
+                    Cell& c=cells[cellid(x,y,z)];
+                    double d2=dy+sq(std::abs((x+.5)*width-radius-e.x)+width*.5);
+                    if(sq(c.cover-e.s)>d2 && c.cover>e.s){c.cover=e.s+std::sqrt(d2);c.best=idx;}
+                }
+            }
+        }
+    }
+};
+int brute_trial(const vector<Event>& ordered,const Lookup& t,vector<Event>& accepted){
+    accepted.clear();
+    bool J=false;
+    for(const Event& e:ordered){
+        bool hit=false;
+        for(auto& old:accepted)if(covers(old,e)){hit=true;break;}
+        if(!hit){
+            accepted.push_back(e);
+            if(sq(e.x)+sq(e.y)+sq(e.z)<=sq(t.smax-e.s))J=true;
+        }
+    }
+    int k=(int)accepted.size();return J?k:-(k+1);
+}
+struct Simulation{
+    const Lookup& t; Parameters p; Random rng; Domain domain;
+    vector<Event> tmp,accepted;
+    Simulation(const Lookup& src,Parameters par,uint64_t seed):t(src),p(par),rng(seed),domain(t.R,p.cell){}
+    int fixed(int n){
+        tmp.clear();
+        for(int i=0;i<n;i++)tmp.push_back(sample_cone(rng,t,t.quantile(rng.uniform(),0)));
+        std::sort(tmp.begin(),tmp.end(),[](auto&a,auto&b){return a.s<b.s;});
+        return brute_trial(tmp,t,accepted);
+    }
+    int run(){
+        if(p.mean<150){
+            tmp.clear();
+            for(double f=rng.exponential()/p.mu;f<1.;f+=rng.exponential()/p.mu)
+                tmp.push_back(sample_cone(rng,t,t.quantile(f,0)));
+            return brute_trial(tmp,t,accepted);
+        }
+        domain.clear();tmp.clear();
+        for(double f=rng.exponential()/p.mu;f<p.Fsplit;f+=rng.exponential()/p.mu){
+            Event e=sample_cone(rng,t,t.quantile(f,0));
+            if(!domain.blocked(e))domain.add(e);
+        }
+        // Each remaining Cartesian cell may be skipped once its farthest corner
+        // is inside one earlier expansion. The shrinking observation cone supplies
+        // a second rigorous limit on the time interval that must be generated.
+        double w=domain.width, r=t.R, half=w/2;
+        double step=1./(p.mu*t.Gmax*w*w*w);
+        double rsplit=r-2*p.ssplit;
+        int lo=domain.index(-rsplit),hi=domain.index(rsplit);
+        for(int k=lo;k<=hi;k++){
+            double cz=(k+.5)*w-r,dz=sq(std::max(0.,std::abs(cz)-half));
+            for(int j=lo;j<=hi;j++){
+                double cy=(j+.5)*w-r,dy=dz+sq(std::max(0.,std::abs(cy)-half));
+                for(int i=lo;i<=hi;i++){
+                    double cx=(i+.5)*w-r;
+                    double d2=dy+sq(std::max(0.,std::abs(cx)-half));
+                    if(d2>=rsplit*rsplit)continue;
+                    const Cell& c=domain.cells[domain.cellid(i,j,k)];
+                    double stop=std::min({c.cover,p.sstop,(r-std::sqrt(d2))*.5});
+                    if(stop<=p.ssplit)continue;
+                    double end=t.local_cdf(stop);
+                    for(double g=p.Gsplit+step*rng.exponential();g<end;g+=step*rng.exponential()){
+                        double s=t.quantile(g,1);
+                        Event e{cx+w*(rng.uniform()-.5),cy+w*(rng.uniform()-.5),cz+w*(rng.uniform()-.5),s};
+                        if(sq(e.x)+sq(e.y)+sq(e.z)>sq(r-2*s))continue;
+                        if(!domain.blocked(e))tmp.push_back(e);
+                    }
+                }
+            }
+        }
+        std::sort(tmp.begin(),tmp.end(),[](auto&a,auto&b){return a.s<b.s;});
+        for(const auto& e:tmp)if(!domain.blocked(e))domain.add(e);
+        bool J=domain.blocked({0,0,0,t.smax});
+        int k=(int)domain.events.size();return J?k:-(k+1);
+    }
+};
+int main(int argc,char** argv){
+    if(argc!=6){std::cerr<<"Usage: simulate [grid|fixed] index trials seed output\n";return 1;}
+    const Lookup lookup;auto grid=read_grid();
+    int id=std::stoi(argv[2]), tries=std::stoi(argv[3]);uint64_t seed=std::stoull(argv[4]);
+    bool fixed=std::string(argv[1])=="fixed";
+    Simulation sim(lookup,grid[fixed?0:id],seed);
+    vector<int32_t> res;res.reserve(tries);
+    for(int i=0;i<tries;i++)res.push_back(fixed?sim.fixed(id):sim.run());
+    std::ofstream out(argv[5],std::ios::binary);out.write((char*)res.data(),res.size()*4);
+    return out ? 0 : 2;
+}

@@ -1,0 +1,242 @@
+"""Rotate the recovered SIA weight surfaces about their common vertical axis."""
+
+import argparse
+import ctypes
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.patheffects as pe
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from mpl_toolkits.mplot3d import proj3d
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "code"))
+sys.path.insert(0, str(ROOT / "code" / "continuous_work"))
+from sia_surfaces import (Q_LABELS, TICK_X, TITLES, XMAX, ZMAX,
+                          archived_surfaces, common_grid, height, x_from_r)
+from plot_figures import TEXT, TICKS, style
+
+ORIGINAL_AZIMUTH = -125
+TARGET_LOG_MU = 10.0
+TARGET_X = float(x_from_r(1e-5))
+INK = "#273e50"
+PANEL_WIDTH = 11.15
+FRONT_MU_TICKS = (-1, 2, 4, 6, 8, 10)
+
+
+def compile_renderer(directory):
+    compiler = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+    if not compiler:
+        raise SystemExit("A C++17 compiler (c++, g++ or clang++) is required.")
+    binary = Path(directory) / "surface_renderer.so"
+    subprocess.run([compiler, "-std=c++17", "-O3", "-shared", "-fPIC",
+                    str(ROOT / "code" / "render_triangles.cc"), "-o", str(binary)],
+                   check=True)
+    renderer = ctypes.CDLL(str(binary)).render_surface
+    doubles = np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS")
+    octets = np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
+    integer, real = ctypes.c_int, ctypes.c_double
+    renderer.argtypes = [integer, integer, integer, integer, doubles, doubles,
+                         real, real, octets]
+    renderer.restype = None
+    return renderer
+
+
+def draw_surface(fig, ax, renderer, x, y, z, palette, outline, edge_width=.98):
+    """Draw the continuous surface and its mesh together with the prior depth renderer."""
+    xx, yy = np.meshgrid(x, y)
+    points = np.stack([xx, yy, z, np.ones_like(z)], axis=-1)
+    projected = points @ ax.get_proj().T
+    reciprocal = 1 / projected[:, :, 3]
+    ndc = projected[:, :, :3] * reciprocal[:, :, None]
+    screen = ax.transData.transform(ndc[:, :, :2].reshape(-1, 2)).reshape(*z.shape, 2)
+    width, canvas_height = fig.canvas.get_width_height()
+    screen[:, :, 1] = canvas_height - screen[:, :, 1]
+    left = max(0, int(np.floor(screen[:, :, 0].min())) - 1)
+    top = max(0, int(np.floor(screen[:, :, 1].min())) - 1)
+    right = min(width, int(np.ceil(screen[:, :, 0].max())) + 2)
+    bottom = min(canvas_height, int(np.ceil(screen[:, :, 1].max())) + 2)
+    vertices = np.ascontiguousarray(np.stack([screen[:, :, 0] - left,
+        screen[:, :, 1] - top, ndc[:, :, 2], reciprocal, xx, yy, z], axis=-1))
+    layer = np.zeros((bottom - top, right - left, 4), dtype=np.uint8)
+    renderer(right - left, bottom - top, len(y), len(x), vertices, palette,
+             ZMAX, fig.dpi, layer)
+    fig.figimage(layer, xo=left, yo=canvas_height - bottom, origin="upper", zorder=3)
+    if outline:
+        # At positive camera y, every point of the last mu row is in direct view.
+        edge = ax.transData.transform(ndc[-1, :, :2])
+        edge = fig.transFigure.inverted().transform(edge)
+        fig.add_artist(Line2D(*edge.T, color="#314c58", alpha=.87, linewidth=edge_width,
+                              solid_joinstyle="round", solid_capstyle="round",
+                              transform=fig.transFigure, zorder=3.5))
+
+
+def figure_position(fig, ax, x, y, z):
+    projected_x, projected_y, _ = proj3d.proj_transform(x, y, z, ax.get_proj())
+    return fig.transFigure.inverted().transform(ax.transData.transform((projected_x, projected_y)))
+
+
+def label_front_axes(fig, ax):
+    # In the head-on projection the tick labels can sit exactly level with their ticks.
+    point_width = 1 / (72 * fig.get_figwidth())
+    left_x = XMAX
+    for mu in FRONT_MU_TICKS:
+        x, y = figure_position(fig, ax, left_x, mu, 0)
+        label = '0.1' if mu == -1 else rf'$10^{{{mu}}}$'
+        fig.text(x - 15 * point_width, y, label, ha='right', va='center',
+                 fontsize=12.6, color=TICKS)
+    x, y = figure_position(fig, ax, left_x, 4.5, 0)
+    fig.text(x - 58 * point_width, y, r'$\mu$', ha='center', va='center',
+             fontsize=15.4, color=TEXT)
+
+    zlabels = ['0', '10', *[rf'$10^{{{i}}}$' for i in range(2, 11)]]
+    for z, label in zip(ax.get_zticks(), zlabels, strict=True):
+        x, y = figure_position(fig, ax, 0, TARGET_LOG_MU, z)
+        fig.text(x + 9 * point_width, y, label, ha='left', va='center',
+                 fontsize=12.6, color=TICKS)
+    x, y = figure_position(fig, ax, 0, TARGET_LOG_MU, ZMAX / 2)
+    fig.text(x + 56 * point_width, y, 'SIA weight', rotation=90, ha='center',
+             va='center', fontsize=15.4, color=TEXT)
+
+
+def value_label(weight):
+    return (f"{weight / 1e9:.3g} billion" if weight >= 1e9
+            else f"{weight / 1e6:.3g} million")
+
+
+def tabulated_target(surface):
+    residuals = surface[1]
+    residual = residuals[np.argmin(np.abs(residuals - 1e-5))]
+    if not np.isclose(residual, 1e-5, rtol=1e-10, atol=0):
+        raise ValueError("The stored surface is missing the marked quiet fraction.")
+    return height(surface, x_from_r(np.array([residual])), np.array([TARGET_LOG_MU]))[0, 0]
+
+
+def mark_value(fig, ax, z, weight, high_mu_faces_viewer):
+    base = figure_position(fig, ax, TARGET_X, TARGET_LOG_MU, 0)
+    point = figure_position(fig, ax, TARGET_X, TARGET_LOG_MU, z)
+    if high_mu_faces_viewer:
+        guide = Line2D([base[0], point[0]], [base[1], point[1]],
+                       color="#607687", alpha=.84, linewidth=.96, dashes=(3, 3.8),
+                       dash_capstyle="round", zorder=4, transform=fig.transFigure)
+        guide.set_path_effects([pe.Stroke(linewidth=1.8, foreground="white", alpha=.6),
+                                pe.Normal()])
+        fig.add_artist(guide)
+    dot = Line2D([point[0]], [point[1]], linestyle="none", marker="o",
+                 markersize=10.4, markerfacecolor=INK, markeredgecolor="white",
+                 markeredgewidth=1.9, zorder=6, transform=fig.transFigure)
+    fig.add_artist(dot)
+    # A point-based offset keeps the value near its marker at any export resolution.
+    offset = np.array([13, 14]) / (72 * fig.get_size_inches())
+    label = fig.text(*(point + offset), value_label(weight), ha="left", va="bottom",
+                     fontsize=18, fontweight="semibold", color=INK, zorder=7)
+    label.set_path_effects([pe.withStroke(linewidth=3, foreground="white", alpha=.95)])
+
+
+def render(path, rotation, elevation, dpi, mark):
+    surfaces = archived_surfaces()
+    x, y, panels = common_grid(surfaces, 520, 260)
+    # The graph measures height in log10(1 + relative SIA weight).
+    target_heights = [tabulated_target(s) for s in surfaces]
+    weights = np.expm1(np.log(10) * np.array(target_heights))
+    azimuth = (ORIGINAL_AZIMUTH - rotation + 180) % 360 - 180
+    near = np.sin(np.deg2rad(azimuth)) > 0
+    frontal = abs(azimuth - 90) < 1e-9
+    plt.rcParams.update({"font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
+                         "text.color": TEXT, "axes.labelcolor": TEXT,
+                         "savefig.facecolor": "white"})
+    fig = plt.figure(figsize=(3 * PANEL_WIDTH, 9.45 if frontal else 10.95),
+                     facecolor="white", dpi=dpi)
+    axes = []
+    right_weight_axis = 0 < azimuth < 90
+    panel_left = -.020 if right_weight_axis else .033
+    for i, name in enumerate(TITLES):
+        rect = ([(i + .008) / 3, .05, .976 / 3, .915] if frontal else
+                [(i + panel_left) / 3, .102, .932 / 3, .832])
+        ax = fig.add_axes(rect, projection="3d")
+        style(ax, zoom=True)
+        ax.view_init(elev=elevation, azim=azimuth)
+        ax.set_xlim(0, XMAX)
+        ax.set_xticks(TICK_X, Q_LABELS)
+        for t in ax.get_xticklabels() + ax.get_yticklabels():
+            t.set_ha("center")
+        if frontal:
+            ax.set_proj_type('ortho')
+            ax.set_box_aspect((2.2, 1.18, 1.45), zoom=1.275)
+            ax.set_yticks(FRONT_MU_TICKS, [''] * len(FRONT_MU_TICKS))
+            ax.set_zticks(ax.get_zticks(), [''] * len(ax.get_zticks()))
+            ax.zaxis.set_ticks_position('upper')
+            ax.set_ylabel('')
+            ax.set_zlabel('')
+            ax.set_xlabel('Quiet fraction, $q$', labelpad=18, fontsize=15.4)
+        elif right_weight_axis:
+            ax.get_xticklabels()[-1].set_ha("left")
+            ax.get_yticklabels()[-1].set_ha("right")
+            ax.zaxis.set_ticks_position("upper")
+            ax.zaxis.set_label_position("upper")
+            ax.zaxis.labelpad = 18
+        if mark:
+            for t in [ax.get_xticklabels()[5], ax.get_yticklabels()[-1]]:
+                t.set_color(INK)
+                t.set_fontweight("semibold")
+        fig.text((i + .5) / 3, .983, name, ha="center", va="top", color=TEXT, fontsize=22.0)
+        axes.append(ax)
+
+    fig.canvas.draw()
+    palette = np.ascontiguousarray(plt.get_cmap("viridis")(np.arange(256))[:, :3])
+    with tempfile.TemporaryDirectory() as temp:
+        renderer = compile_renderer(temp)
+        for ax, z, target, weight in zip(axes, panels, target_heights, weights):
+            draw_surface(fig, ax, renderer, x, y, z, palette, outline=frontal or (mark and near),
+                         edge_width=1.45 if frontal else .98)
+            if frontal:
+                label_front_axes(fig, ax)
+            if mark:
+                mark_value(fig, ax, target, weight, near)
+
+    if mark:
+        legend_dot = Line2D([], [], linestyle="none", marker="o", markersize=9,
+                            markeredgewidth=0, markerfacecolor=INK)
+        fig.legend([legend_dot], [r"$\mu = 10^{10}$,  $q = 99.999\%$"],
+                   loc="lower center", bbox_to_anchor=(.5, .0075), frameon=False,
+                   fontsize=16.5, borderaxespad=0, handlelength=.75,
+                   handletextpad=.38, labelcolor=TEXT)
+    metadata = {
+        "Title": "Relative SIA weights under Hanson et al., Olson, and Cook",
+        "View": f"Elevation {elevation:g} degrees, azimuth {azimuth:g} degrees. "
+                f"Surfaces rotated {rotation:g} degrees counterclockwise from the original, viewed from above.",
+        "Description": "Fixed p=1 and v=0.5c. Each surface is normalized to its all-grabby "
+                       "case at mu=1. The three panels share a coordinate transform, height scale, "
+                       "and color scale. Cook uses the gradual-onset run.",
+    }
+    if frontal:
+        metadata['Projection'] = 'Orthographic front view looking down the emergence axis, with mu=1e10 nearest.'
+    if mark:
+        metadata["Comparison"] = "mu=1e10, q=0.99999. " + ", ".join(
+            f"{name} {w:.8g}" for name, w in zip(TITLES, weights))
+    fig.savefig(path, dpi=dpi, metadata=metadata)
+    plt.close(fig)
+    for name, weight in zip(TITLES, weights):
+        print(f"{name:14s} {weight:,.3f}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=Path("Relative-SIA-weights-Hanson-Olson-Cook.png"))
+    parser.add_argument("--rotation", type=float, default=145,
+                        help="counterclockwise surface rotation in degrees as seen from above")
+    parser.add_argument("--elevation", type=float, default=17)
+    parser.add_argument("--dpi", type=int, default=240)
+    annotations = parser.add_mutually_exclusive_group()
+    annotations.add_argument("--annotate", action="store_true", help="mark the previous numerical example")
+    annotations.add_argument("--plain", dest="annotate", action="store_false", help="draw just the surfaces and axes (default)")
+    parser.set_defaults(annotate=False)
+    args = parser.parse_args()
+    render(args.output, args.rotation, args.elevation, args.dpi, args.annotate)

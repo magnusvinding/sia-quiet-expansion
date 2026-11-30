@@ -1,0 +1,396 @@
+{
+  "full_prior_samples": 16777216,
+  "independent_scrambles": 128,
+  "max_outcome_row_sum_discrepancy_pp": 2.842170943040401e-14,
+  "max_inside_split_discrepancy_pp": 1.4210854715202004e-14,
+  "max_MC_SE_figures_1_2_percentage_points": 0.001735160419471809,
+  "exact_tail_moment_vs_direct_quadrature_max_error": 4.85722573273506e-17,
+  "first_controller_evidence_relative_difference": [
+    -8.503603222458027e-05,
+    -0.00023045194725054792
+  ],
+  "first_controller_evidence_z_score": [
+    -2.867332132005716,
+    -2.2026823568797127
+  ],
+  "previous_Cook_uniform_v_q90_crosscheck": [
+    {
+      "mu0_prior": "Log-uniform",
+      "q_prior": "Uniform",
+      "current": 99.91927739058642,
+      "previous": 99.91929202742716,
+      "difference_pp": -1.463684074565208e-05
+    },
+    {
+      "mu0_prior": "Log-uniform",
+      "q_prior": "A",
+      "current": 96.60812314162732,
+      "previous": 96.60803055531473,
+      "difference_pp": 9.258631259001504e-05
+    },
+    {
+      "mu0_prior": "Log-uniform",
+      "q_prior": "B",
+      "current": 74.242142711998,
+      "previous": 74.24151749497321,
+      "difference_pp": 0.0006252170247904587
+    },
+    {
+      "mu0_prior": "Log-uniform",
+      "q_prior": "C",
+      "current": 22.39498073627508,
+      "previous": 22.39440471589389,
+      "difference_pp": 0.0005760203811888687
+    },
+    {
+      "mu0_prior": "Soft cutoff",
+      "q_prior": "Uniform",
+      "current": 98.97189498205738,
+      "previous": 98.97205532041404,
+      "difference_pp": -0.00016033835666462437
+    },
+    {
+      "mu0_prior": "Soft cutoff",
+      "q_prior": "A",
+      "current": 68.40486446334177,
+      "previous": 68.40405802853664,
+      "difference_pp": 0.0008064348051277648
+    },
+    {
+      "mu0_prior": "Soft cutoff",
+      "q_prior": "B",
+      "current": 17.964939288629,
+      "previous": 17.964330000390163,
+      "difference_pp": 0.0006092882388379905
+    },
+    {
+      "mu0_prior": "Soft cutoff",
+      "q_prior": "C",
+      "current": 2.145391770682197,
+      "previous": 2.1453041213486537,
+      "difference_pp": 8.764933354354909e-05
+    }
+  ],
+  "fixed_cell_history_checks": [
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "K",
+      "spatial_mean": 0.9965833333333334,
+      "independent_reference": 0.9951136174295849,
+      "SE": 0.006386658563179309,
+      "z_score": 0.2301228238850483
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "P(reached)",
+      "spatial_mean": 0.11908333333333333,
+      "independent_reference": 0.1175030974154046,
+      "SE": 0.002090722205511931,
+      "z_score": 0.7558325605203003
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "uniform q likelihood",
+      "spatial_mean": 0.6319078869047619,
+      "independent_reference": 0.6326493272276656,
+      "SE": 0.0018867161992441293,
+      "z_score": -0.39297925315998156
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "outside likelihood",
+      "spatial_mean": 0.5867228670634921,
+      "independent_reference": 0.5882603673148714,
+      "SE": 0.0022566956472468255,
+      "z_score": -0.6813059852599466
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "inside likelihood",
+      "spatial_mean": 0.04518501984126984,
+      "independent_reference": 0.0444000118138798,
+      "SE": 0.0008291902227199913,
+      "z_score": 0.946716454054388
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "inside & birth <= 9.8302",
+      "spatial_mean": 0.02267093253968254,
+      "independent_reference": 0.022080340452122323,
+      "SE": 0.0006072096133000073,
+      "z_score": 0.9726329666464288
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "inside & arrival <= 12.901",
+      "spatial_mean": 0.02241269841269841,
+      "independent_reference": 0.02200817605055399,
+      "SE": 0.0006015296081511506,
+      "z_score": 0.6724895278018839
+    },
+    {
+      "mu": 1.0,
+      "v": 0.5,
+      "histories": 24000,
+      "quantity": "inside & distance <= 1.6552",
+      "spatial_mean": 0.022521031746031744,
+      "independent_reference": 0.021924989415766385,
+      "SE": 0.0006042144302812109,
+      "z_score": 0.9864748347502239
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "K",
+      "spatial_mean": 10.2653125,
+      "independent_reference": 10.253240593703259,
+      "SE": 0.02375688869452421,
+      "z_score": 0.5081434042970392
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "P(reached)",
+      "spatial_mean": 0.9945625,
+      "independent_reference": 0.9936702845725143,
+      "SE": 0.0005813922734869757,
+      "z_score": 1.5346186527979897
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "uniform q likelihood",
+      "spatial_mean": 0.09613584693589668,
+      "independent_reference": 0.09615212619385338,
+      "SE": 0.00026404706345558996,
+      "z_score": -0.06165286499936251
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "outside likelihood",
+      "spatial_mean": 0.0007842880210067709,
+      "independent_reference": 0.0009218043699585408,
+      "SE": 9.198462297341216e-05,
+      "z_score": -1.4949927988672467
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "inside likelihood",
+      "spatial_mean": 0.09535155891488989,
+      "independent_reference": 0.0955624372229282,
+      "SE": 0.0003171865164875025,
+      "z_score": -0.6648400769791978
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "inside & birth <= 9.1994",
+      "spatial_mean": 0.049361709887671065,
+      "independent_reference": 0.04921041041872254,
+      "SE": 0.00047115554927814604,
+      "z_score": 0.3211242426844621
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "inside & arrival <= 11.6229",
+      "spatial_mean": 0.04807920702966848,
+      "independent_reference": 0.04774848435677766,
+      "SE": 0.00045767428655760516,
+      "z_score": 0.7226158047426127
+    },
+    {
+      "mu": 12.0,
+      "v": 0.75,
+      "histories": 16000,
+      "quantity": "inside & distance <= 2.1648",
+      "spatial_mean": 0.04637175908231579,
+      "independent_reference": 0.04578135868306402,
+      "SE": 0.0004311428970305349,
+      "z_score": 1.3693844971542102
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "K",
+      "spatial_mean": 71.46470588235294,
+      "independent_reference": 71.61367102040793,
+      "SE": 0.0963858579664209,
+      "z_score": -1.5455082436148144
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "P(reached)",
+      "spatial_mean": 0.9997647058823529,
+      "independent_reference": 0.9997256895325066,
+      "SE": 0.0001663682777769955,
+      "z_score": 0.2345179644076406
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "uniform q likelihood",
+      "spatial_mean": 0.014016317801322831,
+      "independent_reference": 0.013973687010889932,
+      "SE": 2.5863846354975188e-05,
+      "z_score": 1.6482772843529245
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "outside likelihood",
+      "spatial_mean": 3.1584525702172767e-06,
+      "independent_reference": 3.7034527487315047e-06,
+      "SE": 2.2333016151596927e-06,
+      "z_score": -0.24403339648113662
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "inside likelihood",
+      "spatial_mean": 0.01401315934875261,
+      "independent_reference": 0.01396630607251775,
+      "SE": 3.283569200590283e-05,
+      "z_score": 1.426900831766789
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "inside & birth <= 8.9815",
+      "spatial_mean": 0.007244984805390153,
+      "independent_reference": 0.007259872692148335,
+      "SE": 8.36697123463511e-05,
+      "z_score": -0.17793639228198924
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "inside & arrival <= 11.2291",
+      "spatial_mean": 0.007211492344503648,
+      "independent_reference": 0.0071686993729896745,
+      "SE": 8.302832930297105e-05,
+      "z_score": 0.5154020546146528
+    },
+    {
+      "mu": 90.0,
+      "v": 0.45,
+      "histories": 8500,
+      "quantity": "inside & distance <= 1.2681",
+      "spatial_mean": 0.006889255516091912,
+      "independent_reference": 0.00701325309825394,
+      "SE": 7.902711684228883e-05,
+      "z_score": -1.5690510690081907
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "K",
+      "spatial_mean": 211.1638888888889,
+      "independent_reference": 210.7791507165701,
+      "SE": 0.5788061581429053,
+      "z_score": 0.6647098806848121
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "P(reached)",
+      "spatial_mean": 1.0,
+      "independent_reference": 1.0,
+      "SE": 0.0,
+      "z_score": 0.0
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "uniform q likelihood",
+      "spatial_mean": 0.004778225232394511,
+      "independent_reference": 0.00478776452772349,
+      "SE": 1.5459690642211666e-05,
+      "z_score": -0.6170430928890723
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "outside likelihood",
+      "spatial_mean": 0.0,
+      "independent_reference": 0.0,
+      "SE": 0.0,
+      "z_score": 0.0
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "inside likelihood",
+      "spatial_mean": 0.004778225232394511,
+      "independent_reference": 0.004764423060281447,
+      "SE": 1.684689971413977e-05,
+      "z_score": 0.8192707469778674
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "inside & birth <= 6.8793",
+      "spatial_mean": 0.0024665186201349902,
+      "independent_reference": 0.0025234341225991042,
+      "SE": 5.965553249908213e-05,
+      "z_score": -0.9540691379293227
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "inside & arrival <= 8.1897",
+      "spatial_mean": 0.002443186968150111,
+      "independent_reference": 0.0024857617876332875,
+      "SE": 5.9078304145974315e-05,
+      "z_score": -0.7206506703032678
+    },
+    {
+      "mu": 1800.0,
+      "v": 0.85,
+      "histories": 1800,
+      "quantity": "inside & distance <= 1.6537",
+      "spatial_mean": 0.0023507677086256557,
+      "independent_reference": 0.00224647147136006,
+      "SE": 5.667106808367806e-05,
+      "z_score": 1.8403788880703031
+    }
+  ]
+}

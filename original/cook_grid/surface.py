@@ -1,0 +1,33 @@
+"""Rebuild the Cook figure grid from the saved conditioned and unconditioned histories."""
+import numpy as np
+import pandas as pd
+from pathlib import Path
+from scipy.special import logsumexp
+from scipy.stats import poisson
+from analyze import Q,X,MUS,MEAN,OUT,hist_fixed,samples,log_pgf
+
+def make_surface():
+    fixed=hist_fixed(None,np.load(OUT/'one_source.npz')['mass'])
+    highq=1-10.**(-np.linspace(1.,8.,176))
+    qgrid=np.unique(np.r_[np.linspace(0,1,141),highq,Q])
+    logs=np.empty((53,len(qgrid))); ids=np.arange(209)
+    first_tables={}
+    for i in range(13,18):
+        d=pd.concat([pd.read_csv(p) for p in sorted(Path('runs').glob(f'first_{i:02d}_*.csv'))])
+        d['mass']=d.stratum_mass*d['count']/d.groupby(['time_bin','radius_bin'])['count'].transform('sum')
+        first_tables[i]=d.groupby('K').mass.sum()
+    for i,mu in enumerate(MUS):
+        raw=samples('grid',i,None); k=np.where(raw>=0,raw,-1-raw)
+        if mu<=100:pk=np.tensordot(poisson.pmf(ids,mu),fixed,axes=(0,0)).sum(axis=1)
+        for j,q in enumerate(qgrid):
+            if q==0:lp=-mu
+            elif q==1:lp=0.
+            elif mu<=100:lp=np.log(pk@(q**ids))
+            elif i in first_tables and .65<=q<=.94:
+                kt=first_tables[i];lp=np.logaddexp(-mu,np.log(-np.expm1(-mu))+logsumexp(kt.index.to_numpy()*np.log(q),b=kt.to_numpy()))
+            else:lp=log_pgf(k,MEAN[i],q)[0]
+            logs[i,j]=1+np.log(mu)+lp
+    np.savez_compressed(OUT/'relative_weight_surface.npz',mu=MUS,q=qgrid,log_relative_SIA_weight=logs)
+
+if __name__ == '__main__':
+    make_surface()

@@ -1,0 +1,7 @@
+shape,mu0_prior,grabby_runs,quiet_allowed_runs,matching_observers_per_quiet_allowed_run_relative_to_grabby,inside_percent
+cook,Log-uniform,999,1,2888.262363908288,74.22366985776769
+cook,Soft cutoff,999,1,221.5288015297466,17.917831036299294
+hanson,Log-uniform,999,1,4494.9447854706805,81.76182779942336
+hanson,Soft cutoff,999,1,241.30846570517875,19.2267227081866
+olson,Log-uniform,999,1,13201.9873560573,92.94422525254555
+olson,Soft cutoff,999,1,327.09910577268164,24.45261627239463

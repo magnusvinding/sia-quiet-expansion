@@ -1,0 +1,513 @@
+shape,mu0_prior,q_prior,figure,category,posterior_percent
+cook1,Log-uniform,Uniform,explanations,1,99.72714455451205
+cook1,Log-uniform,Uniform,explanations,2,0.1817132757420259
+cook1,Log-uniform,Uniform,explanations,3,0.08763368010652932
+cook1,Log-uniform,Uniform,explanations,4,0.003508489639398179
+cook1,Log-uniform,Uniform,own_expansion,1,70.21526243459616
+cook1,Log-uniform,Uniform,own_expansion,2,29.511882119915878
+cook1,Log-uniform,Uniform,own_expansion,3,0.25996413657153267
+cook1,Log-uniform,Uniform,own_expansion,4,0.01289130891642067
+cook1,Log-uniform,A,explanations,1,91.47342865996518
+cook1,Log-uniform,A,explanations,2,0.16667414312731113
+cook1,Log-uniform,A,explanations,3,8.038085539542442
+cook1,Log-uniform,A,explanations,4,0.3218116573650519
+cook1,Log-uniform,A,own_expansion,1,64.40403791608583
+cook1,Log-uniform,A,own_expansion,2,27.06939074387936
+cook1,Log-uniform,A,own_expansion,3,8.179679202544584
+cook1,Log-uniform,A,own_expansion,4,0.34689213749021913
+cook1,Log-uniform,B,explanations,1,52.19921914041832
+cook1,Log-uniform,B,explanations,2,0.09511243045765234
+cook1,Log-uniform,B,explanations,3,45.86925347553308
+cook1,Log-uniform,B,explanations,4,1.836414953590956
+cook1,Log-uniform,B,own_expansion,1,36.75209881119213
+cook1,Log-uniform,B,own_expansion,2,15.44712032922619
+cook1,Log-uniform,B,own_expansion,3,45.86459019416705
+cook1,Log-uniform,B,own_expansion,4,1.9361906654146297
+cook1,Log-uniform,C,explanations,1,9.860984030682395
+cook1,Log-uniform,C,explanations,2,0.017967743067943208
+cook1,Log-uniform,C,explanations,3,86.651866343978
+cook1,Log-uniform,C,explanations,4,3.4691818822716676
+cook1,Log-uniform,C,own_expansion,1,6.94285978677808
+cook1,Log-uniform,C,own_expansion,2,2.918124243904315
+cook1,Log-uniform,C,own_expansion,3,86.48953570347622
+cook1,Log-uniform,C,own_expansion,4,3.6494802658413783
+cook1,Soft cutoff,Uniform,explanations,1,97.83025743975364
+cook1,Soft cutoff,Uniform,explanations,2,1.4048540679913295
+cook1,Soft cutoff,Uniform,explanations,3,0.7231878918968309
+cook1,Soft cutoff,Uniform,explanations,4,0.04170060035820442
+cook1,Soft cutoff,Uniform,own_expansion,1,67.62790348931294
+cook1,Soft cutoff,Uniform,own_expansion,2,30.202353950440695
+cook1,Soft cutoff,Uniform,own_expansion,3,2.0176267092252975
+cook1,Soft cutoff,Uniform,own_expansion,4,0.15211585102106742
+cook1,Soft cutoff,A,explanations,1,55.67269086784435
+cook1,Soft cutoff,A,explanations,2,0.7994664257106737
+cook1,Soft cutoff,A,explanations,3,41.154768472049206
+cook1,Soft cutoff,A,explanations,4,2.3730742343957596
+cook1,Soft cutoff,A,own_expansion,1,38.48530570738334
+cook1,Soft cutoff,A,own_expansion,2,17.187385160461016
+cook1,Soft cutoff,A,own_expansion,3,41.76992146112491
+cook1,Soft cutoff,A,own_expansion,4,2.557387671030728
+cook1,Soft cutoff,B,explanations,1,11.321326834929284
+cook1,Soft cutoff,B,explanations,2,0.16257559241223907
+cook1,Soft cutoff,B,explanations,3,83.6903295718052
+cook1,Soft cutoff,B,explanations,4,4.8257680008532775
+cook1,Soft cutoff,B,own_expansion,1,7.826184031408335
+cook1,Soft cutoff,B,own_expansion,2,3.495142803520949
+cook1,Soft cutoff,B,own_expansion,3,83.59084802428237
+cook1,Soft cutoff,B,own_expansion,4,5.08782514078835
+cook1,Soft cutoff,C,explanations,1,1.2626321870302104
+cook1,Soft cutoff,C,explanations,2,0.018131547547225256
+cook1,Soft cutoff,C,explanations,3,93.33720808634135
+cook1,Soft cutoff,C,explanations,4,5.382028179081219
+cook1,Soft cutoff,C,own_expansion,1,0.8728298373288451
+cook1,Soft cutoff,C,own_expansion,2,0.38980234970136535
+cook1,Soft cutoff,C,own_expansion,3,93.0756505633614
+cook1,Soft cutoff,C,own_expansion,4,5.661717249608376
+cook,Log-uniform,Uniform,explanations,1,99.89631569499498
+cook,Log-uniform,Uniform,explanations,2,0.06905960917311328
+cook,Log-uniform,Uniform,explanations,3,0.03329182887326117
+cook,Log-uniform,Uniform,explanations,4,0.0013328669586449473
+cook,Log-uniform,Uniform,own_expansion,1,65.60715866001625
+cook,Log-uniform,Uniform,own_expansion,2,34.28915703497873
+cook,Log-uniform,Uniform,own_expansion,3,0.09877812967290514
+cook,Log-uniform,Uniform,own_expansion,4,0.004906175332114254
+cook,Log-uniform,A,explanations,1,96.58551408838707
+cook,Log-uniform,A,explanations,2,0.06677080939695183
+cook,Log-uniform,A,explanations,3,3.218845844609705
+cook,Log-uniform,A,explanations,4,0.1288692576062614
+cook,Log-uniform,A,own_expansion,1,63.43278130900607
+cook,Log-uniform,A,own_expansion,2,33.15273277938102
+cook,Log-uniform,A,own_expansion,3,3.2755646870913537
+cook,Log-uniform,A,own_expansion,4,0.138921224521564
+cook,Log-uniform,B,explanations,1,74.22264870786576
+cook,Log-uniform,B,explanations,2,0.05131107264464713
+cook,Log-uniform,B,explanations,3,24.73572425680809
+cook,Log-uniform,B,explanations,4,0.9903159626815138
+cook,Log-uniform,B,own_expansion,1,48.745912760299866
+cook,Log-uniform,B,own_expansion,2,25.476735947565896
+cook,Log-uniform,B,own_expansion,3,24.73322315397398
+cook,Log-uniform,B,own_expansion,4,1.044128138160271
+cook,Log-uniform,C,explanations,1,22.387618666620043
+cook,Log-uniform,C,explanations,2,0.015476849017675409
+cook,Log-uniform,C,explanations,3,74.60983564244545
+cook,Log-uniform,C,explanations,4,2.987068841916834
+cook,Log-uniform,C,own_expansion,1,14.703125332123456
+cook,Log-uniform,C,own_expansion,2,7.6844933344965884
+cook,Log-uniform,C,own_expansion,3,74.47006824603713
+cook,Log-uniform,C,own_expansion,4,3.1423130873428358
+cook,Soft cutoff,Uniform,explanations,1,98.71885159824974
+cook,Soft cutoff,Uniform,explanations,2,0.8296275236263896
+cook,Soft cutoff,Uniform,explanations,3,0.4269046211364959
+cook,Soft cutoff,Uniform,explanations,4,0.024616256987365772
+cook,Soft cutoff,Uniform,own_expansion,1,64.28302034568527
+cook,Soft cutoff,Uniform,own_expansion,2,34.435831252564476
+cook,Soft cutoff,Uniform,own_expansion,3,1.1912075540011549
+cook,Soft cutoff,Uniform,own_expansion,4,0.08994084774909641
+cook,Soft cutoff,A,explanations,1,68.22285060092258
+cook,Soft cutoff,A,explanations,2,0.5733408936837757
+cook,Soft cutoff,A,explanations,3,29.50262256611886
+cook,Soft cutoff,A,explanations,4,1.7011859392747906
+cook,Soft cutoff,A,own_expansion,1,44.42485728123592
+cook,Soft cutoff,A,own_expansion,2,23.797993319686665
+cook,Soft cutoff,A,own_expansion,3,29.943734166696782
+cook,Soft cutoff,A,own_expansion,4,1.8334152323806467
+cook,Soft cutoff,B,explanations,1,17.914052069897284
+cook,Soft cutoff,B,explanations,2,0.15054865829827566
+cook,Soft cutoff,B,explanations,3,77.4684013043619
+cook,Soft cutoff,B,explanations,4,4.466997967442539
+cook,Soft cutoff,B,own_expansion,1,11.665141510856976
+cook,Soft cutoff,B,own_expansion,2,6.24891055904031
+cook,Soft cutoff,B,own_expansion,3,77.37634897881021
+cook,Soft cutoff,B,own_expansion,4,4.709598951292497
+cook,Soft cutoff,C,explanations,1,2.139199226061526
+cook,Soft cutoff,C,explanations,2,0.017977706666234945
+cook,Soft cutoff,C,explanations,3,92.5085756521779
+cook,Soft cutoff,C,explanations,4,5.3342474150943335
+cook,Soft cutoff,C,own_expansion,1,1.3929881187437292
+cook,Soft cutoff,C,own_expansion,2,0.746211107317797
+cook,Soft cutoff,C,own_expansion,3,92.24934417065514
+cook,Soft cutoff,C,own_expansion,4,5.611456603283336
+hanson,Log-uniform,Uniform,explanations,1,99.93335301374371
+hanson,Log-uniform,Uniform,explanations,2,0.04440013094497348
+hanson,Log-uniform,Uniform,explanations,3,0.02139046949574253
+hanson,Log-uniform,Uniform,explanations,4,0.0008563858155499718
+hanson,Log-uniform,Uniform,own_expansion,1,61.18226284127231
+hanson,Log-uniform,Uniform,own_expansion,2,38.75109017247141
+hanson,Log-uniform,Uniform,own_expansion,3,0.06349162233176897
+hanson,Log-uniform,Uniform,own_expansion,4,0.0031553639244970167
+hanson,Log-uniform,A,explanations,1,97.77981260381499
+hanson,Log-uniform,A,explanations,2,0.04344331849635108
+hanson,Log-uniform,A,explanations,3,2.092950987558354
+hanson,Log-uniform,A,explanations,4,0.08379309013030437
+hanson,Log-uniform,A,own_expansion,1,59.863799371108946
+hanson,Log-uniform,A,own_expansion,2,37.916013232706035
+hanson,Log-uniform,A,own_expansion,3,2.1298553270728067
+hanson,Log-uniform,A,own_expansion,4,0.09033206911220257
+hanson,Log-uniform,B,explanations,1,81.76205616541975
+hanson,Log-uniform,B,explanations,2,0.03632667063193255
+hanson,Log-uniform,B,explanations,3,17.500951539923516
+hanson,Log-uniform,B,explanations,4,0.7006656240248021
+hanson,Log-uniform,B,own_expansion,1,50.05723774791794
+hanson,Log-uniform,B,own_expansion,2,31.704818417501816
+hanson,Log-uniform,B,own_expansion,3,17.49920265070959
+hanson,Log-uniform,B,own_expansion,4,0.7387411838706565
+hanson,Log-uniform,C,explanations,1,30.992246173818305
+hanson,Log-uniform,C,explanations,2,0.013769775024031648
+hanson,Log-uniform,C,explanations,3,66.3380819709342
+hanson,Log-uniform,C,explanations,4,2.6559020802234747
+hanson,Log-uniform,C,own_expansion,1,18.97440338249422
+hanson,Log-uniform,C,own_expansion,2,12.017842791324085
+hanson,Log-uniform,C,own_expansion,3,66.21381797883123
+hanson,Log-uniform,C,own_expansion,4,2.793935847350462
+hanson,Soft cutoff,Uniform,explanations,1,98.82361102526396
+hanson,Soft cutoff,Uniform,explanations,2,0.7619399914393127
+hanson,Soft cutoff,Uniform,explanations,3,0.3918538317206408
+hanson,Soft cutoff,Uniform,explanations,4,0.022595151576106105
+hanson,Soft cutoff,Uniform,own_expansion,1,61.81020420727719
+hanson,Soft cutoff,Uniform,own_expansion,2,37.01340681798675
+hanson,Soft cutoff,Uniform,own_expansion,3,1.0937691454779044
+hanson,Soft cutoff,Uniform,own_expansion,4,0.08261982925815524
+hanson,Soft cutoff,A,explanations,1,70.07253503287657
+hanson,Soft cutoff,A,explanations,2,0.5402663006255828
+hanson,Soft cutoff,A,explanations,3,27.78505163507122
+hanson,Soft cutoff,A,explanations,4,1.6021470314266149
+hanson,Soft cutoff,A,own_expansion,1,43.82755957578224
+hanson,Soft cutoff,A,own_expansion,2,26.244975457094334
+hanson,Soft cutoff,A,own_expansion,3,28.200741663692934
+hanson,Soft cutoff,A,own_expansion,4,1.726723303430488
+hanson,Soft cutoff,B,explanations,1,19.22509178439806
+hanson,Soft cutoff,B,explanations,2,0.14822739340985477
+hanson,Soft cutoff,B,explanations,3,76.231032267901
+hanson,Soft cutoff,B,explanations,4,4.395648554291089
+hanson,Soft cutoff,B,own_expansion,1,12.024523661592417
+hanson,Soft cutoff,B,own_expansion,2,7.200568122805649
+hanson,Soft cutoff,B,own_expansion,3,76.1405212783047
+hanson,Soft cutoff,B,own_expansion,4,4.634386937297237
+hanson,Soft cutoff,C,explanations,1,2.328507438821508
+hanson,Soft cutoff,C,explanations,2,0.017953026808021327
+hanson,Soft cutoff,C,explanations,3,92.32961158026927
+hanson,Soft cutoff,C,explanations,4,5.323927954101196
+hanson,Soft cutoff,C,own_expansion,1,1.4563879906688222
+hanson,Soft cutoff,C,own_expansion,2,0.872119448152686
+hanson,Soft cutoff,C,own_expansion,3,92.07089020183709
+hanson,Soft cutoff,C,own_expansion,4,5.600602359341396
+cook4,Log-uniform,Uniform,explanations,1,99.96413597959011
+cook4,Log-uniform,Uniform,explanations,2,0.023885029319233347
+cook4,Log-uniform,Uniform,explanations,3,0.011517863533029101
+cook4,Log-uniform,Uniform,explanations,4,0.00046112755762979605
+cook4,Log-uniform,Uniform,own_expansion,1,60.686044064054904
+cook4,Log-uniform,Uniform,own_expansion,2,39.2780919155352
+cook4,Log-uniform,Uniform,own_expansion,3,0.03416688607318968
+cook4,Log-uniform,Uniform,own_expansion,4,0.0016971343367025648
+cook4,Log-uniform,A,explanations,1,98.79253542690464
+cook4,Log-uniform,A,explanations,2,0.02360509178686638
+cook4,Log-uniform,A,explanations,3,1.1382871766743963
+cook4,Log-uniform,A,explanations,4,0.04557230463409887
+cook4,Log-uniform,A,own_expansion,1,59.974790952436365
+cook4,Log-uniform,A,own_expansion,2,38.81774447446826
+cook4,Log-uniform,A,own_expansion,3,1.1583378064723495
+cook4,Log-uniform,A,own_expansion,4,0.049126766623011894
+cook4,Log-uniform,B,explanations,1,89.27998890485314
+cook4,Log-uniform,B,explanations,2,0.021332202111451582
+cook4,Log-uniform,B,explanations,3,10.286836557527032
+cook4,Log-uniform,B,explanations,4,0.4118423355083655
+cook4,Log-uniform,B,own_expansion,1,54.199931681743
+cook4,Log-uniform,B,own_expansion,2,35.080057223110146
+cook4,Log-uniform,B,own_expansion,3,10.285790123324674
+cook4,Log-uniform,B,own_expansion,4,0.43422097182217656
+cook4,Log-uniform,C,explanations,1,45.48415535096808
+cook4,Log-uniform,C,explanations,2,0.010867801471722293
+cook4,Log-uniform,C,explanations,3,52.406824619032115
+cook4,Log-uniform,C,explanations,4,2.098152228528083
+cook4,Log-uniform,C,own_expansion,1,27.61243748866828
+cook4,Log-uniform,C,own_expansion,2,17.871717862299796
+cook4,Log-uniform,C,own_expansion,3,52.3086471483306
+cook4,Log-uniform,C,own_expansion,4,2.2071975007013265
+cook4,Soft cutoff,Uniform,explanations,1,99.29537007601283
+cook4,Soft cutoff,Uniform,explanations,2,0.45624090360821445
+cook4,Soft cutoff,Uniform,explanations,3,0.23484721477319442
+cook4,Soft cutoff,Uniform,explanations,4,0.013541805605743574
+cook4,Soft cutoff,Uniform,own_expansion,1,60.46321993875627
+cook4,Soft cutoff,Uniform,own_expansion,2,38.832150137256576
+cook4,Soft cutoff,Uniform,own_expansion,3,0.6551579796701907
+cook4,Soft cutoff,Uniform,own_expansion,4,0.04947194431696174
+cook4,Soft cutoff,A,explanations,1,79.69737636609135
+cook4,Soft cutoff,A,explanations,2,0.3661923308270481
+cook4,Soft cutoff,A,explanations,3,18.849526266914058
+cook4,Soft cutoff,A,explanations,4,1.0869050361675512
+cook4,Soft cutoff,A,own_expansion,1,48.529553715102196
+cook4,Soft cutoff,A,own_expansion,2,31.167822650989145
+cook4,Soft cutoff,A,own_expansion,3,19.131240760074547
+cook4,Soft cutoff,A,own_expansion,4,1.171382873834113
+cook4,Soft cutoff,B,explanations,1,28.521626357868573
+cook4,Soft cutoff,B,explanations,2,0.1310507486092079
+cook4,Soft cutoff,B,explanations,3,67.45757134315046
+cook4,Soft cutoff,B,explanations,4,3.8897515503717566
+cook4,Soft cutoff,B,own_expansion,1,17.367470065992855
+cook4,Soft cutoff,B,own_expansion,2,11.15415629187572
+cook4,Soft cutoff,B,own_expansion,3,67.37737286402192
+cook4,Soft cutoff,B,own_expansion,4,4.101000778109506
+cook4,Soft cutoff,C,explanations,1,3.8432328161127347
+cook4,Soft cutoff,C,explanations,2,0.017658829525059618
+cook4,Soft cutoff,C,explanations,3,90.89774497019111
+cook4,Soft cutoff,C,explanations,4,5.241363384171084
+cook4,Soft cutoff,C,own_expansion,1,2.3402322873521917
+cook4,Soft cutoff,C,own_expansion,2,1.503000528760543
+cook4,Soft cutoff,C,own_expansion,3,90.64302182348898
+cook4,Soft cutoff,C,own_expansion,4,5.513745360398294
+olson,Log-uniform,Uniform,explanations,1,99.97737356791421
+olson,Log-uniform,Uniform,explanations,2,0.015058831074766773
+olson,Log-uniform,Uniform,explanations,3,0.0072762885503138575
+olson,Log-uniform,Uniform,explanations,4,0.00029131246070020623
+olson,Log-uniform,Uniform,own_expansion,1,53.864849327409296
+olson,Log-uniform,Uniform,own_expansion,2,46.11252424050492
+olson,Log-uniform,Uniform,own_expansion,3,0.02155689866659645
+olson,Log-uniform,Uniform,own_expansion,4,0.0010695334191843863
+olson,Log-uniform,A,explanations,1,99.23392047814629
+olson,Log-uniform,A,explanations,2,0.01494685039262549
+olson,Log-uniform,A,explanations,3,0.722218051554838
+olson,Log-uniform,A,explanations,4,0.02891461990625333
+olson,Log-uniform,A,own_expansion,1,53.46429881049515
+olson,Log-uniform,A,own_expansion,2,45.76962166765113
+olson,Log-uniform,A,own_expansion,3,0.7349122682151344
+olson,Log-uniform,A,own_expansion,4,0.031167253638582193
+olson,Log-uniform,B,explanations,1,92.95029984493884
+olson,Log-uniform,B,explanations,2,0.014000396427327911
+olson,Log-uniform,B,explanations,3,6.764862672157896
+olson,Log-uniform,B,explanations,4,0.2708370864759459
+olson,Log-uniform,B,own_expansion,1,50.0788700223664
+olson,Log-uniform,B,own_expansion,2,42.87142982257243
+olson,Log-uniform,B,own_expansion,3,6.7641487870971675
+olson,Log-uniform,B,own_expansion,4,0.285551367964002
+olson,Log-uniform,C,explanations,1,56.912540545077306
+olson,Log-uniform,C,explanations,2,0.008572302947345909
+olson,Log-uniform,C,explanations,3,41.420578712853924
+olson,Log-uniform,C,explanations,4,1.6583084391214231
+olson,Log-uniform,C,own_expansion,1,30.66279210883873
+olson,Log-uniform,C,own_expansion,2,26.24974843623858
+olson,Log-uniform,C,own_expansion,3,41.342966814578205
+olson,Log-uniform,C,own_expansion,4,1.7444926403444845
+olson,Soft cutoff,Uniform,explanations,1,99.13435653891828
+olson,Soft cutoff,Uniform,explanations,2,0.5601321241468343
+olson,Soft cutoff,Uniform,explanations,3,0.28885530629064765
+olson,Soft cutoff,Uniform,explanations,4,0.016656030644234595
+olson,Soft cutoff,Uniform,own_expansion,1,53.98781332521943
+olson,Soft cutoff,Uniform,own_expansion,2,45.14654321369885
+olson,Soft cutoff,Uniform,own_expansion,3,0.8049398880983094
+olson,Soft cutoff,Uniform,own_expansion,4,0.060703572983407145
+olson,Soft cutoff,A,explanations,1,76.11338849265385
+olson,Soft cutoff,A,explanations,2,0.4300583113752929
+olson,Soft cutoff,A,explanations,3,22.177736269699185
+olson,Soft cutoff,A,explanations,4,1.278816926271652
+olson,Soft cutoff,A,own_expansion,1,41.45076997476761
+olson,Soft cutoff,A,own_expansion,2,34.662618517886244
+olson,Soft cutoff,A,own_expansion,3,22.508512426011144
+olson,Soft cutoff,A,own_expansion,4,1.3780990813349876
+olson,Soft cutoff,B,explanations,1,24.465185413519006
+olson,Soft cutoff,B,explanations,2,0.13823397610838092
+olson,Soft cutoff,B,explanations,3,71.28606945973554
+olson,Soft cutoff,B,explanations,4,4.110511150637062
+olson,Soft cutoff,B,own_expansion,1,13.323553096886403
+olson,Soft cutoff,B,own_expansion,2,11.1416323166326
+olson,Soft cutoff,B,own_expansion,3,71.2011008405436
+olson,Soft cutoff,B,own_expansion,4,4.333713745937395
+olson,Soft cutoff,C,explanations,1,3.142326284219136
+olson,Soft cutoff,C,explanations,2,0.017754872859351286
+olson,Soft cutoff,C,explanations,3,91.56034829730642
+olson,Soft cutoff,C,explanations,4,5.279570545615089
+olson,Soft cutoff,C,own_expansion,1,1.711286891469889
+olson,Soft cutoff,C,own_expansion,2,1.4310393927492473
+olson,Soft cutoff,C,own_expansion,3,91.30374026467294
+olson,Soft cutoff,C,own_expansion,4,5.553933451107933
+hanson12,Log-uniform,Uniform,explanations,1,99.98403324795667
+hanson12,Log-uniform,Uniform,explanations,2,0.010638565008392263
+hanson12,Log-uniform,Uniform,explanations,3,0.00512308012272912
+hanson12,Log-uniform,Uniform,explanations,4,0.0002051069122117429
+hanson12,Log-uniform,Uniform,own_expansion,1,57.32156693096593
+hanson12,Log-uniform,Uniform,own_expansion,2,42.66246631699076
+hanson12,Log-uniform,Uniform,own_expansion,3,0.015210951871260222
+hanson12,Log-uniform,Uniform,own_expansion,4,0.0007558001720729045
+hanson12,Log-uniform,A,explanations,1,99.45939437490138
+hanson12,Log-uniform,A,explanations,2,0.010582742047709263
+hanson12,Log-uniform,A,explanations,3,0.5096198160731297
+hanson12,Log-uniform,A,explanations,4,0.02040306697779959
+hanson12,Log-uniform,A,own_expansion,1,57.02078768352503
+hanson12,Log-uniform,A,own_expansion,2,42.43860669137635
+hanson12,Log-uniform,A,own_expansion,3,0.5186102788559418
+hanson12,Log-uniform,A,own_expansion,4,0.021995346242696754
+hanson12,Log-uniform,B,explanations,1,94.93099061462154
+hanson12,Log-uniform,B,explanations,2,0.010100907936571629
+hanson12,Log-uniform,B,explanations,3,4.864167360028871
+hanson12,Log-uniform,B,explanations,4,0.19474111741301342
+hanson12,Log-uniform,B,own_expansion,1,54.42462116770162
+hanson12,Log-uniform,B,own_expansion,2,40.50636944691991
+hanson12,Log-uniform,B,own_expansion,3,4.8636855721986345
+hanson12,Log-uniform,B,own_expansion,4,0.2053238131798206
+hanson12,Log-uniform,C,explanations,1,65.23113833168188
+hanson12,Log-uniform,C,explanations,2,0.006940765271911136
+hanson12,Log-uniform,C,explanations,3,33.423771507723465
+hanson12,Log-uniform,C,explanations,4,1.3381493953227535
+hanson12,Log-uniform,C,own_expansion,1,37.39748178181254
+hanson12,Log-uniform,C,own_expansion,2,27.833656549869332
+hanson12,Log-uniform,C,own_expansion,3,33.361165302794625
+hanson12,Log-uniform,C,own_expansion,4,1.4076963655235017
+hanson12,Soft cutoff,Uniform,explanations,1,99.58154415607174
+hanson12,Soft cutoff,Uniform,explanations,2,0.2710669099343107
+hanson12,Soft cutoff,Uniform,explanations,3,0.13935350517532977
+hanson12,Soft cutoff,Uniform,explanations,4,0.008035428818629068
+hanson12,Soft cutoff,Uniform,own_expansion,1,58.21546133669913
+hanson12,Soft cutoff,Uniform,own_expansion,2,41.366082819372615
+hanson12,Soft cutoff,Uniform,own_expansion,3,0.38906028044316154
+hanson12,Soft cutoff,Uniform,own_expansion,4,0.029395563485107985
+hanson12,Soft cutoff,A,explanations,1,86.90133236372503
+hanson12,Soft cutoff,A,explanations,2,0.236550616207463
+hanson12,Soft cutoff,A,explanations,3,12.160893237718518
+hanson12,Soft cutoff,A,explanations,4,0.7012237823489932
+hanson12,Soft cutoff,A,own_expansion,1,50.80259798340971
+hanson12,Soft cutoff,A,own_expansion,2,36.09873438031533
+hanson12,Soft cutoff,A,own_expansion,3,12.342907587833583
+hanson12,Soft cutoff,A,own_expansion,4,0.7557600484413923
+hanson12,Soft cutoff,B,explanations,1,40.277027120146684
+hanson12,Soft cutoff,B,explanations,2,0.10963647305656797
+hanson12,Soft cutoff,B,explanations,3,56.36330461433234
+hanson12,Soft cutoff,B,explanations,4,3.250031792464406
+hanson12,Soft cutoff,B,own_expansion,1,23.54598670809139
+hanson12,Soft cutoff,B,own_expansion,2,16.731040412055293
+hanson12,Soft cutoff,B,own_expansion,3,56.296418366832334
+hanson12,Soft cutoff,B,own_expansion,4,3.4265545130209776
+hanson12,Soft cutoff,C,explanations,1,6.3276920395011915
+hanson12,Soft cutoff,C,explanations,2,0.017224355604240172
+hanson12,Soft cutoff,C,explanations,3,88.54914561201424
+hanson12,Soft cutoff,C,explanations,4,5.105937992880323
+hanson12,Soft cutoff,C,own_expansion,1,3.699174524737072
+hanson12,Soft cutoff,C,own_expansion,2,2.6285175147641198
+hanson12,Soft cutoff,C,own_expansion,3,88.30102320997935
+hanson12,Soft cutoff,C,own_expansion,4,5.371284750519454
+hanson_undelayed,Log-uniform,Uniform,explanations,1,99.98557568343703
+hanson_undelayed,Log-uniform,Uniform,explanations,2,0.009611091131197591
+hanson_undelayed,Log-uniform,Uniform,explanations,3,0.004627941807225264
+hanson_undelayed,Log-uniform,Uniform,explanations,4,0.00018528362454537324
+hanson_undelayed,Log-uniform,Uniform,own_expansion,1,56.73148788677458
+hanson_undelayed,Log-uniform,Uniform,own_expansion,2,43.25408779666246
+hanson_undelayed,Log-uniform,Uniform,own_expansion,3,0.013742097138764266
+hanson_undelayed,Log-uniform,Uniform,own_expansion,4,0.0006822194242039614
+hanson_undelayed,Log-uniform,A,explanations,1,99.51139461587411
+hanson_undelayed,Log-uniform,A,explanations,2,0.009565510581984524
+hanson_undelayed,Log-uniform,A,explanations,3,0.4605993817510056
+hanson_undelayed,Log-uniform,A,explanations,4,0.01844049179290607
+hanson_undelayed,Log-uniform,A,own_expansion,1,56.46243910342052
+hanson_undelayed,Log-uniform,A,own_expansion,2,43.04895551245359
+hanson_undelayed,Log-uniform,A,own_expansion,3,0.468726305954645
+hanson_undelayed,Log-uniform,A,own_expansion,4,0.019879078171251143
+hanson_undelayed,Log-uniform,B,explanations,1,95.39842611735497
+hanson_undelayed,Log-uniform,B,explanations,2,0.009170152403679202
+hanson_undelayed,Log-uniform,B,explanations,3,4.41562056880904
+hanson_undelayed,Log-uniform,B,explanations,4,0.1767831614323103
+hanson_undelayed,Log-uniform,B,own_expansion,1,54.12875425980685
+hanson_undelayed,Log-uniform,B,own_expansion,2,41.26967185754812
+hanson_undelayed,Log-uniform,B,own_expansion,3,4.415184412772725
+hanson_undelayed,Log-uniform,B,own_expansion,4,0.18638946987230393
+hanson_undelayed,Log-uniform,C,explanations,1,67.49969819646851
+hanson_undelayed,Log-uniform,C,explanations,2,0.006488393413351718
+hanson_undelayed,Log-uniform,C,explanations,3,31.242974111341937
+hanson_undelayed,Log-uniform,C,explanations,4,1.2508392987761974
+hanson_undelayed,Log-uniform,C,own_expansion,1,38.29910749044415
+hanson_undelayed,Log-uniform,C,own_expansion,2,29.200590706024368
+hanson_undelayed,Log-uniform,C,own_expansion,3,31.184453618927844
+hanson_undelayed,Log-uniform,C,own_expansion,4,1.3158481846036423
+hanson_undelayed,Soft cutoff,Uniform,explanations,1,99.60332346775564
+hanson_undelayed,Soft cutoff,Uniform,explanations,2,0.2569656582095756
+hanson_undelayed,Soft cutoff,Uniform,explanations,3,0.13209404179999465
+hanson_undelayed,Soft cutoff,Uniform,explanations,4,0.007616832234778827
+hanson_undelayed,Soft cutoff,Uniform,own_expansion,1,57.81809301849484
+hanson_undelayed,Soft cutoff,Uniform,own_expansion,2,41.785230449260794
+hanson_undelayed,Soft cutoff,Uniform,own_expansion,3,0.368831951968939
+hanson_undelayed,Soft cutoff,Uniform,own_expansion,4,0.02784458027541011
+hanson_undelayed,Soft cutoff,A,explanations,1,87.5007634138494
+hanson_undelayed,Soft cutoff,A,explanations,2,0.22574237968835525
+hanson_undelayed,Soft cutoff,A,explanations,3,11.604361277826454
+hanson_undelayed,Soft cutoff,A,explanations,4,0.6691329286357814
+hanson_undelayed,Soft cutoff,A,own_expansion,1,50.79275572455206
+hanson_undelayed,Soft cutoff,A,own_expansion,2,36.70800768929735
+hanson_undelayed,Soft cutoff,A,own_expansion,3,11.778080459250395
+hanson_undelayed,Soft cutoff,A,own_expansion,4,0.7211561269001977
+hanson_undelayed,Soft cutoff,B,explanations,1,41.57567302911472
+hanson_undelayed,Soft cutoff,B,explanations,2,0.10726067979941568
+hanson_undelayed,Soft cutoff,B,explanations,3,55.13770524684017
+hanson_undelayed,Soft cutoff,B,explanations,4,3.179361044245698
+hanson_undelayed,Soft cutoff,B,own_expansion,1,24.133995200291352
+hanson_undelayed,Soft cutoff,B,own_expansion,2,17.44167782882336
+hanson_undelayed,Soft cutoff,B,own_expansion,3,55.07228983189321
+hanson_undelayed,Soft cutoff,B,own_expansion,4,3.3520371389920744
+hanson_undelayed,Soft cutoff,C,explanations,1,6.6536662754321565
+hanson_undelayed,Soft cutoff,C,explanations,2,0.017165729761284297
+hanson_undelayed,Soft cutoff,C,explanations,3,88.24099844365911
+hanson_undelayed,Soft cutoff,C,explanations,4,5.088169551147447
+hanson_undelayed,Soft cutoff,C,own_expansion,1,3.8623439683867313
+hanson_undelayed,Soft cutoff,C,own_expansion,2,2.791322307045425
+hanson_undelayed,Soft cutoff,C,own_expansion,3,87.99374212389208
+hanson_undelayed,Soft cutoff,C,own_expansion,4,5.352591600675764
+cook_unadjusted,Log-uniform,Uniform,explanations,1,99.99517317328811
+cook_unadjusted,Log-uniform,Uniform,explanations,2,0.0032146268461225626
+cook_unadjusted,Log-uniform,Uniform,explanations,3,0.0015501387304878997
+cook_unadjusted,Log-uniform,Uniform,explanations,4,6.206113527282333e-05
+cook_unadjusted,Log-uniform,Uniform,own_expansion,1,55.1643405581508
+cook_unadjusted,Log-uniform,Uniform,own_expansion,2,44.83083261513732
+cook_unadjusted,Log-uniform,Uniform,own_expansion,3,0.004598738362833847
+cook_unadjusted,Log-uniform,Uniform,own_expansion,4,0.0002280883490494377
+cook_unadjusted,Log-uniform,A,explanations,1,99.83582741880105
+cook_unadjusted,Log-uniform,A,explanations,2,0.0032095042274607384
+cook_unadjusted,Log-uniform,A,explanations,3,0.15476685309999585
+cook_unadjusted,Log-uniform,A,explanations,4,0.0061962238715014125
+cook_unadjusted,Log-uniform,A,own_expansion,1,55.076434280396896
+cook_unadjusted,Log-uniform,A,own_expansion,2,44.75939313840414
+cook_unadjusted,Log-uniform,A,own_expansion,3,0.15749339704086743
+cook_unadjusted,Log-uniform,A,own_expansion,4,0.006679184158090565
+cook_unadjusted,Log-uniform,B,explanations,1,98.4101907786239
+cook_unadjusted,Log-uniform,B,explanations,2,0.0031636731171091675
+cook_unadjusted,Log-uniform,B,explanations,3,1.5255681185359342
+cook_unadjusted,Log-uniform,B,explanations,4,0.06107742972305809
+cook_unadjusted,Log-uniform,B,own_expansion,1,54.289953267012166
+cook_unadjusted,Log-uniform,B,own_expansion,2,44.120237511611734
+cook_unadjusted,Log-uniform,B,own_expansion,3,1.525413290485306
+cook_unadjusted,Log-uniform,B,own_expansion,4,0.06439593089079532
+cook_unadjusted,Log-uniform,C,explanations,1,86.11336581253833
+cook_unadjusted,Log-uniform,C,explanations,2,0.002768356999304708
+cook_unadjusted,Log-uniform,C,explanations,3,13.349410708790796
+cook_unadjusted,Log-uniform,C,explanations,4,0.5344551216715818
+cook_unadjusted,Log-uniform,C,own_expansion,1,47.50616342310074
+cook_unadjusted,Log-uniform,C,own_expansion,2,38.60720238943758
+cook_unadjusted,Log-uniform,C,own_expansion,3,13.324402614456798
+cook_unadjusted,Log-uniform,C,own_expansion,4,0.5622315730048855
+cook_unadjusted,Soft cutoff,Uniform,explanations,1,99.8394235496478
+cook_unadjusted,Soft cutoff,Uniform,explanations,2,0.10397188344537656
+cook_unadjusted,Soft cutoff,Uniform,explanations,3,0.053518568820901724
+cook_unadjusted,Soft cutoff,Uniform,explanations,4,0.003085998085905263
+cook_unadjusted,Soft cutoff,Uniform,own_expansion,1,55.459550822575494
+cook_unadjusted,Soft cutoff,Uniform,own_expansion,2,44.379872727072325
+cook_unadjusted,Soft cutoff,Uniform,own_expansion,3,0.1493180961739155
+cook_unadjusted,Soft cutoff,Uniform,own_expansion,4,0.011258354178268046
+cook_unadjusted,Soft cutoff,A,explanations,1,94.54145993900883
+cook_unadjusted,Soft cutoff,A,explanations,2,0.09845463148779407
+cook_unadjusted,Soft cutoff,A,explanations,3,5.067861422154832
+cook_unadjusted,Soft cutoff,A,explanations,4,0.2922240073485476
+cook_unadjusted,Soft cutoff,A,own_expansion,1,52.5165983126957
+cook_unadjusted,Soft cutoff,A,own_expansion,2,42.02486162631314
+cook_unadjusted,Soft cutoff,A,own_expansion,3,5.143618257958689
+cook_unadjusted,Soft cutoff,A,own_expansion,4,0.31492180303248507
+cook_unadjusted,Soft cutoff,B,explanations,1,63.77561359302421
+cook_unadjusted,Soft cutoff,B,explanations,2,0.06641535404953444
+cook_unadjusted,Soft cutoff,B,explanations,3,34.18669142732187
+cook_unadjusted,Soft cutoff,B,explanations,4,1.9712796256043754
+cook_unadjusted,Soft cutoff,B,own_expansion,1,35.42655553839823
+cook_unadjusted,Soft cutoff,B,own_expansion,2,28.34905805462598
+cook_unadjusted,Soft cutoff,B,own_expansion,3,34.14605819066033
+cook_unadjusted,Soft cutoff,B,own_expansion,4,2.0783282163154553
+cook_unadjusted,Soft cutoff,C,explanations,1,14.99115058659848
+cook_unadjusted,Soft cutoff,C,explanations,2,0.01561165024883002
+cook_unadjusted,Soft cutoff,C,explanations,3,80.35953091960755
+cook_unadjusted,Soft cutoff,C,explanations,4,4.633706843545137
+cook_unadjusted,Soft cutoff,C,own_expansion,1,8.3273966163567
+cook_unadjusted,Soft cutoff,C,own_expansion,2,6.6637539702417765
+cook_unadjusted,Soft cutoff,C,own_expansion,3,80.13434149942192
+cook_unadjusted,Soft cutoff,C,own_expansion,4,4.874507913979606

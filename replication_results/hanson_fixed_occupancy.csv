@@ -1,0 +1,31 @@
+mu,q,inside_probability_or_lower_estimate,ln_outside_probability_or_upper,method
+0.1,0.0,0.0,,stratified counts and exact controls
+0.1,0.1,0.001253574545710374,,stratified counts and exact controls
+0.1,0.5,0.0062425217825751445,,stratified counts and exact controls
+0.1,0.9,0.011191249048704617,,stratified counts and exact controls
+0.1,0.99,0.012299216108466706,,stratified counts and exact controls
+0.1,1.0,0.01242219950611857,,stratified counts and exact controls
+1.0,0.0,0.0,,stratified counts and exact controls
+1.0,0.1,0.012869200345749204,,stratified counts and exact controls
+1.0,0.5,0.0617393399046058,,stratified counts and exact controls
+1.0,0.9,0.10678803738277616,,stratified counts and exact controls
+1.0,0.99,0.11644098833947306,,stratified counts and exact controls
+1.0,1.0,0.11750309741540459,,stratified counts and exact controls
+10.0,0.0,0.0,,stratified counts and exact controls
+10.0,0.1,0.18005728433514373,,stratified counts and exact controls
+10.0,0.5,0.5355209209477462,,stratified counts and exact controls
+10.0,0.9,0.6880517630066234,,stratified counts and exact controls
+10.0,0.99,0.7111056234484405,,stratified counts and exact controls
+10.0,1.0,0.7134952031398097,,stratified counts and exact controls
+100.0,0.0,0.0,,exact endpoint
+100.0,0.1,0.9999999999991946,-27.847466430852748,lower estimate from bracketing the outside and total weights
+100.0,0.5,0.9999999994736637,-21.36508083460451,independent conditional-unoccupied simulation / first-origin importance sampling
+100.0,0.9,0.9999983559547433,-13.318350733293169,independent conditional-unoccupied simulation / first-origin importance sampling
+100.0,0.99,0.9999965245998272,-12.569800927961891,independent conditional-unoccupied simulation / first-origin importance sampling
+100.0,1.0,0.999996273346828,,exact endpoint
+1000.0,0.0,0.0,,exact endpoint
+1000.0,0.1,1.0,-200.03689645528632,lower estimate from bracketing the outside and total weights
+1000.0,0.5,1.0,-185.95821592303554,separate shell-SMC estimate; rounded to approximately 100 percent
+1000.0,0.9,1.0,-135.8945374435927,separate shell-SMC estimate; rounded to approximately 100 percent
+1000.0,0.99,1.0,-126.00498440036887,separate shell-SMC estimate; rounded to approximately 100 percent
+1000.0,1.0,1.0,,exact endpoint

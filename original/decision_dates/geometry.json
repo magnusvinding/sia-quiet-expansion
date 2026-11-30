@@ -1,0 +1,137 @@
+[
+  {
+    "tag": "H0",
+    "date_Gyr": 5.5,
+    "shape": "Hanson et al.",
+    "cone_integral": 2.9296125788024643e-09,
+    "h_at_date": 5.952982044342004e-07,
+    "asymptotic_correction": 0.013191153551738919,
+    "cone_ratio_to_today": 3.930002598796952e-11
+  },
+  {
+    "tag": "O0",
+    "date_Gyr": 5.5,
+    "shape": "Olson",
+    "cone_integral": 8.510035526902641e-09,
+    "h_at_date": 2.3510255069989755e-07,
+    "asymptotic_correction": 0.01556159236348173,
+    "cone_ratio_to_today": 5.518362281535597e-12
+  },
+  {
+    "tag": "C0",
+    "date_Gyr": 5.5,
+    "shape": "Cook",
+    "cone_integral": 1.4780647392788943e-06,
+    "h_at_date": 4.4087229086595065e-05,
+    "asymptotic_correction": 0.010193887502913453,
+    "cone_ratio_to_today": 6.070708576999159e-09
+  },
+  {
+    "tag": "H1",
+    "date_Gyr": 6.0,
+    "shape": "Hanson et al.",
+    "cone_integral": 1.2875973981572344e-06,
+    "h_at_date": 1.9049542541894413e-05,
+    "asymptotic_correction": 0.013370650343085322,
+    "cone_ratio_to_today": 1.727279967862032e-08
+  },
+  {
+    "tag": "O1",
+    "date_Gyr": 6.0,
+    "shape": "Olson",
+    "cone_integral": 5.790496248657778e-07,
+    "h_at_date": 7.3828931605472034e-06,
+    "asymptotic_correction": 0.017081993475524925,
+    "cone_ratio_to_today": 3.754867531275351e-10
+  },
+  {
+    "tag": "C1",
+    "date_Gyr": 6.0,
+    "shape": "Cook",
+    "cone_integral": 9.841876053259466e-05,
+    "h_at_date": 0.00027221468064015844,
+    "asymptotic_correction": 0.010954891115283697,
+    "cone_ratio_to_today": 4.0422560516147487e-07
+  },
+  {
+    "tag": "H2",
+    "date_Gyr": 8.0,
+    "shape": "Hanson et al.",
+    "cone_integral": 0.014903180092163331,
+    "h_at_date": 0.00462903883768034,
+    "asymptotic_correction": 0.013974201551624755,
+    "cone_ratio_to_today": 0.00019992246386545186
+  },
+  {
+    "tag": "O2",
+    "date_Gyr": 8.0,
+    "shape": "Olson",
+    "cone_integral": 0.07577866695751959,
+    "h_at_date": 0.2160552117673193,
+    "asymptotic_correction": 0.018235864859603407,
+    "cone_ratio_to_today": 4.91389414487703e-05
+  },
+  {
+    "tag": "C2",
+    "date_Gyr": 8.0,
+    "shape": "Cook",
+    "cone_integral": 0.10296787710041859,
+    "h_at_date": 0.016816405213263757,
+    "asymptotic_correction": 0.014322780094278387,
+    "cone_ratio_to_today": 0.0004229097400522991
+  },
+  {
+    "tag": "H3",
+    "date_Gyr": 10.0,
+    "shape": "Hanson et al.",
+    "cone_integral": 0.9472734378167169,
+    "h_at_date": 0.05952982044342003,
+    "asymptotic_correction": 0.0144650831626609,
+    "cone_ratio_to_today": 0.01270743817570848
+  },
+  {
+    "tag": "O3",
+    "date_Gyr": 10.0,
+    "shape": "Olson",
+    "cone_integral": 30.867670104219208,
+    "h_at_date": 1.120500061268233,
+    "asymptotic_correction": 0.009529981776061508,
+    "cone_ratio_to_today": 0.020016248567178985
+  },
+  {
+    "tag": "C3",
+    "date_Gyr": 10.0,
+    "shape": "Cook",
+    "cone_integral": 3.9198515738481388,
+    "h_at_date": 0.21545035218780056,
+    "asymptotic_correction": 0.0162797227663523,
+    "cone_ratio_to_today": 0.016099617247843333
+  },
+  {
+    "tag": "H4",
+    "date_Gyr": 13.79069252412373,
+    "shape": "Hanson et al.",
+    "cone_integral": 74.54480003904511,
+    "h_at_date": 1.0,
+    "asymptotic_correction": 0.015255400335776409,
+    "cone_ratio_to_today": 1.0
+  },
+  {
+    "tag": "O4",
+    "date_Gyr": 13.79069252412373,
+    "shape": "Olson",
+    "cone_integral": 1542.1306345502474,
+    "h_at_date": 1.0,
+    "asymptotic_correction": 0.0067439859435254965,
+    "cone_ratio_to_today": 1.0
+  },
+  {
+    "tag": "C4",
+    "date_Gyr": 13.79069252412373,
+    "shape": "Cook",
+    "cone_integral": 243.4748300847483,
+    "h_at_date": 1.0,
+    "asymptotic_correction": 0.012560853232510702,
+    "cone_ratio_to_today": 1.0
+  }
+]

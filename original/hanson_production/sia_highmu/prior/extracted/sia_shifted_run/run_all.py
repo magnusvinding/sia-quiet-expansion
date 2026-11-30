@@ -1,0 +1,57 @@
+"""Regenerate the production calculations and tables.
+
+Usage: python run_all.py [threads]
+The fixed temperature schedules in the archive were chosen in independent
+pilot runs; do not adapt them to the production populations when reproducing
+the stated unbiased-estimator lower bounds. Full reproduction is expensive.
+"""
+from pathlib import Path
+import subprocess,sys,json
+import numpy as np
+from numpy.polynomial.legendre import leggauss
+
+ROOT=Path(__file__).resolve().parent
+THREADS=sys.argv[1] if len(sys.argv)>1 else '4'
+def run(args,log=None):
+    print('Running',args,flush=True)
+    if log:
+        with open(ROOT/log,'w') as f:subprocess.run(args,cwd=ROOT,stderr=f,check=True)
+    else:subprocess.run(args,cwd=ROOT,check=True)
+def main():
+    run([sys.executable,'prepare_cosmology.py']);run([sys.executable,'geometry.py'])
+    for src,out in [('simulate.cpp','simulate'),('first_origin.cpp','first_origin'),('tempered_v2.cpp','tempered_v2'),('tempered.cpp','tempered')]:
+        run(['g++','-std=c++17','-O3','-march=native','-fopenmp',src,'-o',out])
+    import first_origin as f
+    u=np.unique(np.r_[0,np.geomspace(1e-24,1e-5,20001),(1-np.cos(np.linspace(0,np.pi,200001)))/2])
+    eta=f.inv(u);eta[0]=f.eta5;eta[-1]=f.eta0
+    np.savetxt(ROOT/'first_birth_cdf.tsv',np.c_[u,eta],fmt='%.17g')
+    eg=np.linspace(f.eta5,f.eta0,100001)
+    np.savetxt(ROOT/'first_ha.tsv',np.c_[eg,f.ha(eg)],fmt='%.17g')
+    x,w=leggauss(32);np.savetxt(ROOT/'first_quadrature.tsv',np.c_[x,w],fmt='%.17g')
+    f.references();kap=str(f.kap)
+    for mu,N in [(.1,1000000),(1,1000000),(10,1000000),(100,100000),(1000,10000),(10000,1000)]:
+        job=f'base{mu:g}.job';(ROOT/job).write_text(f'{mu} .5 {N} 71110 1 1\n0 1\n0 1\n{mu}\n')
+        run(['./simulate','birth_cdf.tsv',job,f'base{mu:g}.tsv',THREADS,'compact'])
+    for mu,N in [(1000,100000),(10000,10000)]:
+        job=f'base{mu}_more.job';(ROOT/job).write_text(f'{mu} .5 {N} 667991 1 1\n0 1\n0 1\n{mu}\n')
+        run(['./simulate','birth_cdf.tsv',job,f'base{mu}_more.tsv',THREADS,'compact'])
+    for mu,theta,smin,N,seed,name in [
+        (10,.03,0,1000000,114269,'first10low'),
+        (100,.03,0,500000,14267,'first100low'),
+        (100,.5,0,2000000,124269,'first100half'),
+        (100,.65,0,2000000,542919,'first100half_alt'),
+        (100,.03,.125,1000000,671166,'shell100low'),
+        (100,.5,.125,1000000,671166,'shell100half')]:
+        cells=f.prepare(mu,theta=theta,smin=smin)+'.cells'
+        run(['./first_origin',cells,name+'.tsv',str(mu),str(theta),str(smin),'.5',str(N),str(seed),THREADS,kap,'./'])
+    (ROOT/'shell100high.job').write_text('100 .5 200000 154129 1 1\n0 1\n.125 1\n87.5\n')
+    run(['./simulate','birth_cdf.tsv','shell100high.job','shell100high.tsv',THREADS,'compact'])
+    for j in range(6):
+        run(['./tempered_v2','first_birth_cdf.tsv',f'prod100_{j}.tsv','100','.5','0','1024','5000',str(194671+j*9173),THREADS],f'prod100_{j}.log')
+    run(['./tempered_v2','first_birth_cdf.tsv','shell1000.tsv','1000','.5','.125','256','1500','99517',THREADS],'shell1000.log')
+    run(['./tempered_v2','first_birth_cdf.tsv','check_v0.tsv','10','0','0','2048','500','445461',THREADS],'check_v0.log')
+    for mu,N,moves,reps,seed,jump in [(1000,512,1500,4,7259671,135173),(10000,64,750,2,8249671,295173)]:
+        for j in range(reps):
+            run(['./tempered','first_birth_cdf.tsv',f'fixed{mu}_{j}.tsv',str(mu),'.5','0',str(N),str(moves),str(seed+j*jump),THREADS,f'schedule{mu}_fixed.txt'],f'fixed{mu}_{j}.log')
+    run([sys.executable,'assemble.py']);run([sys.executable,'validate.py']);run([sys.executable,'make_report.py'])
+if __name__=='__main__':main()

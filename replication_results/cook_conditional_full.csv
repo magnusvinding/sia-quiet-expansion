@@ -1,0 +1,17 @@
+shape,mu0_prior,panel,quantity,unit,p05,median,p95
+cook,Log-uniform,1,Civilizations at our stage per Milky Way stellar mass to date,civilizations per Milky Way stellar-mass equivalent,2.128293247738153,159.8185209040871,545.7417852755519
+cook,Log-uniform,2,Quiet expansion origins in our past light cone,origins,4928.0,76830.0,427894.0
+cook,Log-uniform,3,Median launch date in our past light cone,Gyr after Big Bang,5.248466265095975,5.415860391721397,6.132152866295822
+cook,Log-uniform,4,Age of the expansion that enveloped us,Gyr,8.008864007168778,8.544348284798074,8.712222273720547
+cook,Log-uniform,5,Stellar mass per territory,Milky Way stellar-mass equivalents,2853.325031881953,16262.211749031427,184408.91401588605
+cook,Log-uniform,6,Time since our location was enveloped,Gyr,7.449343996179257,8.30158467765446,8.536224677539394
+cook,Log-uniform,7,Civilizations at our stage arisen per quiet territory to date,civilizations,116648.07362615925,1964875.4129562133,15372474.42341463
+cook,Log-uniform,8,Distance to the origin of the expansion that enveloped us,"million light-years, comoving",102.90165286752573,338.51045677707356,949.6043480731921
+cook,Soft cutoff,1,Civilizations at our stage per Milky Way stellar mass to date,civilizations per Milky Way stellar-mass equivalent,0.009206591821446754,1.8388731252999955,104.72941885528641
+cook,Soft cutoff,2,Quiet expansion origins in our past light cone,origins,477.0,10122.0,119010.0
+cook,Soft cutoff,3,Median launch date in our past light cone,Gyr after Big Bang,5.375779486098379,5.847324570288265,7.618772394711972
+cook,Soft cutoff,4,Age of the expansion that enveloped us,Gyr,6.896508075434667,8.29548818469189,8.652857645057061
+cook,Soft cutoff,5,Stellar mass per territory,Milky Way stellar-mass equivalents,9227.957839098295,95318.92576473606,887749.159611751
+cook,Soft cutoff,6,Time since our location was enveloped,Gyr,5.770027503488047,7.814581852006678,8.389985902132501
+cook,Soft cutoff,7,Civilizations at our stage arisen per quiet territory to date,civilizations,3102.4377844507003,164246.12735866875,2887255.8751637507
+cook,Soft cutoff,8,Distance to the origin of the expansion that enveloped us,"million light-years, comoving",166.82759949169812,601.0134557909789,1770.6636730544787

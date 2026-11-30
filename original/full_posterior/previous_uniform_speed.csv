@@ -1,0 +1,9 @@
+mu0_prior,q_prior,speed_prior,posterior_percent,mc_se_percentage_points
+Log-uniform,Uniform,Uniform v,99.91929202742716,7.545781701022834e-06
+Log-uniform,A,Uniform v,96.60803055531473,1.647514747461582e-05
+Log-uniform,B,Uniform v,74.24151749497321,9.227878508857104e-05
+Log-uniform,C,Uniform v,22.39440471589389,8.425906798105754e-05
+Soft cutoff,Uniform,Uniform v,98.97205532041404,8.68891714502555e-05
+Soft cutoff,A,Uniform v,68.40405802853664,0.0002849452131198
+Soft cutoff,B,Uniform v,17.964330000390163,0.0001965154059541
+Soft cutoff,C,Uniform v,2.1453041213486537,2.8051928084521777e-05

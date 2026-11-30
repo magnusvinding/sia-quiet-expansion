@@ -1,0 +1,141 @@
+{
+  "samples_per_N": 2000000,
+  "run_files": [
+    "strata_run_2026111701.json",
+    "strata_run_2026111702.json"
+  ],
+  "rows": [
+    {
+      "mu": 0.1,
+      "cells": [
+        {
+          "q": 0.0,
+          "empty_sky_probability": 0.9048374180359595,
+          "quiet_probability": 0.0,
+          "relative_SIA_weight": 0.24596031111569497
+        },
+        {
+          "q": 0.1,
+          "empty_sky_probability": 0.9139361609590828,
+          "quiet_probability": 0.001253574545710374,
+          "relative_SIA_weight": 0.2484336058706696
+        },
+        {
+          "q": 0.5,
+          "empty_sky_probability": 0.9512437811393244,
+          "quiet_probability": 0.0062425217825751445,
+          "relative_SIA_weight": 0.2585748684705699
+        },
+        {
+          "q": 0.9,
+          "empty_sky_probability": 0.990055202272783,
+          "quiet_probability": 0.011191249048704617,
+          "relative_SIA_weight": 0.26912490655094506
+        },
+        {
+          "q": 0.99,
+          "empty_sky_probability": 0.9990010954401634,
+          "quiet_probability": 0.012299216108466706,
+          "relative_SIA_weight": 0.27155665243456767
+        },
+        {
+          "q": 1.0,
+          "empty_sky_probability": 1.0000000000000002,
+          "quiet_probability": 0.01242219950611857,
+          "relative_SIA_weight": 0.2718281828459046
+        }
+      ],
+      "raw_claim": 0.01244870293574359,
+      "exact_claim": 0.012422199506118572,
+      "poisson_tail": 1.5011081646763476e-96
+    },
+    {
+      "mu": 1.0,
+      "cells": [
+        {
+          "q": 0.0,
+          "empty_sky_probability": 0.36787944117144233,
+          "quiet_probability": 0.0,
+          "relative_SIA_weight": 1.0
+        },
+        {
+          "q": 0.1,
+          "empty_sky_probability": 0.40679798489473135,
+          "quiet_probability": 0.012869200345749204,
+          "relative_SIA_weight": 1.1057915701931054
+        },
+        {
+          "q": 0.5,
+          "empty_sky_probability": 0.607457643181316,
+          "quiet_probability": 0.0617393399046058,
+          "relative_SIA_weight": 1.6512410730183298
+        },
+        {
+          "q": 0.9,
+          "empty_sky_probability": 0.9053250727752283,
+          "quiet_probability": 0.10678803738277616,
+          "relative_SIA_weight": 2.4609286941732655
+        },
+        {
+          "q": 0.99,
+          "empty_sky_probability": 0.9901082542453367,
+          "quiet_probability": 0.11644098833947306,
+          "relative_SIA_weight": 2.691393275722407
+        },
+        {
+          "q": 1.0,
+          "empty_sky_probability": 1.0,
+          "quiet_probability": 0.11750309741540459,
+          "relative_SIA_weight": 2.718281828459045
+        }
+      ],
+      "raw_claim": 0.11764958667325726,
+      "exact_claim": 0.1175030974154046,
+      "poisson_tail": 6.230714607835504e-54
+    },
+    {
+      "mu": 10.0,
+      "cells": [
+        {
+          "q": 0.0,
+          "empty_sky_probability": 4.5399929762484854e-05,
+          "quiet_probability": 0.0,
+          "relative_SIA_weight": 0.0012340980408667955
+        },
+        {
+          "q": 0.1,
+          "empty_sky_probability": 0.00013435676778789384,
+          "quiet_probability": 0.18005728433514373,
+          "relative_SIA_weight": 0.003652195604083234
+        },
+        {
+          "q": 0.5,
+          "empty_sky_probability": 0.008008235832204079,
+          "quiet_probability": 0.5355209209477462,
+          "relative_SIA_weight": 0.21768641940694947
+        },
+        {
+          "q": 0.9,
+          "empty_sky_probability": 0.3870445895971704,
+          "quiet_probability": 0.6880517630066234,
+          "relative_SIA_weight": 10.52096274705377
+        },
+        {
+          "q": 0.99,
+          "empty_sky_probability": 0.9097204629361513,
+          "quiet_probability": 0.7111056234484405,
+          "relative_SIA_weight": 24.728766033766902
+        },
+        {
+          "q": 1.0,
+          "empty_sky_probability": 1.0,
+          "quiet_probability": 0.7134952031398097,
+          "relative_SIA_weight": 27.18281828459045
+        }
+      ],
+      "raw_claim": 0.7135685833553566,
+      "exact_claim": 0.7134952031398099,
+      "poisson_tail": 9.706696775327257e-15
+    }
+  ]
+}

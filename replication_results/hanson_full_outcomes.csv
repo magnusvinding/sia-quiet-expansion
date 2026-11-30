@@ -1,0 +1,65 @@
+shape,mu0_prior,q_prior,figure,category,posterior_percent
+hanson,Log-uniform,Uniform,1,1,99.93338225433233
+hanson,Log-uniform,Uniform,1,2,0.04437793619368196
+hanson,Log-uniform,Uniform,1,3,0.02138369488578218
+hanson,Log-uniform,Uniform,1,4,0.0008561145882224427
+hanson,Log-uniform,Uniform,2,1,61.185350406824014
+hanson,Log-uniform,Uniform,2,2,38.748031847508315
+hanson,Log-uniform,Uniform,2,3,0.06346782279548499
+hanson,Log-uniform,Uniform,2,4,0.0031499228722015942
+hanson,Log-uniform,A,1,1,97.78050857222397
+hanson,Log-uniform,A,1,2,0.043421898393875384
+hanson,Log-uniform,A,1,3,2.0923024057803277
+hanson,Log-uniform,A,1,4,0.08376712360184474
+hanson,Log-uniform,A,2,1,59.86722899784189
+hanson,Log-uniform,A,2,2,37.913279574382074
+hanson,Log-uniform,A,2,3,2.1291916975714673
+hanson,Log-uniform,A,2,4,0.09029973020458
+hanson,Log-uniform,B,1,1,81.76678895565902
+hanson,Log-uniform,B,1,2,0.03631060273534559
+hanson,Log-uniform,B,1,3,17.496416386348784
+hanson,Log-uniform,B,1,4,0.7004840552568277
+hanson,Log-uniform,B,2,1,50.06264694574507
+hanson,Log-uniform,B,2,2,31.704142009913955
+hanson,Log-uniform,B,2,3,17.49466493031156
+hanson,Log-uniform,B,2,4,0.7385461140293955
+hanson,Log-uniform,C,1,1,30.999028223082732
+hanson,Log-uniform,C,1,2,0.013765899497417173
+hanson,Log-uniform,C,1,3,66.33156472089831
+hanson,Log-uniform,C,1,4,2.6556411565215323
+hanson,Log-uniform,C,2,1,18.979507761212787
+hanson,Log-uniform,C,2,2,12.01952046186995
+hanson,Log-uniform,C,2,3,66.20731179192106
+hanson,Log-uniform,C,2,4,2.7936599849962187
+hanson,Soft cutoff,Uniform,1,1,98.82439167499632
+hanson,Soft cutoff,Uniform,1,2,0.7613883166219783
+hanson,Soft cutoff,Uniform,1,3,0.3916373401826086
+hanson,Soft cutoff,Uniform,1,4,0.022582668199089474
+hanson,Soft cutoff,Uniform,2,1,61.80922613230722
+hanson,Soft cutoff,Uniform,2,2,37.01516554268912
+hanson,Soft cutoff,Uniform,2,3,1.0931055580975835
+hanson,Soft cutoff,Uniform,2,4,0.08250276690609282
+hanson,Soft cutoff,A,1,1,70.08435356789866
+hanson,Soft cutoff,A,1,2,0.53996191709524
+hanson,Soft cutoff,A,1,3,27.77416521825543
+hanson,Soft cutoff,A,1,4,1.601519296750669
+hanson,Soft cutoff,A,2,1,43.83391169521187
+hanson,Soft cutoff,A,2,2,26.250441872686785
+hanson,Soft cutoff,A,2,3,28.1896503205973
+hanson,Soft cutoff,A,2,4,1.725996111504045
+hanson,Soft cutoff,B,1,1,19.23380271519895
+hanson,Soft cutoff,B,1,2,0.14818601383073082
+hanson,Soft cutoff,B,1,3,76.2228353679146
+hanson,Soft cutoff,B,1,4,4.39517590305572
+hanson,Soft cutoff,B,2,1,12.029686611354096
+hanson,Soft cutoff,B,2,2,7.204116103844857
+hanson,Soft cutoff,B,2,3,76.13232256909596
+hanson,Soft cutoff,B,2,4,4.633874715705079
+hanson,Soft cutoff,C,1,1,2.329782663433751
+hanson,Soft cutoff,C,1,2,0.017949711302454707
+hanson,Soft cutoff,C,1,3,92.32840901378428
+hanson,Soft cutoff,C,1,4,5.323858611479512
+hanson,Soft cutoff,C,2,1,1.4571510235740701
+hanson,Soft cutoff,C,2,2,0.8726316398596808
+hanson,Soft cutoff,C,2,3,92.0696896070934
+hanson,Soft cutoff,C,2,4,5.600527729472847

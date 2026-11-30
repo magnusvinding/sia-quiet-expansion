@@ -1,0 +1,12 @@
+statistic,context,value
+stellar_mass_density,common,172931.3073611864
+Olson/Hanson cone integrals,benchmark,20.687299902116003
+additional_delay,cook,0.6708203932499369
+maximum_lifetime,cook,15.36995679983271
+habitability_reference_midpoint,cook,9.852771741235257
+habitability_at_midpoint,cook,0.5050505050505051
+habitability_at_zero,cook,1.0151897123830434e-05
+habitability_today,cook,1.0
+grid_nodes,hanson,53.0
+grid_nodes,cook,53.0
+grid_nodes,olson,53.0

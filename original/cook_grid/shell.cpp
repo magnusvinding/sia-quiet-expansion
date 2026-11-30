@@ -1,0 +1,32 @@
+// Conditional on an unreached observer, the would-be points lie in the
+// shell v*R < r < R. Use the same exact chronological acceptance test.
+#define main unconditional_driver
+#include "simulate.cpp"
+#undef main
+
+int main(int argc, char** argv) {
+    if (argc != 4) return 2;
+    Lookup lookup;
+    Random rng(std::stoull(argv[1]));
+    const int batch = std::stoi(argv[2]);
+    std::ofstream out(argv[3]);
+    out << "N,K,histories,batch\n";
+    for (int n = 2; n <= 208; ++n) {
+        int repeats = n <= 12 ? 30000 : n <= 32 ? 10000 : n <= 64 ? 4400 : n <= 110 ? 1600 : 400;
+        vector<int> hist(n+1);
+        vector<Event> points(n), accepted;
+        for (int i = 0; i < repeats; ++i) {
+            for (auto& p : points) {
+                const double s = lookup.quantile(rng.uniform(), 0);
+                const double inner = lookup.smax-s;
+                do {p = sample_cone(rng, lookup, s);}
+                while (sq(p.x)+sq(p.y)+sq(p.z) <= sq(inner));
+            }
+            std::sort(points.begin(), points.end(), [](const Event& a, const Event& b){return a.s<b.s;});
+            const int status = brute_trial(points, lookup, accepted);
+            if (status >= 0) return 3;
+            ++hist[-1-status];
+        }
+        for (int k=1;k<=n;++k) if(hist[k]) out << n << ',' << k << ',' << hist[k] << ',' << batch << '\n';
+    }
+}
