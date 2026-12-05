@@ -19,6 +19,9 @@ Find each table, figure or worked example by section heading and description. Th
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | SIA example | Analytic calculation | [sia_example.csv](replication_results/sia_example.csv) |
+| Anthropic prediction of the cosmological constant | Simplified reconstruction of [Martel et al. (1998)](https://doi.org/10.1086/305016) using Planck 2018 parameters and a halo mass threshold of 10¹² solar masses | [Figure script](analysis/cosmological_constant_figure.py). The central 95% of the distribution weighted by galactic matter spans 0.36 to 161 times the observed value. |
+
+To render the cosmological constant figure, run `python analysis/cosmological_constant_figure.py` from the repository root. The PNG is saved in `replication_results/figures/`.
 
 ## Applying SIA to the extended model
 
