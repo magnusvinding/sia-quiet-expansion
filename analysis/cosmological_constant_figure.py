@@ -6,52 +6,61 @@ Draws a figure in four parts:
     the observed value up to quantum field theory's naive estimate (taken here
     as the Planck density), on a logarithmic axis;
   * a zoom showing how galactic matter (matter that ends up in galaxies) is
-    spread across values of the constant, in a simplified version of the
-    calculation in Martel, Shapiro & Weinberg (1998), "Likely values of the
-    cosmological constant", ApJ 492, 29;
-  * a row of numbers under the zoom: the relative number of regions in each
-    order of magnitude (tenfold range) of the constant. Every value is taken
-    to be equally likely beforehand, and each order of magnitude spans ten
-    times as many values as the one before (10 to 100 spans 90, 1 to 10 spans
-    9), so it holds ten times as many regions. This is why the curve in the
-    zoom rises at first;
-  * a lower panel with the share of a single region's matter that forms
-    galaxies at each value of the constant. That share only falls as the
-    constant grows, which is why the curve in the zoom falls again.
+    spread across values of the constant, computed with the method of
+    Martel, Shapiro & Weinberg (1998), "Likely values of the cosmological
+    constant", ApJ 492, 29 (arXiv:astro-ph/9701099), using today's
+    cosmological parameters (Planck 2018) in place of their 1997 inputs;
+  * under the zoom, a row of boxes giving the relative number of regions in
+    each order of magnitude of the constant under the flat prior;
+  * at the bottom, the share of a single region's matter that forms galaxies
+    at each value of the constant. That share only falls as the constant
+    grows. The curve in the zoom still rises at first because, with every
+    value equally likely beforehand, each order of magnitude holds ten times
+    as many regions as the one before.
 
-This is a simplified reconstruction, not a reproduction of their calculation.
-
-Model
------
+Model (Martel, Shapiro & Weinberg 1998)
+---------------------------------------
 1. Regions share our early universe and differ only in the cosmological
-   constant. Every positive value is equally likely beforehand (flat prior).
-   Martel et al. assume only that the prior is smooth with nothing special at
-   zero, which makes it roughly uniform over this narrow range; like this
-   script, they then take it as constant in the calculation.
-2. A density fluctuation eventually collapses only if the vacuum energy
-   density satisfies  rho_V <= (500/729) * rho_bar * delta^3  (Weinberg 1987),
-   where delta is its linear overdensity at an early time when the mean matter
-   density is rho_bar. The product rho_bar * delta^3 does not change during
-   matter domination, so it can be written with the linear overdensity
-   extrapolated to today as if there were no cosmological constant.
-3. The expected share of a region's matter that ends up in galaxy-sized halos
-   is the Press-Schechter fraction  erfc(delta_min / (sqrt(2) * sigma)),  with
-   sigma the rms linear fluctuation on the chosen galaxy mass scale. This is
-   the curve in the lower panel.
-4. The curve in the zoom is the flat prior times that share. Martel et al. take
-   the number of observers to be proportional to galactic matter; this script
+   constant. The prior is flat in the vacuum energy density rho_V: Martel et
+   al. argue that it is roughly uniform over the narrow range in which
+   galaxies can form, and treat it as exactly uniform there.
+2. A spherical fluctuation collapses only if the linear overdensity delta of
+   its core, at an early time when the mean matter density is rho_bar, obeys
+       delta >= delta_min = (729 rho_V / (500 rho_bar))^(1/3)   (Weinberg 1987).
+   rho_bar * delta^3 does not change during matter domination, so delta can be
+   taken as the linear overdensity extrapolated to today as if there were no
+   cosmological constant, with rho_bar today's mean matter density.
+3. Each fluctuation is a core surrounded by a compensating shell, with
+   s = (core volume) / (shell volume). Matter from the shell falls in as well,
+   and the share of the fluctuation's matter that collapses is
+       F = s delta / (delta_min + s delta).
+   (Martel et al. drop a term of relative size delta_min from the numerator,
+   which is tiny at the early time where delta is defined.) As they do for
+   our universe, we take s = 1.
+4. delta is Gaussian with rms sigma, smoothed with a Gaussian filter of radius
+   R_G = 1 Mpc (their main case). The share of a region's matter that forms
+   galaxies is the mean of F over overdensities above delta_min:
+       nu(rho_V) = integral from delta_min to infinity of F N(delta) d delta.
+   Only regions that start out overdense can collapse, so nu is at most 1/2,
+   reached as the constant goes to zero. nu is the curve in the lower panel.
+5. The curve in the zoom is the flat prior times nu. Martel et al. take the
+   number of observers to be proportional to galactic matter; this script
    makes no separate estimate of observers.
 
-Inputs: Planck 2018 parameters, the Eisenstein & Hu (1998) no-wiggle transfer
-function, and a galaxy mass of 1e12 solar masses (GALAXY_MASS below; the
-results depend on it).
+check_against_paper() recomputes the constants that Martel et al. publish for
+s = 1 (the mean of rho_V, and its median, 5th and 95th percentiles), and the
+script prints them beside the paper's values.
 
-Requires NumPy and Matplotlib. From the repository root, run
-    python analysis/cosmological_constant_figure.py
-The figure is saved in replication_results/figures/.
+Inputs: Planck 2018 parameters, the Eisenstein & Hu (1998) no-wiggle transfer
+function, and R_G = 1 Mpc (FILTER_RADIUS below; the results depend on it).
+Radiation after recombination is neglected, as in Martel et al. They
+normalised the power spectrum to COBE with 1997 parameters, so the numbers here
+differ from theirs; the method is the same.
+
+Requires numpy and matplotlib. Run:  python cosmological_constant_figure.py
+The figure is saved next to this script.
 """
 
-import math
 from pathlib import Path
 
 import matplotlib
@@ -63,8 +72,9 @@ from matplotlib.patches import ConnectionPatch, Rectangle
 
 trapz = getattr(np, "trapezoid", None) or np.trapz
 
-OUTPUT = Path("replication_results/figures/cosmological_constant_observers.png")
-GALAXY_MASS = 1e12          # solar masses
+OUTPUT = Path(__file__).resolve().parent / "cosmological_constant_observers.png"
+FILTER_RADIUS = 1.0         # Mpc (comoving), Gaussian filter: Martel et al.'s main case
+SHAPE_S = 1.0               # core volume / shell volume: Martel et al.'s choice
 BAND = (0.025, 0.975)       # central 95% of all galactic matter
 
 # ---------------------------------------------------------------- cosmology
@@ -90,19 +100,23 @@ def tophat(x):
     return 3 * (np.sin(x) - x * np.cos(x)) / x**3
 
 
+def gaussian(x):
+    return np.exp(-x * x / 2)
+
+
 lnk = np.linspace(np.log(1e-5), np.log(1e3), 40001)
 k = np.exp(lnk)
 Pk = k**ns * transfer(k) ** 2
 
 
-def sigma_unnormalised(R):
-    """rms linear fluctuation in a top-hat sphere of radius R (Mpc)."""
-    return np.sqrt(trapz(k**3 * Pk * tophat(k * R) ** 2 / (2 * np.pi**2), lnk))
+def sigma_unnormalised(R, window):
+    """rms linear fluctuation smoothed with the given window of radius R (Mpc)."""
+    return np.sqrt(trapz(k**3 * Pk * window(k * R) ** 2 / (2 * np.pi**2), lnk))
 
 
-rho_m0 = Om * 2.775e11 * h * h                                  # Msun / Mpc^3
-R_gal = (3 * GALAXY_MASS / (4 * np.pi * rho_m0)) ** (1 / 3)     # Mpc
-sigma_today = sigma8 / sigma_unnormalised(8 / h) * sigma_unnormalised(R_gal)
+# normalised to sigma8 (top-hat, 8 Mpc/h); smoothed with Martel et al.'s Gaussian filter
+sigma_today = (sigma8 / sigma_unnormalised(8 / h, tophat)
+               * sigma_unnormalised(FILTER_RADIUS, gaussian))
 
 # Growth of fluctuations to today, relative to a universe with no cosmological
 # constant (normalised so that growth equals the scale factor at early times).
@@ -111,188 +125,226 @@ E = np.sqrt(Om * a**-3 + OL)
 growth = 2.5 * Om * E[-1] * trapz(1 / (a * E) ** 3, a)
 sigma_E = sigma_today / growth      # extrapolated as if there were no constant
 
-_erfc = np.vectorize(math.erfc)
+
+def collapsed_share(delta_min, sigma, s=SHAPE_S):
+    """Martel et al.'s share of matter that collapses: the mean of
+    F = s*delta / (delta_min + s*delta) over Gaussian delta >= delta_min."""
+    delta_min = np.atleast_1d(np.asarray(delta_min, dtype=float))
+    v = np.linspace(0.0, 12.0, 2401)            # (delta - delta_min) / sigma
+    out = np.empty(delta_min.shape)
+    for i in range(0, delta_min.size, 1000):
+        tm = delta_min[i:i + 1000, None] / sigma
+        t = tm + v
+        with np.errstate(invalid="ignore", divide="ignore"):
+            f = np.where(t > 0, s * t / (tm + s * t), 1.0)
+        out[i:i + 1000] = trapz(f * np.exp(-t * t / 2), v, axis=1) / np.sqrt(2 * np.pi)
+    return out
 
 
 def galaxy_share(y):
-    """Expected share of a region's matter that ever forms galaxies, when the
+    """Share of a region's matter that ever forms galaxies, when the
     cosmological constant is y times ours. It only falls as y grows."""
+    y = np.asarray(y, dtype=float)
     delta_min = (729 / 500 * y * OL / Om) ** (1 / 3)
-    return _erfc(delta_min / (np.sqrt(2) * sigma_E))
+    return collapsed_share(delta_min.ravel(), sigma_E).reshape(y.shape)
 
 
-# Distribution of all galactic matter over y, with a flat prior in y.
-# Integrate on a grid in u = y^(1/3) so that small y is well resolved.
-u = np.linspace(0, 40, 400001)
-y_grid = u**3
-weight = galaxy_share(y_grid) * 3 * u * u
-cdf = np.concatenate([[0], np.cumsum(0.5 * (weight[1:] + weight[:-1]) * np.diff(u))])
+def check_against_paper():
+    """With sigma = 1, recompute the constants Martel et al. publish for s = 1:
+    the mean of rho_V in units of sigma^3 rho_bar, and the median, 5th and
+    95th percentiles in units of that mean."""
+    lg = np.linspace(-9, 4, 13001)
+    d_min = 10.0**lg                                  # delta_min, with sigma = 1
+    rho = 500 / 729 * d_min**3                        # rho_V / rho_bar
+    w = collapsed_share(d_min, 1.0) * rho * 3 * np.log(10)   # per unit log10(delta_min)
+    c = np.concatenate([[0], np.cumsum(0.5 * (w[1:] + w[:-1]) * np.diff(lg))])
+    mean = trapz(w * rho, lg) / c[-1]
+    c /= c[-1]
+    pct = {p: float(np.interp(p, c, rho)) / mean for p in (0.5, 0.05, 0.95)}
+    return mean, pct
+
+
+# Distribution of all galactic matter over y, with a flat prior in y,
+# integrated on a logarithmic grid.
+log_y = np.linspace(-9, 6, 15001)
+y_grid = 10.0**log_y
+dP = galaxy_share(y_grid) * y_grid * np.log(10)        # per unit log10(y)
+cdf = np.concatenate([[0], np.cumsum(0.5 * (dP[1:] + dP[:-1]) * np.diff(log_y))])
 total = cdf[-1]
 cdf /= total
 q_lo, q_med, q_hi = (float(np.interp(p, cdf, y_grid)) for p in (BAND[0], 0.5, BAND[1]))
-share_below_ours = float(np.interp(1.0, y_grid, cdf))
+share_below_ours = float(np.interp(0.0, log_y, cdf))
+mean_y = float(trapz(dP * y_grid, log_y) / total)
 
 # Quantum field theory's naive estimate: the Planck density, relative to ours
 c, hbar, G, Mpc = 2.99792458e8, 1.054571817e-34, 6.67430e-11, 3.0856775814913673e22
 rho_lambda = OL * 3 * (h * 100e3 / Mpc) ** 2 / (8 * np.pi * G)      # kg / m^3
 naive_ratio = (c**5 / (hbar * G**2)) / rho_lambda
 
-print(f"sigma on the galaxy scale today: {sigma_today:.3f}; growth factor: {growth:.4f}")
-print(f"central {100 * (BAND[1] - BAND[0]):.0f}%: {q_lo:.2f}x to {q_hi:.0f}x our value; median {q_med:.1f}x")
-print(f"share at or below our value: {100 * share_below_ours:.1f}%")
-print(f"naive estimate: 10^{np.log10(naive_ratio):.1f} times our value")
-print("share of a region's matter that forms galaxies: "
-      + ", ".join(f"{100 * float(galaxy_share(v)):.1f}% at {v:g}x" for v in (0.01, 0.1, 1, 10, 100, 1000)))
-
-# ------------------------------------------------------------------- figure
-plt.rcParams.update({
-    "font.family": ["sans-serif"],
-    "axes.titlesize": 10, "axes.labelsize": 10, "legend.fontsize": 9,
-    "xtick.labelsize": 8, "ytick.labelsize": 8,
-    "axes.linewidth": 0.6, "patch.linewidth": 0.6,
-    "axes.spines.top": False, "axes.spines.right": False,
-    "xtick.major.size": 3, "xtick.major.width": 0.6,
-    "ytick.major.size": 3, "ytick.major.width": 0.6,
-    "savefig.dpi": 400, "savefig.bbox": "tight",
-})
-PALE, BLUE, LINE, ORANGE, GREY, EMPTY, DARK = (
-    "#DCE8F3", "#9CC0E2", "#2F6FA7", "#C8500A", "#555555", "#EFEFEF", "#222222")
-small = plt.rcParams["legend.fontsize"]
-
-log_x = np.linspace(-2, 4, 1201)
-x = 10**log_x
-# share of a region's matter that forms galaxies at each value of the constant
-region_share = galaxy_share(x)
-region_share_ours = float(galaxy_share(1.0))
-# share of all galactic matter per order of magnitude (tenfold range) of the constant
-density = np.log(10) * x * region_share / total
-peak = density.max()
-density_ours = float(np.interp(0.0, log_x, density))
-
 RISE_NOTE = ("The graph rises because Martel et al. assume a roughly uniform prior, and hence\n"
              "10× to 100× holds ten times as many regions as 1× to 10×")
 
-# heights, in units of the zoom's height: the zoom, a gap that holds the note on
-# the rise, the row of region counts, a gap, and the lower panel
-ROWS = [1.0, 0.195, 0.085, 0.05, 0.22]
-block = sum(ROWS)
-fig = plt.figure(figsize=(7.2, 6.22))
-outer = fig.add_gridspec(2, 1, height_ratios=[0.19, block], hspace=2 * 0.196 / (0.19 + block))
-inner = outer[1].subgridspec(5, 1, height_ratios=ROWS, hspace=0)
-bar = fig.add_subplot(outer[0])
-zoom = fig.add_subplot(inner[0])
-regions = fig.add_subplot(inner[2])
-lower = fig.add_subplot(inner[4])
 
-# top bar: 1e-6 to 1e126 times our value
-bar.set_xscale("log")
-bar.set_xlim(1e-6, 1e126)
-bar.set_ylim(0, 1)
-bar.axvspan(1e-6, q_lo, color=PALE, lw=0)
-bar.axvspan(q_lo, q_hi, color=BLUE, lw=0)
-bar.axvspan(q_hi, 1e3, color=PALE, lw=0)
-bar.axvspan(1e3, 1e126, color=EMPTY, lw=0)
-bar.plot([1, 1], [0, 1], color=ORANGE, lw=1.3, solid_capstyle="butt", zorder=5)
-bar.text(1e8, 0.5, "Too large for galaxies to form", ha="left", va="center",
-         color=GREY, fontsize=small)
-bar.plot([naive_ratio, naive_ratio], [0, 1], color=DARK, lw=1.8, solid_capstyle="butt")
-bar.plot([naive_ratio], [-0.22], marker="^", ms=6, color=DARK, clip_on=False, zorder=7)
-bar.text(naive_ratio / 10**2.6, -0.24, "Naive estimate", ha="right", va="center",
-         color=DARK, fontsize=small, clip_on=False)
-bar.set_yticks([])
-bar.spines["left"].set_visible(False)
-bar.xaxis.set_ticks_position("top")
-bar.spines["top"].set_visible(True)
-bar.spines["bottom"].set_visible(False)
-bar.set_xticks([1e20, 1e40, 1e60, 1e80, 1e100, 1e120])
-bar.set_xticklabels([rf"$10^{{{n}}}$×" for n in (20, 40, 60, 80, 100, 120)])
-bar.minorticks_off()
-bar.tick_params(axis="x", which="minor", top=False, bottom=False)
-bar.set_title(
-    r"Quantum field theory's naive estimate is over $10^{120}$ times the observed value",
-    loc="center", pad=10)
-bar.add_patch(Rectangle((1e-2, 0), 1e4 - 1e-2, 1, fill=False, ec="#777777", lw=0.7,
-                        clip_on=False, zorder=6))
+def make_figure():
+    plt.rcParams.update({
+        "font.family": ["sans-serif"],
+        "axes.titlesize": 10, "axes.labelsize": 10, "legend.fontsize": 9,
+        "xtick.labelsize": 8, "ytick.labelsize": 8,
+        "axes.linewidth": 0.6, "patch.linewidth": 0.6,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "xtick.major.size": 3, "xtick.major.width": 0.6,
+        "ytick.major.size": 3, "ytick.major.width": 0.6,
+        "savefig.dpi": 400, "savefig.bbox": "tight",
+    })
+    PALE, BLUE, LINE, ORANGE, GREY, EMPTY, DARK = (
+        "#DCE8F3", "#9CC0E2", "#2F6FA7", "#C8500A", "#555555", "#EFEFEF", "#222222")
+    small = plt.rcParams["legend.fontsize"]
 
-# zoom and lower panel share one axis: 0.01 to 10,000 times our value
-X_TICKS = [1e-2, 1e-1, 1, 10, 100, 1e3, 1e4]
-X_TICK_LABELS = ["0.01×", "0.1×", "1×", "10×", "100×", "1000×", "10000×"]
-for panel in (zoom, lower):
-    panel.set_xscale("log")
-    panel.set_xlim(1e-2, 1e4)
-    panel.set_xticks(X_TICKS)
-    panel.set_xticklabels(X_TICK_LABELS)
-    panel.minorticks_off()
-    panel.tick_params(axis="x", which="minor", bottom=False)
+    log_x = np.linspace(-2, 4, 1201)
+    x = 10**log_x
+    region_share = galaxy_share(x)                 # share of a region's matter in galaxies
+    region_share_ours = float(galaxy_share(1.0))
+    density = np.log(10) * x * region_share / total   # share of all galactic matter per order of magnitude
+    peak = density.max()
+    density_ours = float(np.interp(0.0, log_x, density))
 
-# zoom: how all galactic matter is spread across values of the constant
-Y_TOP = 0.935
-zoom.fill_between(x, density, color=PALE, lw=0)
-inside = (x >= q_lo) & (x <= q_hi)
-zoom.fill_between(x[inside], density[inside], color=BLUE, lw=0)
-zoom.plot(x, density, color=LINE, lw=1.2)
-zoom.set_ylim(0, Y_TOP)
-zoom.tick_params(axis="x", labelbottom=False)
-zoom.set_yticks([0, 0.2, 0.4, 0.6, 0.8])
-zoom.set_yticklabels(["0%", "20%", "40%", "60%", "80%"])
-zoom.spines["left"].set_bounds(0, 0.8)
-zoom.set_ylabel("Share of all galactic matter\nper order of magnitude", y=0.8 / Y_TOP / 2)
-zoom.text(0.5, 0.955, "Anthropic reasoning predicted a narrow range, with our value inside it",
-          transform=zoom.transAxes, ha="center", va="top",
-          fontsize=plt.rcParams["axes.titlesize"])
-zoom.plot([1, 1], [0, density_ours], color=ORANGE, lw=1.4)
-zoom.plot([1], [density_ours], "o", color=ORANGE, ms=5, zorder=5)
-zoom.annotate("Our universe", xy=(1, density_ours), xytext=(1, peak * 0.60),
-              ha="center", va="bottom", color=ORANGE,
-              arrowprops=dict(arrowstyle="-", lw=0.7, color=ORANGE, shrinkA=1, shrinkB=3))
-zoom.text(17, peak * 0.24, f"{100 * (BAND[1] - BAND[0]):.0f}% of all\ngalactic matter",
-          ha="center", va="center", color="#16324A", fontsize=small)
-zoom.text(480, peak * 0.40, "Almost no\ngalaxies form", ha="left", va="center",
-          color=GREY, fontsize=small)
+    # rows, heights in inches: bar, gap, zoom, gap (holds the note), boxes, gap, lower panel
+    heights = [0.47, 0.485, 2.47, 0.48, 0.21, 0.125, 0.54]
+    top_in, bottom_in = 0.62, 0.48
+    H = sum(heights) + top_in + bottom_in
+    fig = plt.figure(figsize=(7.2, H))
+    gs = fig.add_gridspec(len(heights), 1, height_ratios=heights, hspace=0,
+                          left=0.125, right=0.9, top=1 - top_in / H, bottom=bottom_in / H)
+    bar = fig.add_subplot(gs[0])
+    zoom = fig.add_subplot(gs[2])
+    boxes = fig.add_subplot(gs[4])
+    lower = fig.add_subplot(gs[6])
 
-# row of region counts, one box per order of magnitude: with a flat prior, each
-# spans ten times as many values as the one before, so it holds ten times as
-# many regions (numbers relative to the first box)
-regions.set_xscale("log")
-regions.set_xlim(1e-2, 1e4)
-regions.set_ylim(0, 1)
-shades = np.linspace(0.955, 0.80, 6)
-for i, exponent in enumerate(range(-2, 4)):
-    regions.axvspan(10.0**exponent, 10.0 ** (exponent + 1), color=str(shades[i]), lw=0)
-    if i:
-        regions.axvline(10.0**exponent, color="white", lw=1.0)
-    regions.text(10.0 ** (exponent + 0.5), 0.47, f"{10**i:,}", ha="center", va="center",
-                 color=DARK, fontsize=small)
-regions.set_xticks([])
-regions.set_yticks([])
-regions.minorticks_off()
-for spine in regions.spines.values():
-    spine.set_visible(False)
-regions.text(0, 1.22, RISE_NOTE, transform=regions.transAxes, ha="left", va="bottom",
+    # top bar: 1e-6 to 1e126 times our value
+    bar.set_xscale("log")
+    bar.set_xlim(1e-6, 1e126)
+    bar.set_ylim(0, 1)
+    bar.axvspan(1e-6, q_lo, color=PALE, lw=0)
+    bar.axvspan(q_lo, q_hi, color=BLUE, lw=0)
+    bar.axvspan(q_hi, 1e3, color=PALE, lw=0)
+    bar.axvspan(1e3, 1e126, color=EMPTY, lw=0)
+    bar.plot([1, 1], [0, 1], color=ORANGE, lw=1.3, solid_capstyle="butt", zorder=5)
+    bar.text(1e8, 0.5, "Too large for galaxies to form", ha="left", va="center",
              color=GREY, fontsize=small)
-regions.text(-0.012, 0.47, "Regions", transform=regions.transAxes, ha="right", va="center",
-             color=GREY, fontsize=small)
+    bar.plot([naive_ratio, naive_ratio], [0, 1], color=DARK, lw=1.8, solid_capstyle="butt")
+    bar.plot([naive_ratio], [-0.22], marker="^", ms=6, color=DARK, clip_on=False, zorder=7)
+    bar.text(naive_ratio / 10**2.6, -0.24, "Naive estimate", ha="right", va="center",
+             color=DARK, fontsize=small, clip_on=False)
+    bar.set_yticks([])
+    bar.spines["left"].set_visible(False)
+    bar.xaxis.set_ticks_position("top")
+    bar.spines["top"].set_visible(True)
+    bar.spines["bottom"].set_visible(False)
+    bar.set_xticks([1e20, 1e40, 1e60, 1e80, 1e100, 1e120])
+    bar.set_xticklabels([rf"$10^{{{n}}}$×" for n in (20, 40, 60, 80, 100, 120)])
+    bar.minorticks_off()
+    bar.tick_params(axis="x", which="minor", top=False, bottom=False)
+    bar.set_title(
+        r"Quantum field theory's naive estimate is over $10^{120}$ times the observed value",
+        loc="center", pad=10)
+    bar.add_patch(Rectangle((1e-2, 0), 1e4 - 1e-2, 1, fill=False, ec="#777777", lw=0.7,
+                            clip_on=False, zorder=6))
 
-# lower panel: the share of one region's matter that forms galaxies only falls
-lower.plot(x, region_share, color=GREY, lw=1.2)
-lower.set_ylim(0, 1.15)
-lower.set_yticks([0, 0.5, 1])
-lower.set_yticklabels(["0%", "50%", "100%"])
-lower.spines["left"].set_bounds(0, 1)
-lower.set_xlabel("Cosmological constant relative to ours")
-lower.plot([1, 1], [0, region_share_ours], color=ORANGE, lw=1.4)
-lower.plot([1], [region_share_ours], "o", color=ORANGE, ms=5, zorder=5)
-lower.text(0.995, 0.93, "Share of a region's matter that forms galaxies",
-           transform=lower.transAxes, ha="right", va="top", color=GREY,
-           fontsize=plt.rcParams["axes.labelsize"])
+    # zoom, boxes and lower panel share one axis: 0.01 to 10,000 times our value
+    for panel in (zoom, boxes, lower):
+        panel.set_xscale("log")
+        panel.set_xlim(1e-2, 1e4)
+        panel.minorticks_off()
+        panel.tick_params(axis="x", which="minor", bottom=False)
+    for panel in (zoom, lower):
+        panel.set_xticks([1e-2, 1e-1, 1, 10, 100, 1e3, 1e4])
+        panel.set_xticklabels(["0.01×", "0.1×", "1×", "10×", "100×", "1000×", "10000×"])
 
-# lines linking the boxed part of the bar to the zoom
-for x_bar, x_zoom in ((1e-2, 0), (1e4, 1)):
-    fig.add_artist(ConnectionPatch(xyA=(x_bar, 0), coordsA=bar.transData,
-                                   xyB=(x_zoom, 1), coordsB=zoom.transAxes,
-                                   color="#777777", lw=0.7))
+    # zoom: how all galactic matter is spread across values of the constant
+    Y_TOP = 0.935
+    zoom.fill_between(x, density, color=PALE, lw=0)
+    inside = (x >= q_lo) & (x <= q_hi)
+    zoom.fill_between(x[inside], density[inside], color=BLUE, lw=0)
+    zoom.plot(x, density, color=LINE, lw=1.2)
+    zoom.set_ylim(0, Y_TOP)
+    zoom.tick_params(axis="x", labelbottom=False)
+    zoom.set_yticks([0, 0.2, 0.4, 0.6, 0.8])
+    zoom.set_yticklabels(["0%", "20%", "40%", "60%", "80%"])
+    zoom.spines["left"].set_bounds(0, 0.8)
+    zoom.set_ylabel("Share of all galactic matter\nper order of magnitude", y=0.8 / Y_TOP / 2)
+    zoom.text(0.5, 0.955, "Anthropic reasoning predicted a narrow range, with our value inside it",
+              transform=zoom.transAxes, ha="center", va="top",
+              fontsize=plt.rcParams["axes.titlesize"])
+    zoom.plot([1, 1], [0, density_ours], color=ORANGE, lw=1.4)
+    zoom.plot([1], [density_ours], "o", color=ORANGE, ms=5, zorder=5)
+    zoom.annotate("Our universe", xy=(1, density_ours), xytext=(1, peak * 0.60),
+                  ha="center", va="bottom", color=ORANGE,
+                  arrowprops=dict(arrowstyle="-", lw=0.7, color=ORANGE, shrinkA=1, shrinkB=3))
+    zoom.text(12, peak * 0.24, f"{100 * (BAND[1] - BAND[0]):.0f}% of all\ngalactic matter",
+              ha="center", va="center", color="#16324A", fontsize=small)
+    zoom.text(480, peak * 0.40, "Almost no\ngalaxies form", ha="left", va="center",
+              color=GREY, fontsize=small)
 
-OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-fig.savefig(OUTPUT)
-plt.close(fig)
-print(f"saved {OUTPUT}")
+    # row of region counts, one box per order of magnitude (relative to the first box)
+    boxes.set_ylim(0, 1)
+    shades = np.linspace(0.955, 0.80, 6)
+    for i, e in enumerate(range(-2, 4)):
+        boxes.axvspan(10.0**e, 10.0**(e + 1), color=str(shades[i]), lw=0)
+        if i:
+            boxes.axvline(10.0**e, color="white", lw=1.0)
+        boxes.text(10.0**(e + 0.5), 0.47, f"{10**i:,}", ha="center", va="center",
+                   color=DARK, fontsize=small)
+    boxes.set_xticks([])
+    boxes.set_yticks([])
+    for spine in boxes.spines.values():
+        spine.set_visible(False)
+    boxes.text(0, 1.22, RISE_NOTE, transform=boxes.transAxes, ha="left", va="bottom",
+               color=GREY, fontsize=small)
+    boxes.text(-0.012, 0.47, "Regions", transform=boxes.transAxes, ha="right", va="center",
+               color=GREY, fontsize=small)
+
+    # lower panel: the share of one region's matter that forms galaxies only falls
+    lower.plot(x, region_share, color=GREY, lw=1.2)
+    lower.set_ylim(0, 0.575)
+    lower.set_yticks([0, 0.25, 0.5])
+    lower.set_yticklabels(["0%", "25%", "50%"])
+    lower.spines["left"].set_bounds(0, 0.5)
+    lower.set_xlabel("Cosmological constant relative to ours")
+    lower.plot([1, 1], [0, region_share_ours], color=ORANGE, lw=1.4)
+    lower.plot([1], [region_share_ours], "o", color=ORANGE, ms=5, zorder=5)
+    lower.text(0.995, 0.93, "Share of a region's matter that forms galaxies",
+               transform=lower.transAxes, ha="right", va="top", color=GREY,
+               fontsize=plt.rcParams["axes.labelsize"])
+
+    # lines linking the boxed part of the bar to the zoom
+    for x_bar, x_zoom in ((1e-2, 0), (1e4, 1)):
+        fig.add_artist(ConnectionPatch(xyA=(x_bar, 0), coordsA=bar.transData,
+                                       xyB=(x_zoom, 1), coordsB=zoom.transAxes,
+                                       color="#777777", lw=0.7))
+    return fig
+
+
+def main():
+    mean, pct = check_against_paper()
+    print("check against Martel et al. (s = 1):")
+    print(f"  mean rho_V / (sigma^3 rho_bar): {mean:.4f}   (paper 3.0103)")
+    print(f"  median / mean: {pct[0.5]:.5f}   (paper 0.49335)")
+    print(f"  5th / 95th percentile / mean: {pct[0.05]:.5f} / {pct[0.95]:.4f}   (paper 0.01959 / 3.6914)")
+    print(f"sigma (Gaussian filter, R_G = {FILTER_RADIUS:g} Mpc): today {sigma_today:.3f}, "
+          f"extrapolated without the constant {sigma_E:.3f}; growth factor {growth:.4f}")
+    print(f"mean over all galactic matter: {mean_y:.1f}x our value")
+    print(f"central {100 * (BAND[1] - BAND[0]):.0f}%: {q_lo:.2f}x to {q_hi:.0f}x our value; "
+          f"median {q_med:.1f}x")
+    print(f"share at or below our value: {100 * share_below_ours:.1f}%")
+    print(f"naive estimate: 10^{np.log10(naive_ratio):.1f} times our value")
+    print("share of a region's matter that forms galaxies: "
+          + ", ".join(f"{100 * float(galaxy_share(v)):.1f}% at {v:g}x"
+                      for v in (0.01, 0.1, 1, 10, 100, 1000)))
+    fig = make_figure()
+    fig.savefig(OUTPUT)
+    plt.close(fig)
+    print(f"saved {OUTPUT.name}")
+
+
+if __name__ == "__main__":
+    main()
