@@ -40,12 +40,15 @@ Model (Martel, Shapiro & Weinberg 1998)
    (Martel et al. drop a term of relative size delta_min from the numerator,
    which is tiny at the early time where delta is defined.) As they do for
    our universe, we take s = 1.
-4. delta is Gaussian with rms sigma, smoothed with a Gaussian filter of radius
+4. The core overdensities follow a half-Gaussian on delta > 0,
+       N(delta) = (2/pi)^(1/2) / sigma * exp(-delta^2 / (2 sigma^2)),
+   normalised to one over positive delta (their eqs. 9 and 21), with sigma the
+   rms linear fluctuation smoothed with a Gaussian filter of radius
    R_G = 1 Mpc (their main case). The share of a region's matter that forms
-   galaxies is the mean of F over overdensities above delta_min:
-       nu(rho_V) = integral from delta_min to infinity of F N(delta) d delta.
-   Only regions that start out overdense can collapse, so nu is at most 1/2,
-   reached as the constant goes to zero. nu is the curve in the lower panel.
+   galaxies is
+       nu(rho_V) = integral from delta_min to infinity of F N(delta) d delta,
+   which tends to 1 as the constant goes to zero. nu is the curve in the
+   lower panel.
 5. The curve in the zoom is the flat prior times nu. Martel et al. take the
    number of observers to be proportional to galactic matter; this script
    makes no separate estimate of observers.
@@ -140,7 +143,8 @@ def collapsed_share(delta_min, sigma, s=SHAPE_S):
         t = tm + v
         with np.errstate(invalid="ignore", divide="ignore"):
             f = np.where(t > 0, s * t / (tm + s * t), 1.0)
-        out[i:i + 1000] = trapz(f * np.exp(-t * t / 2), v, axis=1) / np.sqrt(2 * np.pi)
+        # half-Gaussian over delta > 0, normalised to one there (Martel et al., eqs. 9 and 21)
+        out[i:i + 1000] = trapz(f * np.exp(-t * t / 2), v, axis=1) * np.sqrt(2 / np.pi)
     return out
 
 
@@ -187,14 +191,14 @@ naive_ratio = (c**5 / (hbar * G**2)) / rho_lambda
 # layout, in inches
 ZOOM_H, LOWER_H = 2.443, 0.585      # heights of the zoom and the lower panel
 ZOOM_Y_PER_IN = 0.935 / 2.47        # zoom's y-axis units per inch
-LOWER_Y_PER_IN = 0.575 / 0.54       # lower panel's y-axis units per inch
+LOWER_Y_PER_IN = 1.15 / 0.54        # lower panel's y-axis units per inch
 ZOOM_HEADING_PAD = 0.111            # from the top of the zoom's axes to its heading
 LOWER_HEADING_PAD = 0.038           # from the top of the lower panel's axes to its heading
 
-RISE_NOTE = ("The blue graph rises because Martel et al. (1998) assume a roughly uniform prior, and hence\n"
-             "10× to 100× holds ten times as many regions as 1× to 10×. They also assume that observers\n"
-             "are proportional to galactic matter, even when a much smaller share of matter forms galaxies.\n"
-             "Both assumptions are debatable.")
+RISE_NOTE = ("Calculated from Martel et al.'s (1998) model using Planck 2018 parameters. The blue graph rises\n"
+             "because Martel et al. assume a roughly uniform prior, and hence 10× to 100× holds ten times as\n"
+             "many regions as 1× to 10×. They also assume that observers are proportional to galactic matter,\n"
+             "even when a much smaller share of matter forms galaxies. Both assumptions are debatable.")
 
 
 def make_figure():
@@ -297,8 +301,8 @@ def make_figure():
                   arrowprops=dict(arrowstyle="-", lw=0.7, color=ORANGE, shrinkA=1, shrinkB=3))
     zoom.text(12, peak * 0.24, f"{100 * (BAND[1] - BAND[0]):.0f}% of all\ngalactic matter",
               ha="center", va="center", color="#16324A", fontsize=small)
-    zoom.text(480, peak * 0.40, "Almost no\ngalaxies form", ha="left", va="center",
-              color=GREY, fontsize=small)
+    zoom.text(1374, peak * 0.40, "Almost no\ngalaxies form", ha="center", va="center",
+              multialignment="center", color=GREY, fontsize=small)
 
     # row of region counts, one box per order of magnitude (relative to the first box)
     boxes.set_ylim(0, 1)
@@ -319,9 +323,9 @@ def make_figure():
     # lower panel: the share of one region's matter that forms galaxies only falls
     lower.plot(x, region_share, color=GREY, lw=1.2)
     lower.set_ylim(0, LOWER_H * LOWER_Y_PER_IN)
-    lower.set_yticks([0, 0.25, 0.5])
-    lower.set_yticklabels(["0%", "25%", "50%"])
-    lower.spines["left"].set_bounds(0, 0.5)
+    lower.set_yticks([0, 0.5, 1])
+    lower.set_yticklabels(["0%", "50%", "100%"])
+    lower.spines["left"].set_bounds(0, 1)
     lower.set_xlabel("Cosmological constant relative to ours")
     lower.plot([1, 1], [0, region_share_ours], color=ORANGE, lw=1.4)
     lower.plot([1], [region_share_ours], "o", color=ORANGE, ms=5, zorder=5)
@@ -336,12 +340,12 @@ def make_figure():
                                        color="#777777", lw=0.7))
 
     # note at the bottom: the two assumptions behind the blue graph. Its left
-    # edge is level with the left edge of the lower panel's "50%" and "25%".
+    # edge is level with the left edge of the lower panel's tick labels.
     foot.axis("off")
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     x_left = min(t.get_window_extent(renderer).x0 for t in lower.get_yticklabels()
-                 if t.get_text() in ("50%", "25%"))
+                 if t.get_text())
     x_note = foot.transAxes.inverted().transform((x_left, 0))[0]
     foot.text(x_note, 1, RISE_NOTE, transform=foot.transAxes, ha="left", va="top",
               color=GREY, fontsize=small)
