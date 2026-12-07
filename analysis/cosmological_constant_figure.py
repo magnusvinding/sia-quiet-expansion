@@ -16,7 +16,10 @@ Draws a figure in four parts:
     at each value of the constant. That share only falls as the constant
     grows. The curve in the zoom still rises at first because, with every
     value equally likely beforehand, each order of magnitude holds ten times
-    as many regions as the one before.
+    as many regions as the one before;
+  * below everything, a note stating the two assumptions behind the zoom's
+    (blue) curve: the roughly uniform prior, and observers in proportion to
+    galactic matter.
 
 Model (Martel, Shapiro & Weinberg 1998)
 ---------------------------------------
@@ -181,8 +184,17 @@ c, hbar, G, Mpc = 2.99792458e8, 1.054571817e-34, 6.67430e-11, 3.0856775814913673
 rho_lambda = OL * 3 * (h * 100e3 / Mpc) ** 2 / (8 * np.pi * G)      # kg / m^3
 naive_ratio = (c**5 / (hbar * G**2)) / rho_lambda
 
-RISE_NOTE = ("The graph rises because Martel et al. assume a roughly uniform prior, and hence\n"
-             "10× to 100× holds ten times as many regions as 1× to 10×")
+# layout, in inches
+ZOOM_H, LOWER_H = 2.443, 0.585      # heights of the zoom and the lower panel
+ZOOM_Y_PER_IN = 0.935 / 2.47        # zoom's y-axis units per inch
+LOWER_Y_PER_IN = 0.575 / 0.54       # lower panel's y-axis units per inch
+ZOOM_HEADING_PAD = 0.111            # from the top of the zoom's axes to its heading
+LOWER_HEADING_PAD = 0.038           # from the top of the lower panel's axes to its heading
+
+RISE_NOTE = ("The blue graph rises because Martel et al. (1998) assume a roughly uniform prior, and hence\n"
+             "10× to 100× holds ten times as many regions as 1× to 10×. They also assume that observers\n"
+             "are proportional to galactic matter, even when a much smaller share of matter forms galaxies.\n"
+             "Both assumptions are debatable.")
 
 
 def make_figure():
@@ -209,8 +221,10 @@ def make_figure():
     density_ours = float(np.interp(0.0, log_x, density))
 
     # rows, heights in inches: bar, gap, zoom, gap (holds the note), boxes, gap, lower panel
-    heights = [0.47, 0.485, 2.47, 0.48, 0.21, 0.125, 0.54]
-    top_in, bottom_in = 0.62, 0.48
+    # rows, heights in inches: bar, gap, zoom, gap, boxes, gap, lower panel,
+    # gap (holds the lower panel's tick labels and axis label), note
+    heights = [0.47, 0.425, ZOOM_H, 0.16, 0.21, 0.125, LOWER_H, 0.56, 0.61]
+    top_in, bottom_in = 0.62, 0.02
     H = sum(heights) + top_in + bottom_in
     fig = plt.figure(figsize=(7.2, H))
     gs = fig.add_gridspec(len(heights), 1, height_ratios=heights, hspace=0,
@@ -219,6 +233,7 @@ def make_figure():
     zoom = fig.add_subplot(gs[2])
     boxes = fig.add_subplot(gs[4])
     lower = fig.add_subplot(gs[6])
+    foot = fig.add_subplot(gs[8])
 
     # top bar: 1e-6 to 1e126 times our value
     bar.set_xscale("log")
@@ -261,7 +276,7 @@ def make_figure():
         panel.set_xticklabels(["0.01×", "0.1×", "1×", "10×", "100×", "1000×", "10000×"])
 
     # zoom: how all galactic matter is spread across values of the constant
-    Y_TOP = 0.935
+    Y_TOP = ZOOM_H * ZOOM_Y_PER_IN
     zoom.fill_between(x, density, color=PALE, lw=0)
     inside = (x >= q_lo) & (x <= q_hi)
     zoom.fill_between(x[inside], density[inside], color=BLUE, lw=0)
@@ -272,7 +287,7 @@ def make_figure():
     zoom.set_yticklabels(["0%", "20%", "40%", "60%", "80%"])
     zoom.spines["left"].set_bounds(0, 0.8)
     zoom.set_ylabel("Share of all galactic matter\nper order of magnitude", y=0.8 / Y_TOP / 2)
-    zoom.text(0.5, 0.955, "Anthropic reasoning predicted a narrow range, with our value inside it",
+    zoom.text(0.5, 1 - ZOOM_HEADING_PAD / ZOOM_H, "Anthropic reasoning predicted a narrow range, with our value inside it",
               transform=zoom.transAxes, ha="center", va="top",
               fontsize=plt.rcParams["axes.titlesize"])
     zoom.plot([1, 1], [0, density_ours], color=ORANGE, lw=1.4)
@@ -298,29 +313,38 @@ def make_figure():
     boxes.set_yticks([])
     for spine in boxes.spines.values():
         spine.set_visible(False)
-    boxes.text(0, 1.22, RISE_NOTE, transform=boxes.transAxes, ha="left", va="bottom",
-               color=GREY, fontsize=small)
     boxes.text(-0.012, 0.47, "Regions", transform=boxes.transAxes, ha="right", va="center",
                color=GREY, fontsize=small)
 
     # lower panel: the share of one region's matter that forms galaxies only falls
     lower.plot(x, region_share, color=GREY, lw=1.2)
-    lower.set_ylim(0, 0.575)
+    lower.set_ylim(0, LOWER_H * LOWER_Y_PER_IN)
     lower.set_yticks([0, 0.25, 0.5])
     lower.set_yticklabels(["0%", "25%", "50%"])
     lower.spines["left"].set_bounds(0, 0.5)
     lower.set_xlabel("Cosmological constant relative to ours")
     lower.plot([1, 1], [0, region_share_ours], color=ORANGE, lw=1.4)
     lower.plot([1], [region_share_ours], "o", color=ORANGE, ms=5, zorder=5)
-    lower.text(0.995, 0.93, "Share of a region's matter that forms galaxies",
-               transform=lower.transAxes, ha="right", va="top", color=GREY,
-               fontsize=plt.rcParams["axes.labelsize"])
+    lower.text(0.5, 1 - LOWER_HEADING_PAD / LOWER_H, "Share of a region's matter that forms galaxies",
+               transform=lower.transAxes, ha="center", va="top",
+               fontsize=plt.rcParams["axes.titlesize"])
 
     # lines linking the boxed part of the bar to the zoom
     for x_bar, x_zoom in ((1e-2, 0), (1e4, 1)):
         fig.add_artist(ConnectionPatch(xyA=(x_bar, 0), coordsA=bar.transData,
                                        xyB=(x_zoom, 1), coordsB=zoom.transAxes,
                                        color="#777777", lw=0.7))
+
+    # note at the bottom: the two assumptions behind the blue graph. Its left
+    # edge is level with the left edge of the lower panel's "50%" and "25%".
+    foot.axis("off")
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    x_left = min(t.get_window_extent(renderer).x0 for t in lower.get_yticklabels()
+                 if t.get_text() in ("50%", "25%"))
+    x_note = foot.transAxes.inverted().transform((x_left, 0))[0]
+    foot.text(x_note, 1, RISE_NOTE, transform=foot.transAxes, ha="left", va="top",
+              color=GREY, fontsize=small)
     return fig
 
 
