@@ -45,7 +45,7 @@ def main():
                 ("Eight-shape territory distributions", lambda: eight_shapes.summarize(ROOT / "data/eight_shapes", out)),
                 ("Hanson launch and occupancy tables", lambda: archived.hanson_tables(work, out)),
                 ("Olson and Cook launch grids", lambda: archived.point_grids(work, out)),
-                ("Decision dates and alternative quiet prior", lambda: archived.newer_tables(work, out)),
+                ("Decision dates, alternative quiet prior and SSA comparison", lambda: archived.newer_tables(work, out)),
                 ("Speed tables and marginal probabilities", lambda: archived.speeds(work, out)),
             ]
             for label, run in stages:

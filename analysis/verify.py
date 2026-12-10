@@ -208,6 +208,26 @@ def verify(out, spatial_replays=0):
     for column in ("high_q_given_evidence_pct", "inside_quiet_given_evidence_pct"):
         check("Alternative prior " + column, alternative[column + "_x"], alternative[column + "_y"],
               1e-8, "percentage points", "original mixed-prior moments")
+    comparison = result("ssa_comparison")
+    if len(comparison) != 6:
+        raise AssertionError("Expected the six SSA comparison rows from the essay")
+    raw_ssa = pd.read_csv(ROOT / "original/ssa/results.csv")
+    selected = raw_ssa.loc[
+        (raw_ssa.reference == "our_date") & (raw_ssa.speed == "uniform")
+        & (raw_ssa.p_prior == "uniform") & (raw_ssa.mu0_prior == "Soft cutoff")
+    ]
+    ssa = pair(comparison, selected, ["shape", "q_prior"], 6)
+    sia = pair(comparison, f.loc[f.mu0_prior == "Soft cutoff"], ["shape", "q_prior"], 6)
+    for column, source in (("ssa_q_ge_90_pct", "q_ge_0.9"), ("ssa_inside_quiet_pct", "inside_quiet")):
+        check("Same-date SSA " + source, ssa[column], ssa[source], 1e-10,
+              "percentage points", "original SSA simulation")
+    for column, source in (("sia_q_ge_90_pct", "high_q_given_evidence_pct"),
+                           ("sia_inside_quiet_pct", "inside_quiet_given_evidence_pct")):
+        check("SIA in the SSA comparison " + source, sia[column], sia[source], 1e-8,
+              "percentage points", "original mixed-prior moments")
+    prior_mass = ssa.q_prior.map({"Uniform": 10., "A": .1})
+    check("SSA comparison prior probability for q >= 90%", ssa.prior_q_ge_90_pct, prior_mass,
+          1e-12, "percentage points", "analytic")
     joint=t.high_q_and_inside_given_evidence_pct
     if not ((joint<=t.high_q_given_evidence_pct_y+1e-10)&(joint<=t.inside_quiet_given_evidence_pct_y+1e-10)&(joint>=0)).all():
         raise AssertionError("Invalid high-q and quiet-territory joint probability")

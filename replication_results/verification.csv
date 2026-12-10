@@ -31,6 +31,11 @@ Full posterior inside_quiet_given_evidence_pct,original mixed-prior moments,30,3
 Full posterior high_q_given_launch_and_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
 Alternative prior high_q_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
 Alternative prior inside_quiet_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Same-date SSA q_ge_0.9,original SSA simulation,6,6,1.1102230246251565e-16,percentage points,archive and original-seed comparisons
+Same-date SSA inside_quiet,original SSA simulation,6,6,0.0,percentage points,archive and original-seed comparisons
+SIA in the SSA comparison high_q_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+SIA in the SSA comparison inside_quiet_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+SSA comparison prior probability for q >= 90%,analytic,6,6,0.0,percentage points,analytic and normalization checks
 Introductory SIA example,analytic,3,3,0.0,percentage points,analytic and normalization checks
 Main shape light-cone integrals,original geometry,3,3,3.455099385973881e-05,Gly³ Gyr,archive and original-seed comparisons
 Independent eight-shape occupancy,independent spatial histories,64,64,0.01497574985002359,percentage points,independent estimator comparisons

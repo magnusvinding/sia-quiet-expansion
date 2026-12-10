@@ -183,6 +183,13 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Unsuppressed emergence per planet | Analytic calculation with shape-specific rates | [planet_frequencies.csv](replication_results/planet_frequencies.csv) |
 | Alternative prior with 1% above q = 99.9% | Recovered mixed-prior integration from original moments | [alternative_q_prior.csv](replication_results/alternative_q_prior.csv) |
 
+## What changes under SSA?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| SSA and SIA across the Hanson, Olson and Cook shapes, under uniform *q* and prior A | [Same-date SSA likelihood and independent simulation check](original/ssa/) | [Six-row comparison](replication_results/ssa_comparison.csv) |
+| Probability that μ₀ ≤ 10 under prior A | Same-date SSA with the soft-cutoff prior over μ₀ and uniform *p* and *v* | The `mu0_le_10` column in the [SSA output](original/ssa/results.csv) gives 93.29% for each shape at two decimal places. |
+
 ## Could SIA reasoning itself help motivate quiet expansion?
 
 | Table, figure or example | Calculation | Result or interpretation |

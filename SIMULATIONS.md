@@ -2,6 +2,15 @@
 
 `python reproduce.py` is the short replay. It integrates priors, computes probabilities and quantiles, and runs the numerical checks using the included data. This guide covers regenerating the expensive inputs. Run the commands below in a separate working copy of the repository if you want to preserve the published inputs for comparison. The native samplers require a C++17 compiler. The fast spatial and full-posterior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
 
+## Self-Sampling Assumption
+
+Run these commands from the repository root to regenerate the SSA estimates and check them against direct prior integration and a separate forward simulation. The [SSA guide](original/ssa/) gives the likelihood, parameter choices and six-row comparison with SIA.
+
+```sh
+python original/ssa/run.py
+python original/ssa/validate.py
+```
+
 ## Eight-shape estimates and independent speed calculations
 
 For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. The command stops before integration if the array names, dimensions, data types or any stored bits differ. Floating-point rounding can trigger this check on a different compiler or math library.

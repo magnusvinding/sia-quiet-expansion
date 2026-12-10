@@ -10,7 +10,7 @@ import zipfile
 import numpy as np
 import pandas as pd
 
-from common import PRIORS, ROOT, exact_evidence
+from common import MAIN, PRIORS, Q_PRIORS, ROOT, exact_evidence
 
 ORIGINAL = ROOT / "original"
 PRIOR_NAMES = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff", "soft_cutoff_7": "Soft cutoff"}
@@ -99,6 +99,36 @@ def point_grids(work, out):
         shutil.copy(cook/"results"/(source+".csv"),out/(target+".csv"))
 
 
+def ssa_comparison(sia, out):
+    """Build the essay table from same-date SSA evidence and matching SIA results."""
+    raw = pd.read_csv(ORIGINAL / "ssa/results.csv")
+    continuous = raw.loc[
+        (raw.reference == "our_date") & (raw.speed == "uniform") & (raw.p_prior == "uniform")
+        & (raw.mu0_prior == "Soft cutoff") & (raw.q_prior == "Uniform")
+    ].set_index("shape", verify_integrity=True)
+    sia = sia.loc[sia.mu0_prior == "Soft cutoff"].set_index(["shape", "q_prior"], verify_integrity=True)
+
+    rows = []
+    for prior in ("Uniform", "A"):
+        eps = Q_PRIORS[prior]
+        for shape in MAIN:
+            src = continuous.loc[shape]
+            positive = eps * src.uniform_q_evidence
+            positive_share = positive / (positive + (1 - eps) * src.atom_evidence)
+            # Both events have zero joint probability on the all-grabby atom.
+            match = sia.loc[(shape, prior)]
+            rows.append({
+                "q_prior": prior,
+                "prior_q_ge_90_pct": 10 * eps,
+                "shape": shape,
+                "ssa_q_ge_90_pct": positive_share * src["q_ge_0.9"],
+                "sia_q_ge_90_pct": match.high_q_given_evidence_pct,
+                "ssa_inside_quiet_pct": positive_share * src.inside_quiet,
+                "sia_inside_quiet_pct": match.inside_quiet_given_evidence_pct,
+            })
+    write(pd.DataFrame(rows), out, "ssa_comparison")
+
+
 def newer_tables(work, out):
     dated = stage(work,"decision_dates")
     invoke(dated,"calculate.py")
@@ -116,6 +146,7 @@ def newer_tables(work, out):
     f["high_q_and_inside_given_evidence_pct"]=f.high_q_given_evidence_pct-outside_fraction*f.high_q_given_outside_and_evidence_pct
     write(f,out,"full_headlines")
     write(f[f.q_prior==alternative],out,"alternative_q_prior")
+    ssa_comparison(f, out)
 
 
 def speeds(work,out):

@@ -1,0 +1,44 @@
+{
+  "largest_absolute_atom_evidence_difference": 1.1102230246251565e-16,
+  "future_horizon_240_to_320_Gyr_and_finer_grid": {
+    "olson": {
+      "fraction_through_today": 0.51345700756184,
+      "relative_change_total": -7.1527228584500335e-12,
+      "max_relative_change_B": 1.774088060708026e-08,
+      "relative_change_in_cone_S": -6.321765333439089e-11
+    },
+    "cook": {
+      "fraction_through_today": 0.07874367416241541,
+      "relative_change_total": -3.683063853898716e-10,
+      "max_relative_change_B": 3.4487949300092016e-07,
+      "relative_change_in_cone_S": -1.025290963241332e-11
+    }
+  },
+  "forward_check_hanson_mu_le_30": {
+    "columns": [
+      "evidence",
+      "joint_high_q",
+      "joint_inside"
+    ],
+    "independent": [
+      0.15615627632295911,
+      0.022987058303996808,
+      0.01630565449184702
+    ],
+    "primary": [
+      0.15610260277628363,
+      0.02298056318323036,
+      0.016312108369360704
+    ],
+    "difference_SE": [
+      4.802092421969568e-05,
+      9.667117330855991e-06,
+      2.811228107608996e-05
+    ],
+    "z_scores": [
+      1.117711654817513,
+      0.6718777215745665,
+      -0.22957502083222459
+    ]
+  }
+}

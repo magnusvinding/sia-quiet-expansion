@@ -48,3 +48,4 @@ speed_above_half.csv
 speed_comparison.csv
 speed_estimators.csv
 speed_q_joint.csv
+ssa_comparison.csv

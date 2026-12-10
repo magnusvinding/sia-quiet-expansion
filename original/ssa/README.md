@@ -1,0 +1,56 @@
+# What changes under SSA?
+
+The essay takes observers in civilizations at our stage at our cosmic date as the reference class. Under the Self-Sampling Assumption (SSA), each scenario is weighted by the fraction of these observers who see empty skies. Here we use the soft-cutoff prior over μ₀ and independent uniform priors over the intrinsic probability of expansion *p* and speed *v*. The first column gives the prior probability that at least 90% of expansionists are quiet.
+
+| Prior on *q* | Emergence shape | SSA P(*q* ≥ 90%) | SIA P(*q* ≥ 90%) | SSA P(inside quiet territory) | SIA P(inside quiet territory) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **Uniform**<br>(P(*q* ≥ 90%) = 10%) | Hanson et al. | 15.9% | 99.05% | 11.5% | 98.82% |
+| | Olson | 15.6% | 99.33% | 10.9% | 99.13% |
+| | Cook | 15.9% | 98.97% | 11.4% | 98.72% |
+| **A**<br>(P(*q* ≥ 90%) = 0.1%) | Hanson et al. | 0.198% | 70.2% | 0.144% | 70.1% |
+| | Olson | 0.193% | 76.2% | 0.134% | 76.1% |
+| | Cook | 0.198% | 68.4% | 0.142% | 68.2% |
+
+With prior A, the probability that μ₀ ≤ 10 rises from 25% to about 93% under SSA for all three shapes. Switching to the log-uniform prior over μ₀ changes each **SSA** value in the table by less than 0.01 percentage points. The two SIA columns use the corresponding four-parameter results for the same shapes and priors. [Table at full precision](../../replication_results/ssa_comparison.csv) · [SSA estimates and numerical errors](results.csv) · [SIA source table](../../replication_results/full_headlines.csv)
+
+## Reproduce the calculation
+
+From the repository root, install the [pinned Python requirements](../../requirements.txt). The standard command rebuilds the comparison from the saved evidence, alongside the other essay tables.
+
+```sh
+python reproduce.py
+```
+
+To generate fresh SSA estimates and run the independent checks, use Python 3.12 and a C++17 compiler. Set `CXX` to choose a compiler. Each command builds its own temporary geometry and binaries.
+
+```sh
+python original/ssa/run.py
+python original/ssa/validate.py
+```
+
+The commands write `fresh/ssa/results.csv` and `fresh/ssa/validation.json`. Both accept `--output PATH`. The full simulation uses 64 independently scrambled Sobol batches of 131,072 draws per shape and speed choice. To locate the essay rows in the [224-row output](results.csv), select `reference = our_date`, `speed = uniform`, `p_prior = uniform`, `mu0_prior = Soft cutoff`, and `q_prior = Uniform` or `A`. Probability columns are percentages and their `_se` columns give numerical standard errors in percentage points.
+
+## Same-date SSA likelihood
+
+Write μ = *p*μ₀ for the number of potential launches expected in our past light cone before expansionist interference. Let *K* count the actual launches in that cone and let *J* equal one if a front reaches our location. With expansion histories sampled before assigning quiet or grabby labels, the two joint weights per potential observer are
+
+```text
+F       = E[q^K]
+Finside = E[q^K J]
+```
+
+The fraction of locations unclaimed today is exp(−μv³). At a claimed location, the first owner is quiet with probability *q*. Quiet ownership leaves the emergence rate of civilizations at our stage unchanged, and grabby ownership suppresses it. In a large comoving volume with equal observer yield per such civilization, the fraction of potential stage observers who actually arise today is therefore
+
+```text
+D = q + (1 − q) exp(−μv³).
+```
+
+At fixed model parameters, the SSA likelihood for empty skies is *F/D*. The joint likelihood for empty skies and being inside quiet territory is *Finside/D*. For each parameter prior, integrate the joint likelihood and divide by the integrated empty-sky likelihood. For P(*q* ≥ 90%), restrict the numerator to *q* ≥ 0.9. The point mass at *q* = 0 has empty-sky likelihood exp[−μ(1 − v³)] and contributes zero to both posterior numerators.
+
+In [run.py](run.py), `sample_batch` evaluates the positive-*q* integrals using the shared [spatial sampler](../../model/spatial.cpp). `atom_sky` handles *q* = 0 separately, and `mixture_metrics` combines the two branches with their prior weights. The [table calculation](../../analysis/archived.py) uses the saved branch evidence and the matching SIA results to rebuild the six rows above.
+
+## Independent checks and supplementary runs
+
+[validate.py](validate.py) integrates the all-grabby likelihood directly over the original abundance and speed priors. It also checks the spatial sampler against a [forward simulation](forward_check.cpp) that generates every potential origin and tests whether an earlier front blocked it. For the Hanson shape and μ ≤ 30, the two estimates agree within 1.2 estimated standard errors for the empty-sky evidence and the joint evidence of each event in the table. [Validation results](validation.json)
+
+The full output also covers priors B and C, fixed *p* = 1, fixed *v* = 0.5 and supplementary reference classes that span several cosmic dates. For these classes our date enters as evidence. The Olson and Cook time integrals extend to 240 Gyr and are checked at 320 Gyr. The growing Hanson power law requires a chosen endpoint, so its two illustrative runs end at 20 and 50 Gyr. The cross-date evidence columns omit the common date-density factor for each shape and horizon and are suitable for comparisons within that shape and horizon.
