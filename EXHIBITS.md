@@ -215,3 +215,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Initial quiet expansion and a possible later transition | Conceptual illustration | Illustrative timescales. |
+
+## Appendix B: How long might a quiet phase last?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Waiting times and quiet-to-loud transition dates | [Horizon timing calculation](original/appendix_b/timing.py) in flat ΛCDM | Run `python original/appendix_b/timing.py` from the repository root to print the table as CSV. |
