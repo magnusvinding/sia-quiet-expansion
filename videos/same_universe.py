@@ -11,7 +11,7 @@ import cv2
 from simcore import *
 
 MOVIE = OUT / "Two ways to be non-grabby.mp4"
-MODEL = dict(mu0=10000.0, g=0.001, v=0.5, W=13.0, S=52.0, show=10)
+MODEL = dict(mu0=10000.0, g=0.001, v=0.5, W=13.0, S=52.0)
 SEED = 3174
 A2 = MODEL['mu0'] / MU_PER_A[2]
 _AG = A2 * kjma(2, MODEL['v'])
@@ -48,9 +48,8 @@ def make_events(seed):
     x = (rng.random(n) - 0.5) * MODEL['S']
     y = (rng.random(n) - 0.5) * MODEL['S']
     gfl = (rng.random(n) < MODEL['g']).astype(np.uint8)
-    shown = rng.random(n) < 1.0 / MODEL['show']
     need = ((np.abs(x) < MODEL['W'] / 2) & (np.abs(y) < MODEL['W'] / 2)).astype(np.uint8)
-    return dict(t=t, u=eta_of_t(t) - U5, x=x, y=y, g=gfl, n=n, need=need, shown=shown)
+    return dict(t=t, u=eta_of_t(t) - U5, x=x, y=y, g=gfl, n=n, need=need)
 
 
 def run_panel(ev, mode):
@@ -76,10 +75,10 @@ P1 = 760
 W1 = MODEL['W']
 S1 = P1 / W1
 T_BEG = 6.0                  # the clock starts just before the first civilization in the frame (emergence is possible from 5.0)
-N_INTRO, N_RUN, N_END = 90, 720, 306       # 720 frames for 6.0 to 13.8 Gyr (92.4 frames per Gyr)
+N_INTRO, N_RUN, N_END = 30, 720, 306       # a one-second opening hold; 720 frames for 6.0 to 13.8 Gyr (92.4 frames per Gyr)
 N_FADE = 26                  # closing change of caption: 13 frames out, then 13 frames in
-LIFE = 0.25
-DOT_R = 2.6
+LIFE = 0.12                  # Gyr a civilisation's dot stays on screen after it arises (every civilisation is drawn)
+DOT_R = 2.0
 GYR_PER_FRAME = (t0 - T_BEG) / N_RUN
 PX_L, PX_R, PY = 40, 1120, 140
 
@@ -151,14 +150,16 @@ def grabby_hit_time(m, x, y):
     v = MODEL['v']
     best = np.full(len(x), np.inf)
     bestg = np.zeros(len(x), bool)
-    for j0 in range(0, pan['nL'], 256):
-        sl = slice(j0, j0 + 256)
-        T = pan['Lu'][None, sl] + np.hypot(x[:, None] - pan['Lx'][None, sl], y[:, None] - pan['Ly'][None, sl]) / v
-        k = np.argmin(T, axis=1)
-        Tm = T[np.arange(len(x)), k]
-        upd = Tm < best
-        best[upd] = Tm[upd]
-        bestg[upd] = pan['Lg'][sl][k[upd]]
+    for i0 in range(0, len(x), 8192):             # blocks of civilisations keep the arrays small
+        si = slice(i0, i0 + 8192)
+        for j0 in range(0, pan['nL'], 256):
+            sl = slice(j0, j0 + 256)
+            T = pan['Lu'][None, sl] + np.hypot(x[si, None] - pan['Lx'][None, sl], y[si, None] - pan['Ly'][None, sl]) / v
+            k = np.argmin(T, axis=1)
+            Tm = T[np.arange(len(T)), k]
+            upd = Tm < best[si]
+            best[si][upd] = Tm[upd]
+            bestg[si][upd] = pan['Lg'][sl][k[upd]]
     u_hit = best - (DOT_R + 0.8) / S1 / v            # the front reaches the dot's edge slightly before its centre
     hit = bestg & (u_hit <= u0)
     return np.where(hit, np.interp(np.clip(u_hit, 0, u0), ug, tg), np.inf)
@@ -167,7 +168,7 @@ def grabby_hit_time(m, x, y):
 def panel_events(m):
     st = PAN[m]['status']
     kind = np.full(ev1['n'], -1)
-    kind[(~gdis) & ((st == 0) | (st == 3)) & ev1['shown']] = 0     # civilisation without a grabby disposition (1 in 10 drawn)
+    kind[(~gdis) & ((st == 0) | (st == 3))] = 0                    # civilisation without a grabby disposition (every one drawn)
     kind[(~gdis) & (st == 1)] = 1                                   # quiet launch
     kind[gdis & (st == 1)] = 2                                      # grabby launch
     kind[gdis & (st == 0)] = 3                                      # grabby-disposed, launch prevented inside quiet territory
@@ -249,7 +250,7 @@ def make_base():
             cv2.rectangle(arr, (LEG_X, y + 2), (LEG_X + 36, y + 30), tuple(int(round(0.64 * b + 0.36 * g_)) for b, g_ in zip(C['bg'], C['grabby'])), -1)
             cv2.line(arr, (LEG_X, y + 2), (LEG_X, y + 30), C['light'], 3)
         elif key == 'civ':
-            cv2.circle(arr, (cx * 8, cy * 8), int(3.4 * 8), C['dot'], -1, cv2.LINE_AA, 3)
+            cv2.circle(arr, (cx * 8, cy * 8), int(2.6 * 8), C['dot'], -1, cv2.LINE_AA, 3)
         elif key == 'qlaunch':
             cv2.circle(arr, (cx * 8, cy * 8), int(7.2 * 8), C['quiet'], -1, cv2.LINE_AA, 3)
             cv2.circle(arr, (cx * 8, cy * 8), int(6.2 * 8), C['white'], -1, cv2.LINE_AA, 3)
@@ -271,7 +272,7 @@ def make_base():
         assert d.textlength(s, font=F(34, "SemiBold")) <= P1
         d.text((x0, 84), s, font=F(34, "SemiBold"), fill=C['ink'])
     lab = dict(quiet=["Quiet territory"], grabby=["Grabby territory"], wash=["Grabby expansion", "is visible here"],
-               civ=["Civilizations", "(1 in 10 shown)"], qlaunch=["Quiet launch"], glaunch=["Grabby launch"], prev=["Grabby launch", "prevented"])
+               civ=["Civilizations", "as they arise"], qlaunch=["Quiet launch"], glaunch=["Grabby launch"], prev=["Grabby launch", "prevented"])
     for key, y in items:
         for k, s in enumerate(lab[key]):
             d.text((LEG_X + 52, y + (1 if len(lab[key]) == 1 else -13) + 28 * k), s, font=F(25), fill=C['ink2'])
@@ -369,7 +370,7 @@ if __name__ == "__main__":
         nC = encode(end_frames(), SCN / "same_universe_end.mp4")
         concat([SCN / "same_universe_intro.mp4", SCN / "same_universe_run.mp4", SCN / "same_universe_end.mp4"], MOVIE)
         print(f"{MOVIE.stem}: {nA}+{nB}+{nC} frames = {(nA+nB+nC)/FPS:.1f}s, rendered in {time.time()-t1:.0f}s, {os.path.getsize(MOVIE)/1e6:.1f} MB")
-        print(stills(MOVIE, [1.0, 12.5, 20.0, 37.0], "same_universe"))
+        print(stills(MOVIE, [1.0, 10.5, 18.0, 35.0], "same_universe"))
     elif mode == "end":
         # only the closing scene is drawn again; the other two scene files are joined as they are
         nC = encode(end_frames(), SCN / "same_universe_end.mp4")

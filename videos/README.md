@@ -5,7 +5,7 @@ The videos appear in the essay in the order below. The [exhibit index](../EXHIBI
 | Video on YouTube | Essay section | Duration | Source | Command from the repository root |
 | --- | --- | --- | --- | --- |
 | [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) | Varying μ and q | 42.2 s | [Script](emergence_rate.py) | `./videos/make_videos.sh emergence-rate` |
-| [Two ways to be non-grabby](https://www.youtube.com/watch?v=EfP9ZAZoReM) | Varying p and comparing the separate influences of q and p | 37.2 s | [Script](same_universe.py) | `./videos/make_videos.sh same-universe` |
+| [Two ways to be non-grabby](https://www.youtube.com/watch?v=6j2r7CJqd_g) | Varying p and comparing the separate influences of q and p | 35.2 s | [Script](same_universe.py) | `./videos/make_videos.sh same-universe` |
 | [Two rules for going loud](https://www.youtube.com/watch?v=TaluS_YtV4w) | Appendix B: How long might a quiet phase last? | 32.8 s | [Script](signal_waits.py) | `./videos/make_videos.sh signal-waits` |
 
 ## Render the videos
@@ -40,6 +40,8 @@ To generate fresh samples, run `python3 videos/make_coneK.py`. The [sampling scr
 ## Two ways to be non-grabby
 
 Both panels use the same potential civilizations at μ₀ = 10,000 in a 2D model. In each panel, 0.1% have a grabby disposition. The remaining 99.9% never expand on the left and expand quietly if unimpeded on the right. [box2d.c](lib/box2d.c) simulates a 52 Gly box around the 13 Gly window. Light from grabby launches outside the window can therefore enter the picture.
+
+Each non-grabby civilization that arises without launching appears as a small blue dot. The dot fades within 120 million years of simulated time and disappears sooner if grabby territory reaches it.
 
 The [seed search](scan_seeds.py) selected a run with the first potential civilization in the window between 5.90 and 6.15 Gyr, no grabby launch in the right window and empty skies over 76.2–77.8% of that window today. Run `python3 videos/scan_seeds.py 3174 3175 60` to check the selected seed. Run `python3 videos/same_universe.py test` to check the counts, test for dots inside grabby territory and draw three frames.
 

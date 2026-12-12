@@ -78,7 +78,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Intrinsic and quiet weight surfaces | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Intrinsic weights](replication_results/intrinsic_surface.csv) and [quiet weights](original/hanson_surface/continuous_weights.npz) |
 | Quiet versus intrinsic weights at matched fractions (table and curve) | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
 | The same potential civilizations and grabby dispositions in both panels | Conceptual illustration | An earlier quiet expansionist can prevent a later grabby launch. An intrinsically non-expanding civilization cannot. |
-| [Two ways to be non-grabby](https://www.youtube.com/watch?v=EfP9ZAZoReM) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels · [Script](videos/same_universe.py) | [The 2D illustration and the corresponding 3D result](videos/README.md#two-ways-to-be-non-grabby) |
+| [Two ways to be non-grabby](https://www.youtube.com/watch?v=6j2r7CJqd_g) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels · [Script](videos/same_universe.py) | [The 2D illustration and the corresponding 3D result](videos/README.md#two-ways-to-be-non-grabby) |
 
 ## Evaluating the joint influence of q and p
 
