@@ -1,6 +1,6 @@
 # Calculations in the essay
 
-Look up a calculation below or open the [section-by-section exhibit index](EXHIBITS.md) for individual tables and figures. All result files are in [replication_results/](replication_results/). Columns ending in `_percent` or `_pct` use a 0–100 scale. Probability columns normally use 0–1. Each CSV includes its column names.
+Look up a calculation below or open the [section-by-section exhibit index](EXHIBITS.md) for individual tables, figures and videos. The [video guide](videos/) explains which calculations use simplified 2D models and how the animated curves are estimated. All result files are in [replication_results/](replication_results/). Columns ending in `_percent` or `_pct` use a 0–100 scale. Probability columns normally use 0–1. Each CSV includes its column names.
 
 | Essay section | Calculation | Implementation | Numerical output |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Exhibits by essay section
 
-Find each table, figure or worked example by section heading and description. The result links point to the numerical files used for the exhibits. Conceptual illustrations describe model assumptions. The [calculation index](CALCULATIONS.md) links the implementations.
+Find each table, figure, video or worked example by section heading and description. The [video guide](videos/) gives the rendering commands and dependencies. The result links point to the numerical files used for the exhibits. Conceptual illustrations describe model assumptions. The [calculation index](CALCULATIONS.md) links the implementations.
 
 ## Summary
 
@@ -51,11 +51,12 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 ## Varying μ and q
 
-| Table, figure or example | Calculation | Result or interpretation |
+| Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Relative SIA weights, q from zero to 99% | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative SIA weights, q from 99.9% to one | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative-weight surface | Historical numeric surface | [original/surfaces/sources/](original/surfaces/sources/) |
+| [Turning up the emergence rate](videos/emergence_rate.py) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
 | High-q relative-weight surface | Historical numeric surface | [original/hanson_surface/](original/hanson_surface/) |
 | Quiet territory at fixed μ and q | Recovered stratified calculation and reconstructed or bounded high-μ cells | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
 | Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
@@ -72,10 +73,11 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 ## Varying p and comparing the separate influences of q and p
 
-| Table, figure or example | Calculation | Result or interpretation |
+| Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Intrinsic and quiet weight surfaces | Analytic intrinsic surface and historical quiet surface | [intrinsic_surface.csv](replication_results/intrinsic_surface.csv) |
 | Quiet versus intrinsic weights at matched fractions | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
+| [Same universe run twice](videos/same_universe.py) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels | [The 2D illustration and the corresponding 3D result](videos/README.md#same-universe-run-twice) |
 
 ## Evaluating the joint influence of q and p
 
@@ -218,6 +220,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 ## Appendix B: How long might a quiet phase last?
 
-| Table, figure or example | Calculation | Result or interpretation |
+| Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Waiting times and quiet-to-loud transition dates | [Horizon timing calculation](original/appendix_b/timing.py) in flat ΛCDM | Run `python original/appendix_b/timing.py` from the repository root to print the table as CSV. |
+| [One-way and two-way waits](videos/signal_waits.py) (video) | The first and last rows of the table for a claim date of 5.8 Gyr | [The two rules give transition dates of 16.8 and 23.8 Gyr after the Big Bang.](videos/README.md#one-way-and-two-way-waits) |

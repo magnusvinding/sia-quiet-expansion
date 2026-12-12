@@ -25,6 +25,7 @@ On Windows, use `.venv\Scripts\activate` to activate the environment from a comm
 | Inspect the emergence shapes, cosmology and C++ simulators | [model/](model/) |
 | Trace a reported result to its calculation | [Calculation index](CALCULATIONS.md) and [analysis/](analysis/) |
 | Look up an essay table or figure and see how it was reproduced | [Exhibit index](EXHIBITS.md) and [results CSVs](replication_results/) |
+| Render the three videos in the essay | [Video scripts and instructions](videos/) · [Dependencies](videos/requirements.txt) |
 | Reproduce the SSA section and compare it with SIA for all three shapes | [SSA calculation and table](original/ssa/) · [Full-precision comparison](replication_results/ssa_comparison.csv) |
 | Inspect the original numerical exports and the checks | [Reference data](reference/README.md), [verification report](replication_results/verification.csv) and [summary](replication_results/verification_summary.csv) |
 | Inspect the historical run scripts and archived inputs | [original/](original/) and [simulation guide](SIMULATIONS.md) |
