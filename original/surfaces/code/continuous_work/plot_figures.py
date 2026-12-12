@@ -9,7 +9,7 @@ from matplotlib.colors import Normalize
 from scipy.interpolate import PchipInterpolator
 
 ROOT=Path(__file__).resolve().parent.parent
-WORK=ROOT/'continuous_work'
+HANSON_GRID=ROOT.parents[1]/'hanson_surface'/'continuous_weights.npz'
 OUT=ROOT/'outputs'
 OUT.mkdir(exist_ok=True)
 TEXT='#233d4b';TICKS='#5f6f7e';GRID='#dbe3e9';PANE='#f7f9fb'
@@ -23,7 +23,7 @@ def zoom_x(r):
 
 def quiet_grid(d=None):
     if d is None:
-        with np.load(WORK/'continuous_weights.npz') as saved:
+        with np.load(HANSON_GRID) as saved:
             return quiet_grid(saved)
     mus=d['mu'];r=d['residual']
     y=np.unique(np.r_[np.linspace(-1,10,221),np.log10(mus)])

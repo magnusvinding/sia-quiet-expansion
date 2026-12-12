@@ -1,6 +1,6 @@
 # What changes under SSA?
 
-The essay takes observers in civilizations at our stage at our cosmic date as the reference class. Under the Self-Sampling Assumption (SSA), each scenario is weighted by the fraction of these observers who see empty skies. Here we use the soft-cutoff prior over μ₀ and independent uniform priors over the intrinsic probability of expansion *p* and speed *v*. The first column gives the prior probability that at least 90% of expansionists are quiet.
+The essay first takes observers in civilizations at our stage at our cosmic date as the reference class. Under the Self-Sampling Assumption (SSA), each scenario is weighted by the fraction of these observers who see empty skies. Here we use the soft-cutoff prior over μ₀ and independent uniform priors over the intrinsic probability of expansion *p* and speed *v*. The first column gives the prior probability that at least 90% of expansionists are quiet.
 
 | Prior on *q* | Emergence shape | SSA P(*q* ≥ 90%) | SIA P(*q* ≥ 90%) | SSA P(inside quiet territory) | SIA P(inside quiet territory) |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -12,6 +12,21 @@ The essay takes observers in civilizations at our stage at our cosmic date as th
 | | Cook | 0.198% | 68.4% | 0.142% | 68.2% |
 
 With prior A, the probability that μ₀ ≤ 10 rises from 25% to about 93% under SSA for all three shapes. Switching to the log-uniform prior over μ₀ changes each **SSA** value in the table by less than 0.01 percentage points. The two SIA columns use the corresponding four-parameter results for the same shapes and priors. [Table at full precision](../../replication_results/ssa_comparison.csv) · [SSA estimates and numerical errors](results.csv) · [SIA source table](../../replication_results/full_headlines.csv)
+
+## SSA across cosmic dates
+
+When the reference class includes observers at our stage across cosmic dates, our date becomes part of the evidence. Each scenario is weighted by the fraction of those observers who both arise around our date and see empty skies. The calculation assumes that quiet expansion leaves emergence rates unchanged throughout the period considered.
+
+| Emergence shape | `reference` in [results.csv](results.csv) | P(*q* ≥ 90%), uniform *q* | P(inside), uniform *q* | P(*q* ≥ 90%), prior A | P(inside), prior A |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Olson | `all_dates` | 15.3% | 10.4% | 0.19% | 0.13% |
+| Cook | `all_dates` | 11.7% | 9.6% | 0.074% | 0.06% |
+| Hanson et al. | `through_20_Gyr` | 12.2% | 10.2% | 0.070% | 0.059% |
+| Hanson et al. | `through_50_Gyr` | 3.7% | 3.3% | 0.00012% | 0.00011% |
+
+For each shape and reference class, select `speed = uniform`, `p_prior = uniform`, `mu0_prior = Soft cutoff` and `q_prior = Uniform` or `A`. The columns `q_ge_0.9` and `inside_quiet` give the two probabilities in percent. “Inside” means inside quiet territory.
+
+The Olson and Cook time integrals extend to 240 Gyr and are checked at 320 Gyr. The growing Hanson power law requires a chosen endpoint, so its two illustrative runs end at 20 and 50 Gyr. The cross-date evidence columns omit the common date-density factor for each shape and horizon and are suitable for comparisons within that shape and horizon.
 
 ## Reproduce the calculation
 
@@ -28,7 +43,7 @@ python original/ssa/run.py
 python original/ssa/validate.py
 ```
 
-The commands write `fresh/ssa/results.csv` and `fresh/ssa/validation.json`. Both accept `--output PATH`. The full simulation uses 64 independently scrambled Sobol batches of 131,072 draws per shape and speed choice. To locate the essay rows in the [224-row output](results.csv), select `reference = our_date`, `speed = uniform`, `p_prior = uniform`, `mu0_prior = Soft cutoff`, and `q_prior = Uniform` or `A`. Probability columns are percentages and their `_se` columns give numerical standard errors in percentage points.
+The commands write `fresh/ssa/results.csv` and `fresh/ssa/validation.json`. Both accept `--output PATH`. The full simulation uses 64 independently scrambled Sobol batches of 131,072 draws per shape and speed choice. To locate the same-date rows in the [224-row output](results.csv), use the same filters as above with `reference = our_date`. Probability columns are percentages and their `_se` columns give numerical standard errors in percentage points.
 
 ## Same-date SSA likelihood
 
@@ -53,4 +68,4 @@ In [run.py](run.py), `sample_batch` evaluates the positive-*q* integrals using t
 
 [validate.py](validate.py) integrates the all-grabby likelihood directly over the original abundance and speed priors. It also checks the spatial sampler against a [forward simulation](forward_check.cpp) that generates every potential origin and tests whether an earlier front blocked it. For the Hanson shape and μ ≤ 30, the two estimates agree within 1.2 estimated standard errors for the empty-sky evidence and the joint evidence of each event in the table. [Validation results](validation.json)
 
-The full output also covers priors B and C, fixed *p* = 1, fixed *v* = 0.5 and supplementary reference classes that span several cosmic dates. For these classes our date enters as evidence. The Olson and Cook time integrals extend to 240 Gyr and are checked at 320 Gyr. The growing Hanson power law requires a chosen endpoint, so its two illustrative runs end at 20 and 50 Gyr. The cross-date evidence columns omit the common date-density factor for each shape and horizon and are suitable for comparisons within that shape and horizon.
+The full output also covers priors B and C, fixed *p* = 1 and fixed *v* = 0.5.

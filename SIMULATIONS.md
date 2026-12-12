@@ -150,13 +150,23 @@ The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0
 
 ## Weight surfaces
 
-To render the three benchmark surfaces from their original dense grids, run from the repository root
+To render all three emergence shapes at the viewing angle used in the essay, run this command from the repository root.
 
 ```sh
-python original/surfaces/plot.py --output weights-by-shape.png
+python original/surfaces/plot.py --rotation 0 --elevation 26 --output weights-by-shape.png
 ```
 
-This renderer compiles a small C++ rasterizer and uses Matplotlib. To regenerate the underlying grids from the included count data, run `python original/hanson_surface/build_data.py`, `python original/olson_surface/build_grid.py`, and the Cook `surface.py` step above. The Hanson high-q refinement includes supplementary half-decade histories. The generators write their numeric arrays in their own directories. The comparison renderer reads the packaged copies of those arrays under `original/surfaces/sources/`.
+This renderer compiles a small C++ rasterizer and uses Matplotlib. It reads the packaged grids in [original/surfaces/sources/](original/surfaces/sources/). Omitting the two angle options gives the renderer’s default view.
+
+To render the Hanson surface, its high-*q* close-up and the comparison with intrinsic non-expansion, run this command from the same directory.
+
+```sh
+python original/surfaces/code/continuous_work/plot_figures.py --dpi 240
+```
+
+The [Hanson renderer](original/surfaces/code/continuous_work/plot_figures.py) reads [continuous_weights.npz](original/hanson_surface/continuous_weights.npz) and writes three PNGs to `original/surfaces/code/outputs/`.
+
+To regenerate the underlying grids from the included count data, run `python original/hanson_surface/build_data.py`, `python original/olson_surface/build_grid.py`, and the Cook `surface.py` step above. The Hanson high-q refinement includes supplementary half-decade histories. The generators write their numeric arrays in their own directories.
 
 ## Precision and provenance
 

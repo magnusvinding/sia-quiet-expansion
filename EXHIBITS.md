@@ -55,9 +55,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Relative SIA weights, q from zero to 99% | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative SIA weights, q from 99.9% to one | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
-| Relative-weight surface | Historical numeric surface | [original/surfaces/sources/](original/surfaces/sources/) |
+| Relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
 | [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ · [Script](videos/emergence_rate.py) | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
-| High-q relative-weight surface | Historical numeric surface | [original/hanson_surface/](original/hanson_surface/) |
+| High-q relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
 | Quiet territory at fixed μ and q | Recovered stratified calculation and reconstructed or bounded high-μ cells | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
 | Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
 | Galactic scales at fixed μ | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
@@ -75,8 +75,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Intrinsic and quiet weight surfaces | Analytic intrinsic surface and historical quiet surface | [intrinsic_surface.csv](replication_results/intrinsic_surface.csv) |
-| Quiet versus intrinsic weights at matched fractions | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
+| Intrinsic and quiet weight surfaces | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Intrinsic weights](replication_results/intrinsic_surface.csv) and [quiet weights](original/hanson_surface/continuous_weights.npz) |
+| Quiet versus intrinsic weights at matched fractions (table and curve) | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
+| The same potential civilizations and grabby dispositions in both panels | Conceptual illustration | An earlier quiet expansionist can prevent a later grabby launch. An intrinsically non-expanding civilization cannot. |
 | [Two ways to be non-grabby](https://www.youtube.com/watch?v=EfP9ZAZoReM) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels · [Script](videos/same_universe.py) | [The 2D illustration and the corresponding 3D result](videos/README.md#two-ways-to-be-non-grabby) |
 
 ## Evaluating the joint influence of q and p
@@ -86,6 +87,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Joint q and intrinsic non-expansion, log-uniform abundance | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Joint q and intrinsic non-expansion, soft cutoff | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Joint q and intrinsic non-expansion, uniform q | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| Point masses of 0.1% at *p* = 0 and *q* = 1 | [Worked example](CALCULATIONS.md#point-masses-at-the-extremes) | The posterior probability of either extreme is 99.6% under the log-uniform prior over μ₀ and 98.7% under the soft-cutoff prior. |
 | Hanson path weights | Reintegration of recovered Hanson grid | [path_weights.csv](replication_results/path_weights.csv) |
 
 ## Varying v
@@ -147,7 +149,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Three relative-weight surfaces | Historical numeric surfaces and comparison renderer | [original/surfaces/sources/](original/surfaces/sources/) |
+| Three relative-weight surfaces | [Plotting command for the essay’s viewing angle](SIMULATIONS.md#weight-surfaces) | [Original grids](original/surfaces/sources/) |
 
 ## Evaluating the joint influence of q and p (Cook’s shape)
 
@@ -191,6 +193,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | SSA and SIA across the Hanson, Olson and Cook shapes, under uniform *q* and prior A | [Same-date SSA likelihood and independent simulation check](original/ssa/) | [Six-row comparison](replication_results/ssa_comparison.csv) |
 | Probability that μ₀ ≤ 10 under prior A | Same-date SSA with the soft-cutoff prior over μ₀ and uniform *p* and *v* | The `mu0_le_10` column in the [SSA output](original/ssa/results.csv) gives 93.29% for each shape at two decimal places. |
+| SSA across all cosmic dates for Olson and Cook, and through 20 or 50 Gyr for Hanson | [Reference classes and results](original/ssa/README.md#ssa-across-cosmic-dates) | [SSA output](original/ssa/results.csv), columns `q_ge_0.9` and `inside_quiet` |
 
 ## Could SIA reasoning itself help motivate quiet expansion?
 
@@ -198,6 +201,12 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Choice of expansion strategy | Conceptual illustration | Decision setting for an independently expanding civilization. |
 | High-q posterior at five cosmic ages | Recovered decision-date histograms and abundance integration | [decision_dates.csv](replication_results/decision_dates.csv) |
+
+## Appendix A: What if most observers like us are simulated?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Boltzmann brains and ordinary observers in two cosmologies | Conceptual illustration | A cyclic universe could have a higher spacetime density of observers with our evidence than an eternally expanding universe dominated by Boltzmann brains. |
 
 ## Two self-locating questions
 
