@@ -1,12 +1,16 @@
-"""Split-screen video: the same potential civilizations, 99.9% non-expansionist (left) or 99.9% quiet expansionists (right).
-2D toy version of the model. Usage: python3 same_universe.py test | render | end"""
+"""Two ways to be non-grabby
+
+Both panels show the same potential civilizations in a 2D model. On the left,
+99.9% are non-expansionists. On the right, 99.9% are quiet expansionists.
+Run `python3 same_universe.py` with the argument `test`, `render` or `end`.
+"""
 import sys, time
 import numpy as np
 from PIL import Image, ImageDraw
 import cv2
 from simcore import *
 
-MOVIE = OUT / "Same universe run twice.mp4"
+MOVIE = OUT / "Two ways to be non-grabby.mp4"
 MODEL = dict(mu0=10000.0, g=0.001, v=0.5, W=13.0, S=52.0, show=10)
 SEED = 3174
 A2 = MODEL['mu0'] / MU_PER_A[2]
@@ -364,10 +368,10 @@ if __name__ == "__main__":
 
         nC = encode(end_frames(), SCN / "same_universe_end.mp4")
         concat([SCN / "same_universe_intro.mp4", SCN / "same_universe_run.mp4", SCN / "same_universe_end.mp4"], MOVIE)
-        print(f"Same universe run twice: {nA}+{nB}+{nC} frames = {(nA+nB+nC)/FPS:.1f}s, rendered in {time.time()-t1:.0f}s, {os.path.getsize(MOVIE)/1e6:.1f} MB")
+        print(f"{MOVIE.stem}: {nA}+{nB}+{nC} frames = {(nA+nB+nC)/FPS:.1f}s, rendered in {time.time()-t1:.0f}s, {os.path.getsize(MOVIE)/1e6:.1f} MB")
         print(stills(MOVIE, [1.0, 12.5, 20.0, 37.0], "same_universe"))
     elif mode == "end":
         # only the closing scene is drawn again; the other two scene files are joined as they are
         nC = encode(end_frames(), SCN / "same_universe_end.mp4")
         concat([SCN / "same_universe_intro.mp4", SCN / "same_universe_run.mp4", SCN / "same_universe_end.mp4"], MOVIE)
-        print(f"Same universe run twice: closing scene {nC} frames; expected total {(N_INTRO+N_RUN+N_END)/FPS:.2f}s, {os.path.getsize(MOVIE)/1e6:.1f} MB")
+        print(f"{MOVIE.stem}: closing scene {nC} frames; expected total {(N_INTRO+N_RUN+N_END)/FPS:.2f}s, {os.path.getsize(MOVIE)/1e6:.1f} MB")

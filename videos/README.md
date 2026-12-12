@@ -1,12 +1,12 @@
 # Videos for *SIA favors quiet expansion*
 
-The videos appear in the essay in the order below. Each title links to its rendering script. The [exhibit index](../EXHIBITS.md) places each video alongside the related figures and tables.
+The videos appear in the essay in the order below. The [exhibit index](../EXHIBITS.md) places each video alongside the related figures and tables.
 
-| Video | Essay section | Duration | Command from the repository root |
-| --- | --- | --- | --- |
-| [Turning up the emergence rate](emergence_rate.py) | Varying μ and q | 42.2 s | `./videos/make_videos.sh emergence-rate` |
-| [Same universe run twice](same_universe.py) | Varying p and comparing the separate influences of q and p | 37.2 s | `./videos/make_videos.sh same-universe` |
-| [One-way and two-way waits](signal_waits.py) | Appendix B: How long might a quiet phase last? | 32.8 s | `./videos/make_videos.sh signal-waits` |
+| Video on YouTube | Essay section | Duration | Source | Command from the repository root |
+| --- | --- | --- | --- | --- |
+| [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) | Varying μ and q | 42.2 s | [Script](emergence_rate.py) | `./videos/make_videos.sh emergence-rate` |
+| [Two ways to be non-grabby](https://www.youtube.com/watch?v=EfP9ZAZoReM) | Varying p and comparing the separate influences of q and p | 37.2 s | [Script](same_universe.py) | `./videos/make_videos.sh same-universe` |
+| [Two rules for going loud](https://www.youtube.com/watch?v=TaluS_YtV4w) | Appendix B: How long might a quiet phase last? | 32.8 s | [Script](signal_waits.py) | `./videos/make_videos.sh signal-waits` |
 
 ## Render the videos
 
@@ -37,7 +37,7 @@ Run `python3 videos/emergence_rate.py test` to draw four test frames and check t
 
 To generate fresh samples, run `python3 videos/make_coneK.py`. The [sampling script](make_coneK.py) uses [conemc.c](lib/conemc.c) and different random seeds from the original run. It writes `videos/out/coneK_3d_v05.npz`, leaving the input used by the animation intact.
 
-## Same universe run twice
+## Two ways to be non-grabby
 
 Both panels use the same potential civilizations at μ₀ = 10,000 in a 2D model. In each panel, 0.1% have a grabby disposition. The remaining 99.9% never expand on the left and expand quietly if unimpeded on the right. [box2d.c](lib/box2d.c) simulates a 52 Gly box around the 13 Gly window. Light from grabby launches outside the window can therefore enter the picture.
 
@@ -45,7 +45,7 @@ The [seed search](scan_seeds.py) selected a run with the first potential civiliz
 
 The closing comparison uses averages across histories. On the left the empty-sky probability is exp(−10) ≈ 0.0045%. On the right, 4,000 simulated past light cones give about 77%. The resulting factor of **17,000** applies to this 2D model at this emergence rate. The [3D estimate](../replication_results/hanson_point_weights.csv) at the same rate gives about 30% on the right and a factor of **6,600**.
 
-## One-way and two-way waits
+## Two rules for going loud
 
 The [Appendix B animation](signal_waits.py) includes its own C simulation of quiet expansion in 2D. In both panels, signaling begins at a cosmic age of 5.8 Gyr. The left panel waits to hear from everyone who could still reach the center. The right panel waits for replies from everyone who could still reach the center when the replies arrive.
 
@@ -53,4 +53,4 @@ The transition dates are **16.8 Gyr** and **23.8 Gyr** after the Big Bang. Run `
 
 ## Shared assumptions
 
-All three use flat ΛCDM with H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315 and Ωᵣ = 9.2 × 10⁻⁵. Distances are comoving. The emergence rate follows Hanson et al.’s shape with a start time of 5 Gyr. Expansion proceeds at 0.5c and the first expansionist to arrive claims a location. The [shared helpers](simcore.py) handle cosmology, launch statistics, drawing and encoding for *Turning up the emergence rate* and *Same universe run twice*. The Appendix B script computes its own cosmological horizon distances.
+All three use flat ΛCDM with H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315 and Ωᵣ = 9.2 × 10⁻⁵. Distances are comoving. The emergence rate follows Hanson et al.’s shape with a start time of 5 Gyr. Expansion proceeds at 0.5c and the first expansionist to arrive claims a location. The [shared helpers](simcore.py) handle cosmology, launch statistics, drawing and encoding for *Turning up the emergence rate* and *Two ways to be non-grabby*. The Appendix B script computes its own cosmological horizon distances.

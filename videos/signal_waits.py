@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-"One-way and two-way waits" (Appendix B of "SIA favors quiet expansion").
+"Two rules for going loud" (Appendix B of "SIA favors quiet expansion").
 
 What this script does
   1. Flat LCDM cosmology with the post's parameters (H0 = 67.4, matter 0.315, radiation 9.2e-5).
@@ -31,7 +31,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 WORK = HERE / "scenes" / "signal_waits"
 WORK.mkdir(parents=True, exist_ok=True)
 (HERE / "out").mkdir(exist_ok=True)
-OUT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "out" / "One-way and two-way waits.mp4"
+OUT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "out" / "Two rules for going loud.mp4"
 
 # ================= 1. cosmology: time in Gyr, comoving distance in Gly (c = 1) =================
 H0 = 67.4/977.79222; Om, Orad = 0.315, 9.2e-5; OL = 1 - Om - Orad

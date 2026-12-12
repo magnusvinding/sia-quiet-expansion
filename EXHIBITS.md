@@ -56,7 +56,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Relative SIA weights, q from zero to 99% | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative SIA weights, q from 99.9% to one | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative-weight surface | Historical numeric surface | [original/surfaces/sources/](original/surfaces/sources/) |
-| [Turning up the emergence rate](videos/emergence_rate.py) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
+| [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ · [Script](videos/emergence_rate.py) | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
 | High-q relative-weight surface | Historical numeric surface | [original/hanson_surface/](original/hanson_surface/) |
 | Quiet territory at fixed μ and q | Recovered stratified calculation and reconstructed or bounded high-μ cells | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
 | Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
@@ -77,7 +77,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Intrinsic and quiet weight surfaces | Analytic intrinsic surface and historical quiet surface | [intrinsic_surface.csv](replication_results/intrinsic_surface.csv) |
 | Quiet versus intrinsic weights at matched fractions | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
-| [Same universe run twice](videos/same_universe.py) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels | [The 2D illustration and the corresponding 3D result](videos/README.md#same-universe-run-twice) |
+| [Two ways to be non-grabby](https://www.youtube.com/watch?v=EfP9ZAZoReM) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels · [Script](videos/same_universe.py) | [The 2D illustration and the corresponding 3D result](videos/README.md#two-ways-to-be-non-grabby) |
 
 ## Evaluating the joint influence of q and p
 
@@ -223,4 +223,4 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Waiting times and quiet-to-loud transition dates | [Horizon timing calculation](original/appendix_b/timing.py) in flat ΛCDM | Run `python original/appendix_b/timing.py` from the repository root to print the table as CSV. |
-| [One-way and two-way waits](videos/signal_waits.py) (video) | The first and last rows of the table for a claim date of 5.8 Gyr | [The two rules give transition dates of 16.8 and 23.8 Gyr after the Big Bang.](videos/README.md#one-way-and-two-way-waits) |
+| [Two rules for going loud](https://www.youtube.com/watch?v=TaluS_YtV4w) (video) | The first and last rows of the table for a claim date of 5.8 Gyr · [Script](videos/signal_waits.py) | [The two rules give transition dates of 16.8 and 23.8 Gyr after the Big Bang.](videos/README.md#two-rules-for-going-loud) |
