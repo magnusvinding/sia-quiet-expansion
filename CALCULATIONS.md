@@ -25,6 +25,7 @@ Look up a calculation below or open the [section-by-section exhibit index](EXHIB
 | Are the upper tails of our priors over μ₀ and q too high? | Prior with 1% above q = 99.9%, plus 50% at pure grabby | [Original mixed-prior integrator](original/mixed_prior/decision_weights.py) | [alternative_q_prior.csv](replication_results/alternative_q_prior.csv) |
 | What changes under SSA? | P(q ≥ 90%) and P(inside quiet territory) for observers at our stage at our cosmic date, across the three main shapes | [SSA likelihood, sampler and independent checks](original/ssa/). The [comparison calculation](analysis/archived.py) combines the saved SSA evidence with SIA estimates under the same priors. | [ssa_comparison.csv](replication_results/ssa_comparison.csv) |
 | What changes under SSA? | Observers at our stage across cosmic dates | [SSA sampler](original/ssa/run.py) and [reference classes](original/ssa/README.md#ssa-across-cosmic-dates) | [results.csv](original/ssa/results.csv), with `reference` set to `all_dates`, `through_20_Gyr` or `through_50_Gyr` |
+| What changes under FNC? | Scenario weights and the probability of being inside quiet territory | [Why the common factor cancels](#what-changes-under-fnc) | The [SIA posteriors](replication_results/full_headlines.csv) also apply under the FNC approximation. See the [worked example](EXHIBITS.md#what-changes-under-fnc). |
 | Could SIA reasoning itself help motivate quiet expansion? | Early cosmic dates, conditional on empty skies and successful independent expansion | [Original date calculation](original/decision_dates/calculate.py), [date-specific geometry](original/decision_dates/geometry.py), [abundance integral](original/decision_dates/abundance.py). The prior remains on today’s μ₀. Earlier dates use their own light-cone integral for the same underlying amplitude. The likelihood includes being unreached and the probability p of launching. | [decision_dates.csv](replication_results/decision_dates.csv) |
 | Quiet expansion within simulations | Simulation appendix, approximately 1,000 purely grabby runs per quiet-allowed run | [ancillary.py](analysis/ancillary.py). For G purely grabby runs and one run with a uniform quiet fraction, the observer share in quiet territory is I/(GZ + U), using the inside evidence I, atom evidence Z and quiet-allowed evidence U. The appendix uses G = 999 (prior B) and the log-uniform abundance prior. The separate 99:1 soft-cutoff example uses prior A. | [999:1 allocation](replication_results/simulation_allocation.csv) and [occupancy by prior](replication_results/eight_shape_occupancy.csv) |
 | Appendix B: How long might a quiet phase last? | Waiting times after space is fully claimed and transition dates for five signaling criteria | [Horizon timing calculation](original/appendix_b/timing.py) | `python original/appendix_b/timing.py` prints the table as CSV. |
@@ -40,6 +41,14 @@ Run this command from the repository root to print both weights and the prior an
 ```sh
 python analysis/point_masses.py
 ```
+
+## What changes under FNC?
+
+Full Non-indexical Conditioning (FNC) weights each scenario by the probability that at least one observer has our full set of memories ([Neal, 2006, sec. 2.3](https://arxiv.org/abs/math/0608592)). The essay assumes the same finite comoving volume in each scenario and neglects duplicate matches. It also assumes that each observer matching our stage, cosmic date and empty skies has the same probability ε of sharing the rest of our memories, regardless of scenario or location.
+
+Let *N* be the number of observers matching the modeled evidence and *N*<sub>Q</sub> the number of these observers inside quiet territory. The [worked example](EXHIBITS.md#what-changes-under-fnc) uses fixed counts. The [simulation](README.md#how-a-history-becomes-a-probability) averages over expansion histories, so the SIA weights *W* and *W*<sub>Q</sub> are proportional to E[*N*] and E[*N*<sub>Q</sub>].
+
+With duplicates negligible, the probability of at least one full match is approximately the expected number of full matches, ε E[*N*]. For a full match inside quiet territory, it is approximately ε E[*N*<sub>Q</sub>]. The common factor ε cancels when we normalize the scenario weights. It also cancels in the probability of being inside quiet territory because it multiplies both the prior-weighted sum of *W*<sub>Q</sub> and the prior-weighted sum of *W*. No separate simulation is needed.
 
 ## Interpreting the numerical checks
 

@@ -195,6 +195,13 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Probability that μ₀ ≤ 10 under prior A | Same-date SSA with the soft-cutoff prior over μ₀ and uniform *p* and *v* | The `mu0_le_10` column in the [SSA output](original/ssa/results.csv) gives 93.29% for each shape at two decimal places. |
 | SSA across all cosmic dates for Olson and Cook, and through 20 or 50 Gyr for Hanson | [Reference classes and results](original/ssa/README.md#ssa-across-cosmic-dates) | [SSA output](original/ssa/results.csv), columns `q_ge_0.9` and `inside_quiet` |
 
+## What changes under FNC?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Evidence for A (mostly quiet) over B (mostly grabby) | The figure shows 12 black dots in A and 4 in B. The SIA weight ratio is 12/4. The [FNC approximation](CALCULATIONS.md#what-changes-under-fnc) gives (12ε)/(4ε). | Both give a threefold increase in the odds of A over B. |
+| Probability of being inside quiet territory | Of the black dots, 9 in A and 1 in B lie in the blue regions. | In A, 9/12 = (9ε)/(12ε) = 75%. In B, 1/4 = ε/(4ε) = 25%. |
+
 ## Could SIA reasoning itself help motivate quiet expansion?
 
 | Table, figure or example | Calculation | Result or interpretation |
