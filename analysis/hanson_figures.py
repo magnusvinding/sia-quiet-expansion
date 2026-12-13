@@ -11,43 +11,16 @@ from matplotlib.transforms import ScaledTranslation
 import numpy as np
 import pandas as pd
 
-from common import PRIORS, Q_EDGES
+from common import PRIORS
+from joint_bins import INTERVAL_LABELS, Q_LABELS, SKEPTICAL, Y_EDGES, panel_heights
 
 
-SKEPTICAL = {"A": "Skeptical", "B": "Very skeptical", "C": "Extremely skeptical"}
-Y_EDGES = {"log10_mu": np.arange(-1, 11), "intrinsic": Q_EDGES, "v": np.arange(11) / 10}
 Z_MAX = {"log10_mu": 60, "intrinsic": 25, "v": 20}
-INTERVAL_LABELS = [f"{100 * lo:.7g}%" for lo in Q_EDGES[:-1]]
 STYLE = {
     "font.family": "DejaVu Sans", "font.size": 12, "mathtext.fontset": "dejavusans",
     "text.color": "#203746", "axes.labelcolor": "#203746", "axes.linewidth": .8,
     "xtick.color": "#596b79", "ytick.color": "#596b79", "savefig.facecolor": "white",
 }
-
-
-def _heights(table, variable, prior, q_prior):
-    """Match both edges of each bin so CSV row order cannot alter the figure."""
-    rows = table.loc[(table.mu0_prior == prior) & (table.q_prior == q_prior)]
-    y = Y_EDGES[variable]
-    q_bins = [(True, 0., 0.)] + [(False, lo, hi) for lo, hi in zip(Q_EDGES, Q_EDGES[1:])]
-    keys = [variable + "_lower", variable + "_upper", "q_atom", "q_lower", "q_upper"]
-    expected = pd.MultiIndex.from_tuples(
-        [(lo, hi, *q) for lo, hi in zip(y, y[1:]) for q in q_bins], names=keys)
-    values = rows.set_index(keys, verify_integrity=True).posterior_percent
-    panel = f"Hanson {variable}, {prior}, q prior {q_prior}"
-    if len(values) != len(expected) or not expected.isin(values.index).all():
-        raise ValueError(f"{panel}: missing or unexpected bins")
-    heights = values.loc[expected].to_numpy(dtype=float).reshape(len(y) - 1, len(q_bins))
-    if (not np.isfinite(heights).all() or heights.min() < 0
-            or not np.isclose(heights.sum(), 100, rtol=0, atol=1e-8)):
-        raise ValueError(f"{panel}: expected nonnegative percentages summing to 100")
-    if heights.max() > Z_MAX[variable]:
-        raise ValueError(f"{panel}: a bar exceeds the essay's vertical scale")
-    if q_prior == "Uniform":
-        if np.any(heights[:, 0] != 0):
-            raise ValueError(f"{panel}: uniform q cannot have an atom at zero")
-        return heights[:, 1:]
-    return heights
 
 
 def _axes(ax, variable, uniform):
@@ -65,7 +38,7 @@ def _axes(ax, variable, uniform):
     ax.tick_params(axis="x", labelsize=10.7, pad=4)
     ax.tick_params(axis="y", labelsize=11, pad=4)
     ax.tick_params(axis="z", labelsize=12, pad=6)
-    xlabels = INTERVAL_LABELS if uniform else ["0 (atom)", "0+", *INTERVAL_LABELS[1:]]
+    xlabels = INTERVAL_LABELS if uniform else Q_LABELS
     ax.set_xticks(np.arange(len(xlabels)), xlabels)
     ax.set_xlim(-.55, len(xlabels) - .45)
     ax.set_xlabel("Quiet fraction, q (interval lower bound)",
@@ -187,7 +160,9 @@ def _draw(path, table, variable, panels, figsize):
     try:
         offsets = []
         for prior, q_prior, title, position, heading in panels:
-            heights = _heights(table, variable, prior, q_prior)
+            heights = panel_heights(table, "hanson", variable, prior, q_prior, Z_MAX[variable])
+            if q_prior == "Uniform":
+                heights = heights[:, 1:]  # Hanson omits the empty atom column.
             ax = fig.add_axes(position, projection="3d", computed_zorder=False)
             _axes(ax, variable, q_prior == "Uniform")
             offsets.append(_anchor_q_ticks(ax))
@@ -218,8 +193,6 @@ def render(out, figdir):
     mu = pd.read_csv(out / "fixed_q_mu_joint.csv", float_precision="round_trip")
     intrinsic = pd.read_csv(out / "fixed_q_intrinsic_joint.csv", float_precision="round_trip")
     speed = pd.read_csv(out / "hanson_q_speed_joint.csv", float_precision="round_trip")
-    mu = mu.loc[mu["shape"] == "hanson"]
-    intrinsic = intrinsic.loc[intrinsic["shape"] == "hanson"]
 
     with plt.style.context("default"), plt.rc_context(STYLE):
         # The three skeptical priors share the same two-over-one panel layout.

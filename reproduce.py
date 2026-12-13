@@ -17,7 +17,7 @@ def main():
     cli.add_argument("--verify-only", action="store_true",
                      help="require every scientific result CSV and run the documented numerical checks")
     cli.add_argument("--figures", action="store_true",
-                     help="also draw the Hanson joint posteriors, full SIA posterior figures, "
+                     help="also draw the Hanson, Olson and Cook joint posteriors, full SIA posterior figures, "
                           "decision dates and eight-shape comparison")
     cli.add_argument("--resimulate-spatial", action="store_true",
                      help="resample three benchmark shapes and require bit-identical arrays before integration")

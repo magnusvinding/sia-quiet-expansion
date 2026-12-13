@@ -171,6 +171,21 @@ Each bar gives the posterior probability of one pair of bins. The μ labels give
 
 The [speed figure calculation](original/hanson_speed/qv_calculate.py) integrates an interpolated curve for each q bin. The [speed table calculation](original/hanson_speed/analyze_speed.py) uses Simpson’s rule on the combined weights. For the four panels shown, the two estimates of P(q ≥ 90%) differ by less than 0.000065 percentage points. The [original comparison](original/hanson_speed/qv_posterior_results.json) records the differences under `checks_against_speed_table`.
 
+## Olson and Cook joint posteriors
+
+Run `python analysis/olson_cook_figures.py` from the repository root to draw just the two four-panel figures of q and 1 − p. To verify all results and render the full set of plots, run `python reproduce.py --verify-only --figures`.
+
+The [plotting code](analysis/olson_cook_figures.py) reads `posterior_percent` from [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) in the selected results directory and writes the PNGs to its `figures/` subdirectory.
+
+| Shape | Archived probabilities | Generated PNG |
+| --- | --- | --- |
+| Olson | [440 bins](reference/olson_fixed_joint.csv) | `olson_q_intrinsic_log_uniform.png` |
+| Cook | [440 bins](reference/cook_fixed_joint.csv) | `cook_q_intrinsic_log_uniform.png` |
+
+Both figures use v = 0.5, uniform p and log-uniform μ₀. The panels run from uniform q to priors A, B and C in reading order. Both horizontal axes show interval lower bounds. Each panel keeps a separate column for the atom at q = 0, even under uniform q, where that column has zero probability. The [bin checks](analysis/joint_bins.py) match both interval edges and the atom flag, and require each panel to sum to 100%.
+
+The Olson layout follows the original plotting code. The Cook layout was reconstructed from the essay figure, so the rendering of grid lines and bar edges differs slightly. Both figures use the same color scale. The Cook vertical axis extends to 26% to fit the tallest bar under prior C. [Verification](analysis/verify.py) compares every bar against the archived probabilities.
+
 ## Full SIA posterior figures
 
 Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `replication_results/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) uses Inter when available. Other fonts and Matplotlib versions can change the spacing.

@@ -12,10 +12,12 @@ def render(out):
 
     import essay_figures
     import hanson_figures
+    import olson_cook_figures
 
     figdir=out/"figures"
     figdir.mkdir(exist_ok=True)
     hanson_figures.render(out, figdir)
+    olson_cook_figures.render(out, figdir)
     essay_figures.render(out, figdir)
 
     colors=("#2869a6","#c35a22","#387958")

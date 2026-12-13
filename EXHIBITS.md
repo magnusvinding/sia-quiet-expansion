@@ -122,7 +122,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Olson joint q and intrinsic non-expansion | Reintegration of historical Olson counts, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Olson joint q and intrinsic non-expansion](SIMULATIONS.md#olson-and-cook-joint-posteriors) | Reintegration of historical Olson counts, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Olson path weights | Reintegration of recovered Olson grid | [path_weights.csv](replication_results/path_weights.csv) |
 
 ## Varying v (Olson’s shape)
@@ -155,7 +155,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Cook joint q and intrinsic non-expansion | Reintegration of historical Cook kernels, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Cook joint q and intrinsic non-expansion](SIMULATIONS.md#olson-and-cook-joint-posteriors) | Reintegration of historical Cook kernels, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Three shapes, posterior high-q probability at 0.5c | Dedicated fixed-speed integrations for all three shapes | [fixed_headlines.csv](replication_results/fixed_headlines.csv) |
 | Cook path weights | Reintegration of recovered Cook kernels | [path_weights.csv](replication_results/path_weights.csv) |
 
