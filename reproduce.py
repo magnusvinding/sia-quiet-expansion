@@ -16,7 +16,8 @@ def main():
     cli.add_argument("--out", type=Path, default=ROOT / "replication_results", help="results directory")
     cli.add_argument("--verify-only", action="store_true",
                      help="require every scientific result CSV and run the documented numerical checks")
-    cli.add_argument("--figures", action="store_true", help="also plot the dates and eight-shape medians")
+    cli.add_argument("--figures", action="store_true",
+                     help="also plot the six Hanson joint posteriors, decision dates and eight-shape medians")
     cli.add_argument("--resimulate-spatial", action="store_true",
                      help="resample three benchmark shapes and require bit-identical arrays before integration")
     args = cli.parse_args()

@@ -152,6 +152,25 @@ python marginal_speed.py
 
 The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
 
+## Hanson joint posteriors
+
+Run `python reproduce.py --verify-only --figures` from the repository root to verify the existing results and render the figures. The [plotting code](analysis/hanson_figures.py) reads `posterior_percent` from the three tables below. The PNGs go in `replication_results/figures/`. With `--out`, the tables and the `figures/` subdirectory both come from the specified results directory.
+
+| PNG | Prior over q | Abundance prior | Result table |
+| --- | --- | --- | --- |
+| `hanson_q_mu_log_uniform.png` | A, B, C | Log-uniform | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| `hanson_q_mu_soft_cutoff.png` | A, B, C | Soft cutoff | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| `hanson_q_intrinsic_log_uniform.png` | A, B, C | Log-uniform | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| `hanson_q_intrinsic_soft_cutoff.png` | A, B, C | Soft cutoff | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| `hanson_q_intrinsic_uniform_q.png` | Uniform | Both | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| `hanson_q_speed.png` | Uniform, B | Both | [hanson_q_speed_joint.csv](replication_results/hanson_q_speed_joint.csv) |
+
+The first two figures fix p = 1, so μ = μ₀. The next three plot q against the intrinsic probability of non-expansion, 1 − p. These five figures use v = 0.5. The last figure plots q against v under a uniform speed prior.
+
+Each bar gives the posterior probability of one pair of bins. The μ labels give upper bounds. The q, 1 − p and v labels give lower bounds. Under priors A, B and C, `0 (atom)` denotes the point mass at q = 0 and `0+` starts the first positive interval. With a uniform prior over q, the zero-mass column is omitted and the first interval starts at `0%`.
+
+The [speed figure calculation](original/hanson_speed/qv_calculate.py) integrates an interpolated curve for each q bin. The [speed table calculation](original/hanson_speed/analyze_speed.py) uses Simpson’s rule on the combined weights. For the four panels shown, the two estimates of P(q ≥ 90%) differ by less than 0.000065 percentage points. The [original comparison](original/hanson_speed/qv_posterior_results.json) records the differences under `checks_against_speed_table`.
+
 ## Weight surfaces
 
 To render all three emergence shapes at the viewing angle used in the essay, run this command from the repository root.

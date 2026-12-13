@@ -67,9 +67,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | The three skeptical priors over q | Analytic prior masses | [quiet_prior_bins.csv](replication_results/quiet_prior_bins.csv) |
-| Joint q and μ, log-uniform abundance | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| [Joint q and μ, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
 | Soft-cutoff abundance prior | Analytic prior masses | [emergence_prior_bins.csv](replication_results/emergence_prior_bins.csv) |
-| Joint q and μ, soft cutoff | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| [Joint q and μ, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
 
 ## Varying p and comparing the separate influences of q and p
 
@@ -84,9 +84,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Joint q and intrinsic non-expansion, log-uniform abundance | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
-| Joint q and intrinsic non-expansion, soft cutoff | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
-| Joint q and intrinsic non-expansion, uniform q | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Joint q and intrinsic non-expansion, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Joint q and intrinsic non-expansion, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Joint q and intrinsic non-expansion, uniform q](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Point masses of 0.1% at *p* = 0 and *q* = 1 | [Worked example](CALCULATIONS.md#point-masses-at-the-extremes) | The posterior probability of either extreme is 99.6% under the log-uniform prior over μ₀ and 98.7% under the soft-cutoff prior. |
 | Hanson path weights | Reintegration of recovered Hanson grid | [path_weights.csv](replication_results/path_weights.csv) |
 
@@ -96,7 +96,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Two expansion speeds | Conceptual illustration | Two illustrative histories with specified speeds. |
 | Hanson speed table | Historical speed-node calculations and dedicated 0.5c integration | [benchmark_speed.csv](replication_results/benchmark_speed.csv) |
-| Joint q and speed | Recovered speed-node integration | [hanson_q_speed_joint.csv](replication_results/hanson_q_speed_joint.csv) |
+| [Joint q and speed](SIMULATIONS.md#hanson-joint-posteriors) | Recovered speed-node integration | [hanson_q_speed_joint.csv](replication_results/hanson_q_speed_joint.csv) |
 
 ## Implications of the full SIA posterior
 

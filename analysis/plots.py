@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from common import MAIN, PRIORS, ROOT, SHAPES
+from common import MAIN, PRIORS, SHAPES
 
 def render(out):
     import matplotlib
@@ -10,8 +10,12 @@ def render(out):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FuncFormatter, NullFormatter, PercentFormatter
 
+    import hanson_figures
+
     figdir=out/"figures"
     figdir.mkdir(exist_ok=True)
+    hanson_figures.render(out, figdir)
+
     colors=("#2869a6","#c35a22","#387958")
     names=("Hanson et al.","Olson","Cook")
     plt.rcParams.update({"axes.spines.top":False,"axes.spines.right":False,"font.size":10})
