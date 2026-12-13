@@ -140,6 +140,16 @@ def verify(out, spatial_replays=0):
         check(sh+" positive point weights",b[finite]/a[finite]-1,0,1e-8,"relative","original histories")
     h=json.loads((REF/"hanson_tables.json").read_text())
     t=pair(pd.DataFrame(h["point_weights"]["results"]),result("hanson_point_weights"),["mu","q"],144)
+    # This point uses the weight archived with the stratified occupation run.
+    stratified = (t.mu == 10) & (t.q == .1)
+    point = t.loc[stratified].squeeze(axis=0)
+    expected_weight = next(cell["relative_SIA_weight"] for row in low_rates if row["mu"] == 10
+                           for cell in row["cells"] if cell["q"] == .1)
+    if point.status_y != "stratified counts and exact controls" or not 0 < point.SE_y < point.SE_x:
+        raise AssertionError("Unexpected Hanson weight method or sampling error at mu=10, q=0.1")
+    check("Hanson weight at mu=10 and q=0.1", point.relative_weight_y/expected_weight-1,
+          0, 1e-9, "relative", "pooled stratified histories")
+    t = t.loc[~stratified]
     if not (t["status_x"]==t["status_y"]).all():
         raise AssertionError("Changed Hanson rare-event status")
     a,b=t.relative_weight_x,t.relative_weight_y

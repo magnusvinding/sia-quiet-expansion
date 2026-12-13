@@ -79,6 +79,8 @@ python original/hanson_grid/analysis/calculate_continuous.py
 
 At high rates the Hanson production code computes the expected number of successful launches after each time and chooses an early cutoff once the remaining expected count is below 10⁻⁴⁵. This avoids generating the overwhelming majority of would-be births that are blocked late. Separate first-origin importance samples and progressively reweighted histories supply estimates where direct draws give very few matches. A larger-q upper estimate can establish a table’s “≈0” label even when a point estimate is unavailable. [High-rate preparation](original/hanson_production/sia_mu10/prepare_new.py) · [Weight and bound calculation](original/hanson_production/sia_mu10/analyze_tables.py)
 
+At μ = 10 and q = 10%, [the Hanson weight table](replication_results/hanson_point_weights.csv) uses the same stratified histories as the occupancy calculation. Pooling two runs of one million draws per potential launch count gives a relative weight of 0.0036521956, displayed as **0.0037**. Its estimated standard error is 5.94 × 10⁻⁷, compared with 6.60 × 10⁻⁶ for the earlier first-origin estimate. Both estimates remain in the [original numerical export](reference/hanson_tables.json) under `quiet_probabilities` and `point_weights`, respectively.
+
 The radiation-inclusive low-abundance occupancy calculation uses independent fixed-count strata. In `original/hanson_tables/`, run
 
 ```sh
@@ -89,6 +91,7 @@ g++ -O3 -std=c++17 -fopenmp stratify_radiation.cpp -o stratify_radiation
 ./stratify_radiation birth_lookup.txt 1000000 2026111701 42 > strata_run_2026111701.json
 ./stratify_radiation birth_lookup.txt 1000000 2026111702 42 > strata_run_2026111702.json
 python recompute.py combine
+python check_probabilities.py
 python recompute.py structural
 python compare_q_intrinsic.py
 ```

@@ -53,6 +53,16 @@ def hanson_tables(work, out):
     invoke(middle, "analyze_extension.py")
     invoke(high, "analyze_tables.py")
     weights = read(high / "results.json")
+
+    # The grid's only first-origin importance estimate has a much larger
+    # sampling error than the pooled fixed-count estimate for the same cell.
+    invoke(tables, "check_probabilities.py")
+    checks = read(tables / "quiet_probability_checks.json")["rows"]
+    pooled = next(row["pooled"] for row in checks if row["mu"] == 10)
+    cell = next(c for c in pooled if c["q"] == .1)
+    point = next(r for r in weights["results"] if r["mu"] == 10 and r["q"] == .1)
+    point.update(status="stratified counts and exact controls",
+                 relative_weight=cell["relative_SIA_weight"], SE=cell["relative_SIA_weight_SE"])
     write(pd.DataFrame(weights["results"]), out, "hanson_point_weights")
     write(pd.DataFrame(weights["upper_estimates"]), out, "hanson_weight_bounds")
     invoke(tables, "recompute.py", "structural")

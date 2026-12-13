@@ -53,7 +53,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Relative SIA weights, q from zero to 99% | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
+| Relative SIA weights, q from zero to 99% | Production estimates with a [stratified estimate](SIMULATIONS.md#benchmark-grids-at-fixed-speed) at μ = 10, q = 10% | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative SIA weights, q from 99.9% to one | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
 | Relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
 | [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ · [Script](videos/emergence_rate.py) | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |

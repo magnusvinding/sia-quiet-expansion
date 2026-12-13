@@ -26,7 +26,7 @@ mu,q,status,log_relative_weight,relative_weight,display_negligible,SE,upper_esti
 10.0,0.0,exact endpoint,-6.697414907005954,0.0012340980408667957,False,,,,,
 10.0,0.01,retained published estimate,,0.0013779549999009195,False,1.8175809543844017e-08,,,,
 10.0,0.05,retained published estimate,,0.002131397218826714,False,6.440888777119081e-07,,,,
-10.0,0.1,retained first-origin importance sample with exact K<=1 contribution,,0.0036430841062762174,False,6.6015276267307415e-06,,,,
+10.0,0.1,stratified counts and exact controls,,0.003652195604083234,False,5.938312518169459e-07,,,,
 10.0,0.5,retained published estimate,,0.2178155058954216,False,0.0005327291504752688,,,,
 10.0,0.9,retained published estimate,,10.521506343805651,False,0.0006682105416087878,,,,
 10.0,0.99,retained published estimate,,24.728743453337586,False,1.5378973758632715e-05,,,,

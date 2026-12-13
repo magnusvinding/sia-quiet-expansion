@@ -10,7 +10,8 @@ Simulated observer allocation and equivalent mixture prior,analytic,6,6,1.421085
 Eight-shape original unrounded quantiles,original seeds,192,192,9.015010959956271e-14,relative,archive and original-seed comparisons
 cook positive point weights,original histories,400,400,0.0,relative,archive and original-seed comparisons
 olson positive point weights,original histories,311,311,0.0,relative,archive and original-seed comparisons
-Hanson positive point weights,original histories,83,83,7.749356711883593e-14,relative,archive and original-seed comparisons
+Hanson weight at mu=10 and q=0.1,pooled stratified histories,1,1,9.325873406851315e-15,relative,archive and original-seed comparisons
+Hanson positive point weights,original histories,82,82,7.749356711883593e-14,relative,archive and original-seed comparisons
 Hanson quoted upper estimates,original histories,53,53,1.6553425297161084e-13,relative,archive and original-seed comparisons
 olson fixed q and intrinsic joint bars,archived numerical plot data,440,440,2.1077916825262832e-06,percentage points,archive and original-seed comparisons
 cook fixed q and intrinsic joint bars,archived numerical plot data,440,440,1.890048118013965e-09,percentage points,archive and original-seed comparisons

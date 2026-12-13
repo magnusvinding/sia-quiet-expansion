@@ -1,4 +1,4 @@
-"""Sampling diagnostics for the new radiation-inclusive quiet probabilities."""
+"""Stratified estimates and sampling errors for quiet occupation and relative SIA weights."""
 from pathlib import Path
 import json
 import numpy as np
@@ -22,19 +22,29 @@ def calculate(mu,subset):
     target=np.array([1-claim-np.exp(-mu)-p1[0],claim-p1[1]])
     scale=target/raw[2:].sum(axis=0)
     p=raw.copy();p[2:]*=scale;p[0]=[np.exp(-mu),0];p[1]=p1
+
+    def standard_error(derivative):
+        # Independent fixed-N strata. Each histogram estimates a multinomial
+        # distribution with the same number of draws, pooled across seeds.
+        variance=0.
+        for n,hn in enumerate(hist):
+            d=derivative[:n+1];ed=float((hn*d).sum());ed2=float((hn*d*d).sum())
+            variance+=poisson.pmf(n,mu)**2*max(0,ed2-ed*ed)/count
+        return float(np.sqrt(variance))
+
     out=[]
     for q in [.0001,.1,.5,.9,.99]:
         power=q**np.arange(43)
         den=float((power[:,None]*p).sum());num=float(power@p[:,1]);pq=num/den
         average=(power[2:,None]*raw[2:]).sum(axis=0)/raw[2:].sum(axis=0)
-        derivative=np.zeros((43,2))
-        derivative[2:,0]=-pq/den*scale[0]*(power[2:]-average[0])
-        derivative[2:,1]=(1-pq)/den*scale[1]*(power[2:]-average[1])
-        variance=0.
-        for n,hn in enumerate(hist):
-            d=derivative[:n+1];ed=float((hn*d).sum());ed2=float((hn*d*d).sum())
-            variance+=poisson.pmf(n,mu)**2*max(0,ed2-ed*ed)/count
-        out.append(dict(q=q,percent=100*pq,standard_error_percentage_points=float(100*np.sqrt(variance))))
+        # Differentiate E[q^K] after normalizing the K >= 2 mass separately
+        # for each occupation state. The K = 0 and K = 1 terms are fixed.
+        dF=np.zeros_like(raw)
+        dF[2:]=scale*(power[2:,None]-average)
+        dPQ=dF*np.array([-pq,1-pq])/den
+        out.append(dict(q=q,percent=100*pq,standard_error_percentage_points=100*standard_error(dPQ),
+                        relative_SIA_weight=float(np.e*mu*den),
+                        relative_SIA_weight_SE=float(np.e*mu*standard_error(dF))))
     return out
 
 rows=[]
