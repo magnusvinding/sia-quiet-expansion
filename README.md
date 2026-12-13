@@ -64,7 +64,7 @@ Cosmic time is in Gyr, distance is comoving, and the speed of light is one. The 
 
 The log-uniform and soft-cutoff abundance priors both have support −1 ≤ log₁₀ μ₀ ≤ 10. Their densities in log₁₀ μ₀ are constant and proportional to Φ(7 − log₁₀ μ₀), respectively. Priors A, B and C place 99%, 99.9% and 99.99% at q = 0 and distribute the remainder uniformly. The alternative prior puts 50% at zero, 49% uniformly below 0.999 and 1% uniformly above it.
 
-The essay credits AI-assisted implementations using GPT-6.2 Astra, GPT-6.2 Sol and Claude Fable 5.2 across the project. The historical simulations and their analysis scripts are in [original/](original/). The [analysis directory](analysis/) contains the entry points that generate and check the repository’s numerical results.
+The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra, and Claude Fable 5.2. The historical simulations and their analysis scripts are in [original/](original/). The [analysis directory](analysis/) contains the entry points that generate and check the repository’s numerical results.
 
 ## License
 
