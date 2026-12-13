@@ -204,7 +204,7 @@ In the first three rows, replace `<shape>` with `hanson`, `olson` or `cook`.
 
 Both bar charts use uniform priors over p and v. Each bar uses the full percentages from the table. The printed labels round independently, so their sum can differ from 100%. The share inside quiet territory in the first chart equals the sum of the two inside shares in the second.
 
-The medians condition on being inside quiet territory. All four priors over q yield the same conditional distributions because the point mass at q = 0 contributes no weight inside quiet territory. The three individual figures and the eight-shape comparison use separate simulation estimates, so their medians can differ slightly. The combined `--figures` command also retains `conditional_territories.png`, a view of the same eight-shape table without numerical labels on the dots.
+The medians condition on being inside quiet territory. All four priors over q yield the same conditional distributions because the point mass at q = 0 contributes no weight inside quiet territory. The three individual figures and the eight-shape comparison use separate simulation estimates, so their medians can differ slightly.
 
 ## Weight surfaces
 
