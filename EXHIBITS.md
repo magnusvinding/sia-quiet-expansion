@@ -53,11 +53,8 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Relative SIA weights, q from zero to 99% | Production estimates with a [stratified estimate](SIMULATIONS.md#benchmark-grids-at-fixed-speed) at μ = 10, q = 10% | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
-| Relative SIA weights, q from 99.9% to one | Recovered grid and production estimates | [hanson_point_weights.csv](replication_results/hanson_point_weights.csv) |
-| Relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
+| Relative SIA weights across μ and q | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) and [weights at selected values](replication_results/hanson_point_weights.csv) |
 | [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ · [Script](videos/emergence_rate.py) | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
-| High-q relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
 | Quiet territory at fixed μ and q | Stratified calculation at low μ and rare-event estimates at high μ, including the [0.01% column](OCCUPANCY.md#low-quiet-fractions) | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
 | Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
 | Galactic scales at fixed μ | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
@@ -111,12 +108,6 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Olson and Hanson emergence rates | Analytic calculation | [emergence_shapes.csv](replication_results/emergence_shapes.csv) |
-
-## Varying μ and q (Olson’s shape)
-
-| Table, figure or example | Calculation | Result or interpretation |
-| --- | --- | --- |
-| Olson and Hanson relative weights | Historical numeric surfaces | [original/surfaces/sources/](original/surfaces/sources/) |
 
 ## Evaluating the joint influence of q and p (Olson’s shape)
 
