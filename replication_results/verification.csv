@@ -1,4 +1,20 @@
 calculation,comparison,values_checked,passed,max_absolute_difference,unit,category
+fixed_q_mu_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
+fixed_q_mu_joint vs q_zero_percent,normalization,24,24,1.4210854715202004e-14,percentage points,analytic and normalization checks
+fixed_q_intrinsic_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
+fixed_q_intrinsic_joint vs q_zero_percent,normalization,24,24,2.842170943040401e-14,percentage points,analytic and normalization checks
+Fixed speed q_ge_90_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
+Fixed speed q_zero_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
+Fixed speed inside_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
+Fixed speed q_ge_90_and_inside_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
+Relative weights of all four paths,unbinned prior integration,24,24,6.661338147750939e-16,relative,cross-table and integration checks
+Benchmark speeds vs primary estimates,table consistency,96,96,0.0,percentage points,cross-table and integration checks
+Spatial speed estimates,table consistency,96,96,3.552713678800501e-15,percentage points,cross-table and integration checks
+Speed differences,table consistency,96,96,1.4210856409267898e-14,percentage points,cross-table and integration checks
+Olson speed 0.1,table consistency,8,8,0.0,percentage points,cross-table and integration checks
+Olson speed 0.5,table consistency,8,8,0.0,percentage points,cross-table and integration checks
+Olson speed 0.9,table consistency,8,8,0.0,percentage points,cross-table and integration checks
+Olson speed uniform,table consistency,8,8,0.0,percentage points,cross-table and integration checks
 Decision-date posterior from original histograms,original histories,30,30,0.0,percentage points,archive and original-seed comparisons
 Cook fixed-p posterior Pr_q_ge_90,original histories,8,8,0.0,probability,archive and original-seed comparisons
 Cook fixed-p posterior Pr_inside_quiet,original histories,8,8,0.0,probability,archive and original-seed comparisons
@@ -20,8 +36,11 @@ Cook speed table,original histories,32,32,0.0,percentage points,archive and orig
 Hanson joint q and v bars,original speed nodes,660,660,5.329070518200751e-15,percentage points,archive and original-seed comparisons
 Hanson posterior v above 0.5,original speed nodes,8,8,0.0,percentage points,archive and original-seed comparisons
 hanson conditional percentiles from the same run,stored full-posterior quantiles,36,36,3.219646771412954e-15,relative,archive and original-seed comparisons
+hanson realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
 olson conditional percentiles from the same run,stored full-posterior quantiles,36,36,3.3306690738754696e-16,relative,archive and original-seed comparisons
+olson realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
 cook conditional percentiles from the same run,stored full-posterior quantiles,36,36,5.88418203051333e-15,relative,archive and original-seed comparisons
+cook realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
 olson explanations and outcomes,independent simulation,64,64,0.03389435625000203,percentage points,independent estimator comparisons
 olson eight conditional distributions,independent spatial histories,48,48,0.009212950776520179,relative,independent estimator comparisons
 cook explanations and outcomes,original spatial moments,64,64,4.822254595637787e-09,percentage points,archive and original-seed comparisons
@@ -33,9 +52,18 @@ fixed_q_intrinsic_joint sums,normalization,24,24,4.263256414560601e-14,percentag
 hanson_q_speed_joint sums,normalization,8,8,2.842170943040401e-14,percentage points,analytic and normalization checks
 Full posterior high_q_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
 Full posterior inside_quiet_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Full posterior launch_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Full posterior high_q_given_outside_and_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
 Full posterior high_q_given_launch_and_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Full posterior zero_q_given_launch_and_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
+Full posterior high_q_and_inside_given_evidence_pct,original mixed-prior moments,30,30,1.4210854715202004e-14,percentage points,archive and original-seed comparisons
 Alternative prior high_q_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
 Alternative prior inside_quiet_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Alternative prior launch_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Alternative prior high_q_given_outside_and_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Alternative prior high_q_given_launch_and_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Alternative prior zero_q_given_launch_and_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
+Alternative prior high_q_and_inside_given_evidence_pct,original mixed-prior moments,6,6,1.4210854715202004e-14,percentage points,archive and original-seed comparisons
 Same-date SSA q_ge_0.9,original SSA simulation,6,6,1.1102230246251565e-16,percentage points,archive and original-seed comparisons
 Same-date SSA inside_quiet,original SSA simulation,6,6,0.0,percentage points,archive and original-seed comparisons
 SIA in the SSA comparison high_q_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons

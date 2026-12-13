@@ -10,19 +10,27 @@ import tempfile
 from common import MAIN, PRIORS, ROOT, simulation_compiler
 
 ENGINE = ROOT/"original"/"full_posterior"
+DEFAULT_CACHE = ROOT/"data"/"full"
 CACHE_FILES = ("geometry.npz", "summary.npz", "quantile_jobs.csv", "spatial_draws.txt")
 # Padding above the maximum physical age for the two elapsed-time histograms.
 # These reproduce the bin edges used in the distributed runs.
 AGE_PADDING_GYR = {"hanson": .020, "olson": .020, "cook": .005}
 
 
-def cache_source(shape, base=ROOT/"data"/"full"):
-    path = base/shape
-    return ENGINE if shape == "cook" and not path.exists() else path
+def cache_source(shape, base=None):
+    """Only an implicit cache may use the original Cook archive."""
+    path = (DEFAULT_CACHE if base is None else base)/shape
+    if base is None and shape == "cook" and not path.exists():
+        path = ENGINE
+    missing = [name for name in CACHE_FILES if not (path/name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"Incomplete {shape} cache in {path}. Missing {', '.join(missing)}")
+    return path
 
 
-def invoke(directory, *args):
+def invoke(directory, *args, quiet=False):
     subprocess.run([sys.executable, *map(str, args)], cwd=directory,
+                   stdout=subprocess.DEVNULL if quiet else None,
                    env={**os.environ, "OPENBLAS_NUM_THREADS":"1", "OMP_NUM_THREADS":"1"}, check=True)
 
 
@@ -34,6 +42,14 @@ def setup(directory, shape):
     elif shape == "hanson":
         shutil.copy(Path(__file__).with_name("hanson_rate.py"), directory/"rates.py")
     shutil.copy(ENGINE/"previous_uniform_speed.csv", directory/"previous_uniform_speed.csv")
+
+
+def replay(directory, shape, source, *, quiet=False):
+    """Recompute the realized counts and dates from the selected run in isolation."""
+    setup(directory, shape)
+    for name in CACHE_FILES:
+        shutil.copy(source/name, directory/name)
+    invoke(directory, "correct_quantiles.py", "correct", quiet=quiet)
 
 
 def simulate(directory, shape, args):
@@ -96,7 +112,8 @@ def export(directory, shape, out):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("shape", choices=MAIN)
-    p.add_argument("--cache", type=Path, default=ROOT/"data"/"full")
+    p.add_argument("--cache", type=Path,
+                   help="parent of the shape directory to read or create. Omit to use the bundled data")
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--work", type=Path, help="new directory for intermediate histories")
     p.add_argument("--out", type=Path, default=ROOT/"replication_results")
@@ -108,12 +125,21 @@ def main():
     args=p.parse_args()
     if args.batches<8 or args.direct_batches<2 or min(args.workers,args.direct_power,args.power)<1:
         p.error("Use at least eight spatial batches, two direct batches and positive workers and powers.")
+    if args.cache is not None:
+        args.cache = args.cache.resolve()
+    if not args.simulate:
+        try:
+            source = cache_source(args.shape, args.cache)
+        except FileNotFoundError as error:
+            p.error(str(error))
+        print(f"Reading {args.shape} data from {source}", flush=True)
     if args.work:
         args.work.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory() as tmp:
         work = args.work.resolve() if args.work else Path(tmp)
-        cache = args.cache.resolve()/args.shape
         if args.simulate:
+            cache = (args.cache or DEFAULT_CACHE)/args.shape
+            print(f"Writing {args.shape} data to {cache}", flush=True)
             simulate(work, args.shape, args)
             cache.mkdir(parents=True, exist_ok=True)
             for name in CACHE_FILES:
@@ -124,11 +150,7 @@ def main():
                 else:
                     shutil.copy(work/name,cache/name)
         else:
-            setup(work, args.shape)
-            source = cache_source(args.shape, args.cache.resolve())
-            for name in CACHE_FILES:
-                shutil.copy(source/name, work/name)
-            invoke(work, "correct_quantiles.py", "correct")
+            replay(work, args.shape, source)
         export(work, args.shape, args.out)
 
 

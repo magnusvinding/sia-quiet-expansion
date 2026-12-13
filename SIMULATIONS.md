@@ -30,7 +30,7 @@ The model geometry is computed in [model/geometry.py](model/geometry.py). The im
 
 ## Full observer-conditioned results
 
-To rebuild the three `*_conditional_full.csv` files from the included runs, use `python reproduce.py`. For panels 1, 4, 5, 6, 7 and 8, the [exporter](analysis/rebuild_full.py) reads the 5th, 50th and 95th percentiles saved in each run’s `summary.npz` ([Hanson](data/full/hanson/), [Olson](data/full/olson/), [Cook](original/full_posterior/)). As in the [original export](original/full_posterior/export_results.py), only panels 2 and 3 use the second-stage estimates from realized histories. Verification checks all 108 directly exported values against their own runs, separately from comparisons with independent estimates.
+To rebuild the three `*_conditional_full.csv` files from the included runs, use `python reproduce.py`. For panels 1, 4, 5, 6, 7 and 8, the [exporter](analysis/rebuild_full.py) reads the 5th, 50th and 95th percentiles saved in each run’s `summary.npz` ([Hanson](data/full/hanson/), [Olson](data/full/olson/), [Cook](original/full_posterior/)). As in the [original export](original/full_posterior/export_results.py), only panels 2 and 3 use the second-stage estimates from realized histories. Verification checks 108 percentiles against the stored values and recomputes the other 36 from the realized launch histories. These checks cover all eight panels for each shape and both abundance priors.
 
 The age histograms in panels 4 and 6 have different upper limits across runs. Reinterpreting an older histogram with another run’s limits rescales all three percentiles. Fresh runs save the upper limit in `geometry.npz` as `age_max_gyr`. It is the larger of 8.8 Gyr and the time since the start of the emergence curve plus 0.020 Gyr for Hanson and Olson or 0.005 Gyr for Cook.
 
@@ -41,6 +41,8 @@ python analysis/rebuild_full.py hanson --simulate --batches 32 --power 15 --dire
 python analysis/rebuild_full.py olson --simulate --batches 32 --power 15 --direct-batches 12 --direct-power 3 --cache fresh/full --out fresh/tables
 python analysis/rebuild_full.py cook --simulate --batches 128 --power 17 --direct-batches 32 --direct-power 4 --cache fresh/full --out fresh/tables
 ```
+
+To replay the new Cook run, use `python analysis/rebuild_full.py cook --cache fresh/full --out fresh/tables`. The script prints the directory it reads. With an explicit `--cache`, replay requires all four files in the chosen shape’s subdirectory and stops if any are missing. Omit `--cache` to use the default location, which falls back to the original Cook archive when `data/full/cook/` is absent.
 
 The Cook line uses the original full-resolution budget. These jobs can write several GB of intermediate draws. Supply `--work` followed by a new directory to keep the full intermediate histories. The posterior outcomes come from weighted sampling moments. For launch counts in our past light cone and the median launch time in a history, the second stage samples realized histories around the candidate quantiles. Host age, arrival age and origin distance use the first expansion to reach the observer. The [original Cook validation script](original/full_posterior/replicate.sh) also has additional numerical diagnostics.
 
@@ -152,6 +154,8 @@ mv q_interval_nodes.json q_interval_nodes.original.json
 python qv_calculate.py
 python marginal_speed.py
 ```
+
+The [Hanson analysis](original/hanson_speed/analyze_speed.py) checks the histories for all 688 main jobs and 80 supplementary jobs before replacing the saved results. If a history is missing or incomplete, the script exits with an error and identifies the file. Move any incomplete file aside before rerunning its simulation, since the simulation scripts reuse existing files. The quick replay uses the included `node_results.json` directly.
 
 The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
 

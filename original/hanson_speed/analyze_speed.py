@@ -6,7 +6,9 @@ as a control variate; high-count kernels use the inverse-mean expansion,
 whose influence is tested separately. Results are numerical estimates.
 """
 from pathlib import Path
-import json, sys, numpy as np
+from tempfile import TemporaryDirectory
+import json
+import numpy as np
 from scipy.special import ndtr, roots_legendre
 from scipy.interpolate import PchipInterpolator
 from scipy.integrate import simpson
@@ -49,13 +51,34 @@ def poisson_kernels(mu,v):
     else:outside=np.exp(-mu*v**3)*(-np.expm1(-mu*(1-v**3)))/(mu*(1-v**3))
     return np.c_[fu,low,outside]
 
+def read_history(path, expected):
+    if not path.is_file():
+        raise ValueError(f"Missing history {path}")
+    with path.open(encoding="utf-8") as handle:
+        if handle.readline().split() != ["K", "J", "N"]:
+            raise ValueError(f"Expected columns K, J, N in {path}")
+        try:
+            h = np.loadtxt(handle, ndmin=2)
+        except ValueError as error:
+            raise ValueError(f"Invalid history {path}. {error}") from error
+    if h.shape != (expected, 3):
+        raise ValueError(f"Incomplete history {path}. Expected {expected} rows of K, J, N. Got {h.shape}")
+    k, j, n = h.T
+    if (not np.isfinite(h).all() or np.any(h != np.floor(h)) or
+            np.any((j < 0) | (j > 1) | (k < j) | (k > n) | ((k == 0) & (n > 0)))):
+        raise ValueError(f"Invalid K, J or N in {path}")
+    return h
+
+
 def load_nodes():
+    outside_jobs = json.loads((ROOT/'outside_jobs.json').read_text())
+    # Match the extra conditional draws requested by run_outside.py.
+    expected_outside = {(j['v'], j['y']): 20000 if j['ek'] < 1000 else 2000
+                        for j in outside_jobs}
     out=[]
     for j in JOBS:
         path=ROOT/'histories'/f"v{j['v']:.3f}_y{j['y']:.3f}.tsv"
-        if not path.exists():continue
-        h=np.loadtxt(path,skiprows=1,ndmin=2)
-        if len(h)!=j['n']:continue
+        h=read_history(path, j['n'])
         mu,v,ek=j['mu'],j['v'],j['ek']
         kp=h[h[:,0]>0,0];plus=-np.expm1(-mu);m=ek/plus
         residual=np.c_[gg(kp,0)-gg(m,0)-(kp-m)*dgg(m,0),gg(kp,1)-gg(m,1)-(kp-m)*dgg(m,1)]
@@ -79,9 +102,10 @@ def load_nodes():
         else:
             outside=poisson_kernels(np.array([mu]),v)[0,2];seoutside=mass*.5
         opath=ROOT/'outside_histories'/f"v{v:.3f}_y{j['y']:.3f}.tsv"
-        if opath.exists():
-            hh=np.loadtxt(opath,skiprows=1,ndmin=2)
-            assert np.all(hh[:,1]==0)
+        if (v, j['y']) in expected_outside:
+            hh=read_history(opath, expected_outside[v, j['y']])
+            if np.any(hh[:,1] != 0):
+                raise ValueError(f"Expected J = 0 in {opath}")
             corr=1/(hh[:,0]+1)-1/(hh[:,2]+1)
             outside=poisson_kernels(np.array([mu]),v)[0,2]+np.exp(-mu*v**3)*corr.mean()
             seoutside=np.exp(-mu*v**3)*corr.std(ddof=1)/np.sqrt(len(hh))
@@ -165,11 +189,27 @@ def posterior(rows):
             res.append(dict(v=r['v'],mu0_prior=r['prior'],q_prior=name,P90=eps*r['N90']/den,PQ=eps*r['NQ']/den,Z=den))
     return res
 
-if __name__=='__main__':
-    nodes=load_nodes();print('loaded',len(nodes),'/',len(JOBS),flush=True)
-    (ROOT/'node_results.json').write_text(json.dumps(nodes,indent=2))
-    if len(nodes)!=len(JOBS):sys.exit(0)
-    rows=integrate(nodes);out=posterior(rows)
-    (ROOT/'integrated_results.json').write_text(json.dumps(dict(integrals=rows,posteriors=out),indent=2))
+def main():
+    try:
+        nodes = load_nodes()
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"{error}\nComplete run_speed.py and run_outside.py first. Saved results unchanged.") from error
+    if not nodes or len(nodes) != len(JOBS):
+        raise SystemExit(f"Loaded {len(nodes)} of {len(JOBS)} nodes. Saved results unchanged.")
+    rows = integrate(nodes)
+    out = posterior(rows)
+    # Finish both calculations and reject nonfinite results before replacing either file.
+    with TemporaryDirectory(dir=ROOT) as tmp:
+        node_path = Path(tmp)/'node_results.json'
+        integrated_path = Path(tmp)/'integrated_results.json'
+        node_path.write_text(json.dumps(nodes, indent=2, allow_nan=False))
+        integrated_path.write_text(json.dumps(dict(integrals=rows, posteriors=out), indent=2, allow_nan=False))
+        integrated_path.replace(ROOT/integrated_path.name)
+        node_path.replace(ROOT/node_path.name)
+    print(f"Loaded {len(nodes)} of {len(JOBS)} nodes", flush=True)
     for r in out:
         if r['v']=='uniform' or any(abs(r['v']-v)<1e-8 for v in [.1,.5,.9]):print(r,flush=True)
+
+
+if __name__=='__main__':
+    main()

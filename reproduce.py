@@ -29,9 +29,10 @@ def main():
     if out == ROOT or any(out == p or p in out.parents for p in protected):
         cli.error("Choose a separate output directory, such as replication_results.")
 
-    from verify import verify
+    from verify import clear_reports, verify
     compared = 0
     if not args.verify_only:
+        clear_reports(out)
         import ancillary, archived, eight_shapes, fixed, spatial
         out.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="sia-") as td:

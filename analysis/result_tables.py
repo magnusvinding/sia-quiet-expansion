@@ -1,0 +1,136 @@
+"""Structural checks for the scientific CSVs, including tables with censored estimates."""
+import csv
+
+import numpy as np
+import pandas as pd
+
+from common import MAIN, ROOT
+
+# Counts are for the complete published grids. Keys identify a cell independently
+# of row order, including the separate atom and continuous bin starting at q=0.
+PRIOR = "shape mu0_prior q_prior"
+OUTCOME = PRIOR + " figure category"
+SPEED = PRIOR + " speed"
+LAYOUT = {
+    "alternative_q_prior": (6, PRIOR),
+    "benchmark_outcomes": (192, OUTCOME),
+    "benchmark_speed": (96, SPEED),
+    "conditional_territories": (64, "shape mu0_prior metric"),
+    "cook_fixed_p1": (8, "mu_prior q_prior"),
+    "cook_launch_statistics": (53, "mu"),
+    "cook_p1_joint": (968, "mu_prior q_prior log10_mu_lo q_bin q_lo"),
+    "cook_point_weights": (689, "mu q"),
+    "decision_dates": (30, PRIOR + " date_Gyr"),
+    "eight_shape_occupancy": (64, PRIOR),
+    "eight_shape_occupancy_independent": (64, PRIOR),
+    "eight_shape_territories": (64, "shape mu0_prior metric"),
+    "emergence_prior_bins": (22, "mu_prior log10_mu_lower"),
+    "emergence_shapes": (12008, "shape time_Gyr"),
+    "fixed_headlines": (48, PRIOR + " p"),
+    "fixed_q_intrinsic_joint": (2640, PRIOR + " intrinsic_lower q_atom q_lower"),
+    "fixed_q_mu_joint": (2904, PRIOR + " log10_mu_lower q_atom q_lower"),
+    "front_distance_example": (1503, "age_Gyr speed_over_c"),
+    "full_headlines": (30, PRIOR),
+    "hanson_fixed_occupancy": (35, "mu q"),
+    "hanson_high_abundance_occupancy_bound": (7, "mu q_min"),
+    "hanson_launch_statistics": (12, "mu"),
+    "hanson_marginal_speed": (8, "mu0_prior q_prior"),
+    "hanson_point_weights": (144, "mu q"),
+    "hanson_q_speed_joint": (880, "mu0_prior q_prior v_lower q_atom q_lower"),
+    "hanson_small_q_checks": (21, "mu q_min"),
+    "hanson_weight_bounds": (9, "mu"),
+    "inside_by_shape": (64, PRIOR),
+    "intrinsic_only_posterior": (2, "mu0_prior"),
+    "intrinsic_surface": (132, "mu0 p"),
+    "matched_fraction_weights": (10, "fraction"),
+    "model_diagnostics": (11, "statistic context"),
+    "olson_point_weights": (530, "mu q"),
+    "outcomes": (512, OUTCOME),
+    "path_weights": (24, "shape mu0_prior available_paths"),
+    "planet_frequencies": (30, "shape mu0"),
+    "quiet_prior_bins": (44, "q_prior q_atom q_lower"),
+    "shape_constants": (8, "shape"),
+    "sia_example": (3, "hypothesis"),
+    "simulation_allocation": (6, "shape mu0_prior"),
+    "speed_above_half": (64, PRIOR),
+    "speed_comparison": (136, SPEED),
+    "speed_estimators": (96, SPEED),
+    "speed_q_joint": (7040, PRIOR + " v_lower q_atom q_lower"),
+    "ssa_comparison": (6, "shape q_prior"),
+}
+for shape in MAIN:
+    LAYOUT[shape + "_conditional_full"] = (16, "shape mu0_prior panel")
+    LAYOUT[shape + "_full_outcomes"] = (64, OUTCOME)
+
+# Some rows report a bound or use an analytic endpoint instead of a point
+# estimate and standard error. Power-law shapes have no finite peak.
+OPTIONAL = {
+    "shape_constants": {"peak_Gyr", "peak_over_today"},
+    "hanson_fixed_occupancy": {"ln_outside_probability_or_upper"},
+    "hanson_point_weights": {"log_relative_weight", "relative_weight", "SE", "upper_estimate",
+                             "q_aux", "ESS", "samples"},
+    "olson_point_weights": {"weight", "mc_standard_error", "log_weight", "probability_empty"},
+    "cook_point_weights": {"relative_SIA_weight", "log10_relative_weight", "empty_sky_probability",
+                           "relative_weight_inside", "conditional_quiet_probability", "relative_MC_SE",
+                           "relative_inside_weight_interval_low_using_estimated_W",
+                           "relative_inside_weight_interval_high_using_estimated_W"},
+}
+
+
+def read_table(path):
+    count, key = LAYOUT[path.stem]
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = csv.reader(handle, strict=True)
+        header = next(rows, [])
+        if not header or not all(header) or len(set(header)) != len(header):
+            raise ValueError("missing or duplicate column names")
+        for line, row in enumerate(rows, 2):
+            if len(row) != len(header):
+                raise ValueError(f"wrong number of fields on line {line}")
+    table = pd.read_csv(path)
+    if len(table) != count:
+        raise ValueError(f"expected {count} rows, found {len(table)}")
+    if table.duplicated(key.split()).any():
+        raise ValueError(f"duplicate rows for key {key}")
+    required = table.columns.difference(OPTIONAL.get(path.stem, set()))
+    missing = table[required].isna().any()
+    if missing.any():
+        raise ValueError(f"missing values in {', '.join(missing.index[missing])}")
+    # A single bad number can make pandas infer a whole column as strings.
+    labels = set(key.split()) | {"primary_source", "quantity", "unit", "status", "condition",
+                                 "method", "display", "conditional_method", "weight_method",
+                                 "weight_status", "speed_over_c"}
+    for col in table.columns.difference(labels):
+        if not pd.api.types.is_numeric_dtype(table[col]):
+            raise ValueError(f"non-numeric value in {col}")
+    for col in table.select_dtypes(include="number"):
+        values = table[col].to_numpy()
+        if path.stem == "cook_point_weights" and col in (
+                "log10_relative_inside_weight_lower_bound", "log10_relative_inside_weight_upper_bound"):
+            # log10(0) is a valid bound for a zero inside weight.
+            values = values[~((values == -np.inf) & (table.q.to_numpy() == 0))]
+        if np.isinf(values).any():
+            raise ValueError(f"infinite value in {col}")
+    return table
+
+
+def check_result_files(out):
+    inventory = ROOT / "analysis" / "scientific_outputs.txt"
+    names = inventory.read_text(encoding="utf-8").splitlines()
+    if sorted(names) != sorted(name + ".csv" for name in LAYOUT):
+        raise ValueError("The scientific output inventory and table layouts disagree")
+    problems = []
+    tables = {}
+    for name in names:
+        path = out / name
+        if not path.is_file():
+            problems.append(f"{name} (missing)")
+            continue
+        try:
+            tables[path.stem] = read_table(path)
+        except (ValueError, KeyError, csv.Error) as error:
+            problems.append(f"{name} ({error})")
+    if problems:
+        raise SystemExit(f"Incomplete scientific results in {out}:\n  " + "\n  ".join(problems))
+    print(f"Checked row counts and unique keys for all {len(names)} scientific CSVs.", flush=True)
+    return tables

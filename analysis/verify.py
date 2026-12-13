@@ -1,41 +1,110 @@
 """Verify numerical results against archived runs, independent estimators and analytic identities."""
-import csv
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
-from common import MAIN, PRIORS, ROOT
-from rebuild_full import cache_source
+from common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from rebuild_full import cache_source, replay
+from result_tables import check_result_files
 
 REF = ROOT / "reference"
 
 
-def check_result_files(out):
-    """Require every published scientific table, including those outside the numerical checks."""
-    inventory = ROOT / "analysis" / "scientific_outputs.txt"
-    names = inventory.read_text(encoding="utf-8").splitlines()
-    problems = []
-    for name in names:
-        path = out / name
-        if not path.is_file():
-            problems.append(f"{name} (missing)")
-            continue
-        with path.open(encoding="utf-8", newline="") as handle:
-            rows = csv.reader(handle)
-            header = next(rows, [])
-            first_row = next(rows, [])
-        if not any(header) or not any(first_row) or len(first_row) != len(header):
-            problems.append(f"{name} (expected a header and a complete first data row)")
-    if problems:
-        raise SystemExit(f"Incomplete scientific results in {out}:\n  " + "\n  ".join(problems))
-    print(f"Found all {len(names)} scientific result CSVs with a header and data.", flush=True)
+def clear_reports(out):
+    """An interrupted or failed run must never inherit an earlier pass."""
+    for name in ("verification_summary.csv", "verification.csv"):
+        (out/name).unlink(missing_ok=True)
 
 
-def verify(out, spatial_replays=0):
-    check_result_files(out)
+def check_fixed(result, check):
+    """Check all four headline columns and the paths without binning in 1-p."""
+    from fixed import likelihood, outside_q_integrals, quadrature
+
+    keys = ["shape", "mu0_prior", "q_prior"]
+    headlines = result("fixed_headlines").set_index(keys + ["p"])
+    paths = result("path_weights").set_index(keys[:2] + ["available_paths"])
+    for mode, name in (("1", "fixed_q_mu_joint"), ("uniform", "fixed_q_intrinsic_joint")):
+        joint = result(name)
+        summary = headlines.xs(mode, level="p")
+        for field, selected in (("q_ge_90_percent", joint.q_lower >= .9),
+                                ("q_zero_percent", joint.q_atom)):
+            totals = joint.posterior_percent.where(selected, 0).groupby([joint[k] for k in keys]).sum()
+            check(f"{name} vs {field}", summary[field], totals.loc[summary.index],
+                  1e-10, "percentage points", "normalization", summary.index)
+
+    # For uniform p the integrated prior is simply P(mu0 >= mu) dmu.
+    # This avoids using the exported path weights to validate their own scale.
+    y, dy = quadrature()
+    mu = 10.**y
+    expected_paths, expected = {}, {}
+    for shape in MAIN:
+        bins = likelihood(shape)(y)
+        outside = outside_q_integrals(shape, y)
+        for prior in PRIORS:
+            fixed = (y >= -1) * dy * prior_density(y, prior) * mu
+            uniform = LN10 * dy * mu * prior_tail(y, prior)
+            baseline = fixed @ np.exp(-mu)
+            for mode, w, atom, continuous in (("1", fixed, "neither", "q_only"),
+                                               ("uniform", uniform, "p_only", "both")):
+                zero = w @ np.exp(-mu)
+                total = w @ bins.sum(axis=1)
+                high = w @ bins[:, Q_EDGES[:-1] >= .9].sum(axis=1)
+                out, high_out = w @ outside
+                expected_paths[shape, prior, atom] = zero / baseline
+                expected_paths[shape, prior, continuous] = total / baseline
+                for qp, eps in Q_PRIORS.items():
+                    den = eps * total + (1 - eps) * zero
+                    expected[shape, prior, qp, mode] = 100 * np.array([
+                        eps * high, (1 - eps) * zero, eps * (total - out), eps * (high - high_out)
+                    ]) / den
+
+    labels = ["q_ge_90_percent", "q_zero_percent", "inside_percent", "q_ge_90_and_inside_percent"]
+    for field, values in zip(labels, np.array(list(expected.values())).T, strict=True):
+        check("Fixed speed " + field, headlines.loc[list(expected), field], values, 1e-9,
+              "percentage points", "unbinned prior integration", expected)
+    check("Relative weights of all four paths",
+          paths.loc[list(expected_paths), "relative_weight"] / list(expected_paths.values()) - 1,
+          0, 1e-10, "relative", "unbinned prior integration", expected_paths)
+
+
+def check_speeds(result, check):
+    keys = ["shape", "mu0_prior", "q_prior"]
+    grid = pd.MultiIndex.from_product([MAIN, PRIORS, list(Q_PRIORS), ["0.1", "0.5", "0.9", "uniform"]],
+                                      names=keys + ["speed"])
+    benchmark = result("benchmark_speed").set_index(grid.names).loc[grid]
+    paired = result("speed_estimators").set_index(grid.names).loc[grid]
+    spatial = result("speed_comparison").set_index(grid.names).loc[grid]
+    check("Benchmark speeds vs primary estimates", benchmark.q_ge_90_percent,
+          paired.q_ge_90_percent_primary, 1e-10, "percentage points", "table consistency", grid)
+    check("Spatial speed estimates", spatial.q_ge_90_percent, paired.q_ge_90_percent_spatial,
+          1e-10, "percentage points", "table consistency", grid)
+    check("Speed differences", paired.difference_percentage_points,
+          benchmark.q_ge_90_percent - spatial.q_ge_90_percent, 1e-10,
+          "percentage points", "table consistency", grid)
+
+    # Olson uses three sources, with no separate draws at 0.1c and 0.9c.
+    fixed = result("fixed_headlines").query("p == 'uniform'").set_index(keys)
+    full = result("full_headlines").set_index(keys)
+    olson = benchmark.q_ge_90_percent.xs("olson", level="shape")
+    for speed in ("0.1", "0.5", "0.9", "uniform"):
+        values = olson.xs(speed, level="speed")
+        if speed == "0.5":
+            source = fixed.q_ge_90_percent.xs("olson", level="shape")
+        elif speed == "uniform":
+            source = full.high_q_given_evidence_pct.xs("olson", level="shape")
+        else:
+            source = spatial.q_ge_90_percent.xs(("olson", speed), level=("shape", "speed"))
+        check("Olson speed " + speed, values, source.loc[values.index], 1e-10,
+              "percentage points", "table consistency", values.index)
+
+
+def numerical_checks(out):
+    tables = check_result_files(out)
 
     def result(name):
-        return pd.read_csv(out/(name+".csv"))
+        return tables[name].copy()
     def reference(name):
         return pd.read_csv(REF/(name+".csv"))
 
@@ -59,6 +128,9 @@ def verify(out, spatial_replays=0):
         if len(joint)!=n:
             raise ValueError(f"Joined {len(joint)} rows on {keys}; expected {n}")
         return joint
+
+    check_fixed(result, check)
+    check_speeds(result, check)
 
     # Use the numerical exports from the original runs to check the derived tables.
     date_keys = ["date_Gyr", "shape", "mu0_prior", "q_prior", "speed_over_c", "condition"]
@@ -208,6 +280,20 @@ def verify(out, spatial_replays=0):
         check(sh+" conditional percentiles from the same run", exported/saved-1, 0,
               1e-12, "relative", "stored full-posterior quantiles", identifiers=cells)
 
+        # For panels 2 and 3, replay the second stage from the actual draws.
+        # The stored first-stage quantiles here are only proposal targets.
+        with TemporaryDirectory() as tmp:
+            replay(Path(tmp), sh, cache_source(sh), quiet=True)
+            realized = pd.read_csv(Path(tmp)/"realized_quantiles.csv")
+        realized["panel"] = realized.metric + 1
+        corrected = realized.pivot(index=["mu0_prior", "panel"], columns="p", values="estimate")
+        realized_keys = pd.MultiIndex.from_product([PRIORS, [2, 3]], names=all_keys.names)
+        expected = corrected.loc[realized_keys, [.05, .5, .95]].to_numpy()
+        exported = indexed.loc[realized_keys, columns].to_numpy()
+        check(sh+" realized launch counts and dates", exported/expected-1, 0,
+              1e-12, "relative", "corrected launch histories",
+              identifiers=[(*key, col) for key in realized_keys for col in columns])
+
     outcomes=result("benchmark_outcomes")
     for sh in ("olson","cook"):
         ref=reference(sh+"_full")
@@ -242,13 +328,19 @@ def verify(out, spatial_replays=0):
     f=reference("mixed_prior_and_selection").copy()
     f.q_prior=f.q_prior.replace({"Proposed": "50% at zero, 49% below 0.999, 1% at or above 0.999"})
     f.mu0_prior=f.mu0_prior.replace({"log_uniform":"Log-uniform","soft_cutoff_7":"Soft cutoff"})
+    # P(high and inside) = P(high) - P(outside) P(high | outside).
+    # All three terms come from the separate archived export.
+    f["high_q_and_inside_given_evidence_pct"] = (
+        f.high_q_given_evidence_pct -
+        (100 - f.inside_quiet_given_evidence_pct) * f.high_q_given_outside_and_evidence_pct / 100)
     t=pair(f,result("full_headlines"),["shape","mu0_prior","q_prior"],30)
-    for name in ("high_q_given_evidence_pct","inside_quiet_given_evidence_pct","high_q_given_launch_and_evidence_pct"):
+    probabilities = [c for c in f if c.endswith("_pct")]
+    for name in probabilities:
         check("Full posterior "+name,t[name+"_y"],t[name+"_x"],1e-8,"percentage points","original mixed-prior moments")
     alternative = result("alternative_q_prior")
     source = f.loc[f.q_prior == "50% at zero, 49% below 0.999, 1% at or above 0.999"]
     alternative = pair(alternative, source, ["shape", "mu0_prior", "q_prior"], 6)
-    for column in ("high_q_given_evidence_pct", "inside_quiet_given_evidence_pct"):
+    for column in probabilities:
         check("Alternative prior " + column, alternative[column + "_x"], alternative[column + "_y"],
               1e-8, "percentage points", "original mixed-prior moments")
     comparison = result("ssa_comparison")
@@ -271,7 +363,7 @@ def verify(out, spatial_replays=0):
     prior_mass = ssa.q_prior.map({"Uniform": 10., "A": .1})
     check("SSA comparison prior probability for q >= 90%", ssa.prior_q_ge_90_pct, prior_mass,
           1e-12, "percentage points", "analytic")
-    joint=t.high_q_and_inside_given_evidence_pct
+    joint=t.high_q_and_inside_given_evidence_pct_y
     if not ((joint<=t.high_q_given_evidence_pct_y+1e-10)&(joint<=t.inside_quiet_given_evidence_pct_y+1e-10)&(joint>=0)).all():
         raise AssertionError("Invalid high-q and quiet-territory joint probability")
     check("Introductory SIA example",result("sia_example").posterior_percent,[62.5,25.,12.5],1e-9,"percentage points","analytic")
@@ -310,19 +402,34 @@ def verify(out, spatial_replays=0):
     kinds = {
         "analytic": "analytic and normalization checks",
         "normalization": "analytic and normalization checks",
+        "table consistency": "cross-table and integration checks",
+        "unbinned prior integration": "cross-table and integration checks",
     }
     def category(kind):
         if kind.startswith("independent"):
             return "independent estimator comparisons"
         return kinds.get(kind, "archive and original-seed comparisons")
     report["category"] = report.comparison.map(category)
+    return report
+
+
+def verify(out, spatial_replays=0):
+    clear_reports(out)
+    try:
+        report = numerical_checks(out)
+    except (Exception, SystemExit):
+        if out.is_dir():
+            (out/"verification_summary.csv").write_text(
+                "category,values_checked,passed\nVerification aborted before completion,1,0\n",
+                encoding="utf-8")
+        raise
     report.to_csv(out/"verification.csv",index=False)
-    failures=int((report.values_checked-report.passed).sum())
-    if failures:
-        raise AssertionError(f"{failures} checks failed. See {out/'verification.csv'}")
     counts = report.groupby("category")[["values_checked", "passed"]].sum()
     for name, row in counts.iterrows():
         print(f"  {name}: {row.passed}/{row.values_checked}", flush=True)
     counts.loc["fresh spatial files resimulated in this invocation"] = [spatial_replays, spatial_replays]
     counts.to_csv(out / "verification_summary.csv")
+    failures = int((report.values_checked - report.passed).sum())
+    if failures:
+        raise AssertionError(f"{failures} checks failed. See {out/'verification.csv'}")
     print(f"Fresh spatial cache files compared in this invocation: {spatial_replays}.", flush=True)
