@@ -4,7 +4,8 @@ import json
 
 import numpy as np
 import pandas as pd
-from common import ROOT
+from common import MAIN, PRIORS, ROOT
+from rebuild_full import cache_source
 
 REF = ROOT / "reference"
 
@@ -177,6 +178,25 @@ def verify(out, spatial_replays=0):
     check("Hanson joint q and v bars",t.posterior_percent_y,t.posterior_percent_x,1e-9,"percentage points","original speed nodes")
     t=pair(reference("hanson_speed_marginal"),result("hanson_marginal_speed"),["mu0_prior","q_prior"],8)
     check("Hanson posterior v above 0.5",100*t.P_v_gt_0_5_y,100*t.P_v_gt_0_5_x,1e-8,"percentage points","original speed nodes")
+
+    # Check the export against the *same* run at full precision. The separate
+    # simulation comparisons below allow sampling variation. Panels 2 and 3
+    # use realized histories, so the first-stage quantiles are only proxies.
+    panels = [1, 4, 5, 6, 7, 8]
+    columns = ["p05", "median", "p95"]
+    all_keys = pd.MultiIndex.from_product([PRIORS, range(1, 9)], names=["mu0_prior", "panel"])
+    keys = pd.MultiIndex.from_product([PRIORS, panels], names=all_keys.names)
+    cells = [(prior, panel, column) for prior, panel in keys for column in columns]
+    for sh in MAIN:
+        table = result(sh+"_conditional_full")
+        indexed = table.set_index(list(all_keys.names), verify_integrity=True)
+        if not indexed.index.sort_values().equals(all_keys) or not table["shape"].eq(sh).all():
+            raise AssertionError(f"Unexpected {sh} conditional posterior rows")
+        exported = indexed.loc[keys, columns].to_numpy()
+        with np.load(cache_source(sh)/"summary.npz") as summary:
+            saved = summary["quantiles"][:, np.array(panels)-1, :].reshape(-1, 3)
+        check(sh+" conditional percentiles from the same run", exported/saved-1, 0,
+              1e-12, "relative", "stored full-posterior quantiles", identifiers=cells)
 
     outcomes=result("benchmark_outcomes")
     for sh in ("olson","cook"):

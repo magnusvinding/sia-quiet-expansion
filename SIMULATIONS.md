@@ -30,6 +30,10 @@ The model geometry is computed in [model/geometry.py](model/geometry.py). The im
 
 ## Full observer-conditioned results
 
+To rebuild the three `*_conditional_full.csv` files from the included runs, use `python reproduce.py`. For panels 1, 4, 5, 6, 7 and 8, the [exporter](analysis/rebuild_full.py) reads the 5th, 50th and 95th percentiles saved in each run’s `summary.npz` ([Hanson](data/full/hanson/), [Olson](data/full/olson/), [Cook](original/full_posterior/)). As in the [original export](original/full_posterior/export_results.py), only panels 2 and 3 use the second-stage estimates from realized histories. Verification checks all 108 directly exported values against their own runs, separately from comparisons with independent estimates.
+
+The age histograms in panels 4 and 6 have different upper limits across runs. Reinterpreting an older histogram with another run’s limits rescales all three percentiles. Fresh runs save the upper limit in `geometry.npz` as `age_max_gyr`. It is the larger of 8.8 Gyr and the time since the start of the emergence curve plus 0.020 Gyr for Hanson and Olson or 0.005 Gyr for Cook.
+
 These commands regenerate the three full-posterior runs with the sample budgets used for the distributed cache. Each one writes its tables and the four cache files required to replay it.
 
 ```sh

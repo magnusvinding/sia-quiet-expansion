@@ -104,7 +104,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Hanson explanations for empty skies | Reconstructed partition using historical Hanson evidence and exact void terms | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
 | Hanson outcomes for our civilization | Recovered Hanson outcome integrator | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Hanson medians and intervals | Weighted spatial histories and realized-history correction for the Hanson shape | [hanson_conditional_full.csv](replication_results/hanson_conditional_full.csv) |
+| Hanson medians and intervals | Weighted [Hanson histories](data/full/hanson/) with realized launch counts and dates | [hanson_conditional_full.csv](replication_results/hanson_conditional_full.csv) |
 
 ## Olson’s shape
 
@@ -137,7 +137,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Olson explanations for empty skies | Independent histories with the recovered full-posterior estimator. Historical numeric export also available | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
 | Olson outcomes for our civilization | Independent full-posterior histories for the Olson shape | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Olson medians and intervals | Independent histories. Archived numerical quantiles use the corrected stellar-density columns where applicable | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
+| Olson medians and intervals | Weighted [Olson histories](data/full/olson/) with realized launch counts and dates. The [independent comparison](reference/olson_full.csv) uses the corrected stellar-density columns where applicable. | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
 
 ## Cook’s shape
 
@@ -171,7 +171,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Cook explanations for empty skies | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
 | Cook outcomes for our civilization | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Cook medians and intervals | Recovered Cook spatial moments, weighted distributions and realized-history correction | [cook_conditional_full.csv](replication_results/cook_conditional_full.csv) |
+| Cook medians and intervals | Original [Cook moments and weighted distributions](original/full_posterior/) with realized launch counts and dates | [cook_conditional_full.csv](replication_results/cook_conditional_full.csv) |
 
 ## Implications across shapes
 

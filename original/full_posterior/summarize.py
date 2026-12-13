@@ -38,8 +38,12 @@ def exact_zero(j):
                      integral(lambda m:m*np.exp(-m))])
 # Histogram x-coordinates are log10 for positive scale quantities, in Gyr for dates.
 bins=40000
-specs=[(-12,4,True),(-1,10.5,True),(float(G['t'][0]),13.8,False),(0,max(8.8,float(T0-G['t'][0])+.005),False),
-       (-9,8.5,True),(0,max(8.8,float(T0-G['t'][0])+.005),False),(-15,11,True),(-6,4.2,True)]
+# New runs record the range in geometry.npz. Keep the standalone Cook default
+# for legacy geometry. Exports read saved percentiles, not legacy age histograms.
+age_max_gyr = float(G.get('age_max_gyr', max(8.8, float(T0-G['t'][0])+.005)))
+age_axis = (0, age_max_gyr, False)
+specs=[(-12,4,True),(-1,10.5,True),(float(G['t'][0]),13.8,False),age_axis,
+       (-9,8.5,True),age_axis,(-15,11,True),(-6,4.2,True)]
 labels=['Civilizations at our stage per Milky Way stellar mass to date',
         'Quiet expansion origins in our past light cone','Median launch date in our past light cone',
         'Age of the expansion that enveloped us','Stellar mass per territory',
@@ -100,12 +104,17 @@ def main():
     draws=sorted((ROOT/'draws').glob('batch-*.bin'))
     out=ROOT/'intermediates';out.mkdir(exist_ok=True)
     mom=[];bygroup=np.zeros((8,2,8,bins));batchquant=[]
-    for k,path in enumerate(draws):
+    def load_batch(path):
         save=out/(path.stem+'.npz')
         if save.exists():
-            obj=np.load(save);h=obj['hist'];m=obj['mom']
-        else:
-            m,h=batch(path); np.savez_compressed(save,hist=h,mom=m)
+            with np.load(save) as obj:
+                if obj.get('age_max_gyr') == age_max_gyr:
+                    return obj['mom'], obj['hist']
+        m,h=batch(path)
+        np.savez_compressed(save,hist=h,mom=m,age_max_gyr=age_max_gyr)
+        return m,h
+    for k,path in enumerate(draws):
+        m,h=load_batch(path)
         bygroup[k%8]+=h; mom.append(m)
         batchquant.append([[quantile(arr,i) for i,arr in enumerate(hj)] for hj in h])
     mom=np.array(mom);ms=mom.mean(axis=0)

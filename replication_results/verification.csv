@@ -18,6 +18,9 @@ Hanson speed table,archived numerical table,32,32,0.00013847740883932147,percent
 Cook speed table,original histories,32,32,0.0,percentage points,archive and original-seed comparisons
 Hanson joint q and v bars,original speed nodes,660,660,5.329070518200751e-15,percentage points,archive and original-seed comparisons
 Hanson posterior v above 0.5,original speed nodes,8,8,0.0,percentage points,archive and original-seed comparisons
+hanson conditional percentiles from the same run,stored full-posterior quantiles,36,36,3.219646771412954e-15,relative,archive and original-seed comparisons
+olson conditional percentiles from the same run,stored full-posterior quantiles,36,36,3.3306690738754696e-16,relative,archive and original-seed comparisons
+cook conditional percentiles from the same run,stored full-posterior quantiles,36,36,5.88418203051333e-15,relative,archive and original-seed comparisons
 olson explanations and outcomes,independent simulation,64,64,0.03389435625000203,percentage points,independent estimator comparisons
 olson eight conditional distributions,independent spatial histories,48,48,0.009212950776520179,relative,independent estimator comparisons
 cook explanations and outcomes,original spatial moments,64,64,4.822254595637787e-09,percentage points,archive and original-seed comparisons

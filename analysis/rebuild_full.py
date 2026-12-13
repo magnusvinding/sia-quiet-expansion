@@ -7,10 +7,18 @@ import subprocess
 import sys
 import tempfile
 
-from common import MAIN, ROOT, simulation_compiler
+from common import MAIN, PRIORS, ROOT, simulation_compiler
 
 ENGINE = ROOT/"original"/"full_posterior"
 CACHE_FILES = ("geometry.npz", "summary.npz", "quantile_jobs.csv", "spatial_draws.txt")
+# Padding above the maximum physical age for the two elapsed-time histograms.
+# These reproduce the bin edges used in the distributed runs.
+AGE_PADDING_GYR = {"hanson": .020, "olson": .020, "cook": .005}
+
+
+def cache_source(shape, base=ROOT/"data"/"full"):
+    path = base/shape
+    return ENGINE if shape == "cook" and not path.exists() else path
 
 
 def invoke(directory, *args):
@@ -30,8 +38,9 @@ def setup(directory, shape):
 
 def simulate(directory, shape, args):
     setup(directory, shape)
-    for filename in ("prepare_speed.py", "geometry_tables.py", "prepare_spatial.py"):
-        invoke(directory, filename)
+    invoke(directory, "prepare_speed.py")
+    invoke(directory, "geometry_tables.py", "--age-padding-gyr", AGE_PADDING_GYR[shape])
+    invoke(directory, "prepare_spatial.py")
     compiler = simulation_compiler()
     for name in ("full_history", "measure_origins"):
         subprocess.run([compiler, "-O3", "-std=c++17", name+".cpp", "-o", name], cwd=directory, check=True)
@@ -45,13 +54,21 @@ def simulate(directory, shape, args):
 def export(directory, shape, out):
     import numpy as np
     import pandas as pd
-    from common import PRIORS, Q_PRIORS
     sys.path.insert(0, str(directory))
-    from summarize import labels, units, quantile, scenarios, QPRIORS
-    summary = np.load(directory/"summary.npz")
+    from summarize import labels, units, scenarios, QPRIORS, P05
+    # As in original/full_posterior/export_results.py, use each run's own
+    # percentiles. Older histograms do not record their bin edges.
+    with np.load(directory/"summary.npz") as summary:
+        moments = summary["mom"]
+        quantiles = summary["quantiles"]
     realized = pd.read_csv(directory/"realized_quantiles.csv")
+    jobs = pd.read_csv(directory/"quantile_jobs.csv")
+    targets = quantiles[jobs.j, jobs.metric, jobs.ip]
+    np.testing.assert_allclose(jobs.target.to_numpy(), targets, rtol=1e-12, atol=0,
+                               err_msg=f"{shape}: launch histories target a different run")
+    if len(realized) != 12 or not realized.replicates.eq(jobs.rep.nunique()).all():
+        raise ValueError(f"{shape}: incomplete realized launch histories")
     summaries = []
-    moments = summary["mom"]
     for j, prior in enumerate(PRIORS):
         values = scenarios(j, moments.mean(axis=0)[j])
         for n, qprior in enumerate(QPRIORS):
@@ -63,11 +80,15 @@ def export(directory, shape, out):
     rows = []
     for j, prior in enumerate(PRIORS):
         for i, (label, unit) in enumerate(zip(labels, units)):
-            values = quantile(summary["hist"][j, i], i)
+            values = quantiles[j, i]
             if i in (1, 2):
-                values = realized[(realized.mu0_prior==prior)&(realized.metric==i)].sort_values("p").estimate
+                # Only launch counts and dates have a second-stage correction.
+                direct = realized[(realized.mu0_prior==prior)&(realized.metric==i)].sort_values("p")
+                np.testing.assert_array_equal(direct.p.to_numpy(), P05)
+                np.testing.assert_allclose(direct.proxy.to_numpy(), values, rtol=1e-12, atol=0,
+                                           err_msg=f"{shape} {prior} panel {i+1}: inconsistent histogram scale")
+                values = direct.estimate.to_numpy()
             rows.append([shape, prior, i+1, label, unit, *values])
-    out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows, columns=["shape","mu0_prior","panel","quantity","unit","p05","median","p95"]).to_csv(
         out/(shape+"_conditional_full.csv"),index=False)
 
@@ -104,7 +125,7 @@ def main():
                     shutil.copy(work/name,cache/name)
         else:
             setup(work, args.shape)
-            source = ENGINE if args.shape == "cook" and not cache.exists() else cache
+            source = cache_source(args.shape, args.cache.resolve())
             for name in CACHE_FILES:
                 shutil.copy(source/name, work/name)
             invoke(work, "correct_quantiles.py", "correct")
