@@ -171,6 +171,23 @@ Each bar gives the posterior probability of one pair of bins. The μ labels give
 
 The [speed figure calculation](original/hanson_speed/qv_calculate.py) integrates an interpolated curve for each q bin. The [speed table calculation](original/hanson_speed/analyze_speed.py) uses Simpson’s rule on the combined weights. For the four panels shown, the two estimates of P(q ≥ 90%) differ by less than 0.000065 percentage points. The [original comparison](original/hanson_speed/qv_posterior_results.json) records the differences under `checks_against_speed_table`.
 
+## Full SIA posterior figures
+
+Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `replication_results/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) uses Inter when available. Other fonts and Matplotlib versions can change the spacing.
+
+In the first three rows, replace `<shape>` with `hanson`, `olson` or `cook`.
+
+| PNG | What it shows | Input |
+| --- | --- | --- |
+| `<shape>_explanations.png` | Four explanations for empty skies | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 1 |
+| `<shape>_expansion_outcomes.png` | Four outcomes for our civilization | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 2 |
+| `<shape>_conditional_medians.png` | Medians and 5th–95th percentile ranges inside quiet territory | [Hanson](replication_results/hanson_conditional_full.csv), [Olson](replication_results/olson_conditional_full.csv) or [Cook](replication_results/cook_conditional_full.csv) |
+| `eight_shape_territory_medians.png` | Medians inside quiet territory across eight emergence shapes | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
+
+Both bar charts use uniform priors over p and v. Each bar uses the full percentages from the table. The printed labels round independently, so their sum can differ from 100%. The share inside quiet territory in the first chart equals the sum of the two inside shares in the second.
+
+The medians condition on being inside quiet territory. All four priors over q yield the same conditional distributions because the point mass at q = 0 contributes no weight inside quiet territory. The three individual figures and the eight-shape comparison use separate simulation estimates, so their medians can differ slightly. The combined `--figures` command also retains `conditional_territories.png`, a view of the same eight-shape table without numerical labels on the dots.
+
 ## Weight surfaces
 
 To render all three emergence shapes at the viewing angle used in the essay, run this command from the repository root.

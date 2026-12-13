@@ -10,11 +10,13 @@ def render(out):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FuncFormatter, NullFormatter, PercentFormatter
 
+    import essay_figures
     import hanson_figures
 
     figdir=out/"figures"
     figdir.mkdir(exist_ok=True)
     hanson_figures.render(out, figdir)
+    essay_figures.render(out, figdir)
 
     colors=("#2869a6","#c35a22","#387958")
     names=("Hanson et al.","Olson","Cook")
@@ -34,6 +36,7 @@ def render(out):
     fig.savefig(figdir/"decision_dates.png",dpi=160)
     plt.close(fig)
 
+    # Keep the original comparison alongside the essay version with numerical labels.
     data=pd.read_csv(out/"eight_shape_territories.csv")
     metrics=(("stellar_mass_MW","Stellar mass per territory (Milky Way equivalents)"),("distance_Mly","Comoving distance to origin (million light-years)"),
              ("civs_per_MW","Civilizations per Milky Way stellar mass"),("civs_per_quiet_territory","Civilizations per quiet territory"))

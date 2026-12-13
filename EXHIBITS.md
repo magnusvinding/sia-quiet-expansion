@@ -102,9 +102,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Hanson explanations for empty skies | Reconstructed partition using historical Hanson evidence and exact void terms | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Hanson outcomes for our civilization | Recovered Hanson outcome integrator | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Hanson medians and intervals | Weighted [Hanson histories](data/full/hanson/) with realized launch counts and dates | [hanson_conditional_full.csv](replication_results/hanson_conditional_full.csv) |
+| [Hanson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Reconstructed partition using historical Hanson evidence and exact void terms | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Hanson outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Recovered Hanson outcome integrator | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Hanson medians and intervals](SIMULATIONS.md#full-sia-posterior-figures) | Weighted [Hanson histories](data/full/hanson/) with realized launch counts and dates | [hanson_conditional_full.csv](replication_results/hanson_conditional_full.csv) |
 
 ## Olson’s shape
 
@@ -135,9 +135,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Olson explanations for empty skies | Independent histories with the recovered full-posterior estimator. Historical numeric export also available | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Olson outcomes for our civilization | Independent full-posterior histories for the Olson shape | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Olson medians and intervals | Weighted [Olson histories](data/full/olson/) with realized launch counts and dates. The [independent comparison](reference/olson_full.csv) uses the corrected stellar-density columns where applicable. | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
+| [Olson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Independent histories with the recovered full-posterior estimator. Historical numeric export also available | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Olson outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Independent full-posterior histories for the Olson shape | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Olson medians and intervals](SIMULATIONS.md#full-sia-posterior-figures) | Weighted [Olson histories](data/full/olson/) with realized launch counts and dates. The [independent comparison](reference/olson_full.csv) uses the corrected stellar-density columns where applicable. | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
 
 ## Cook’s shape
 
@@ -169,16 +169,16 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Cook explanations for empty skies | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Cook outcomes for our civilization | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
-| Cook medians and intervals | Original [Cook moments and weighted distributions](original/full_posterior/) with realized launch counts and dates | [cook_conditional_full.csv](replication_results/cook_conditional_full.csv) |
+| [Cook explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Cook outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Recovered full Cook estimator and original moments | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Cook medians and intervals](SIMULATIONS.md#full-sia-posterior-figures) | Original [Cook moments and weighted distributions](original/full_posterior/) with realized launch counts and dates | [cook_conditional_full.csv](replication_results/cook_conditional_full.csv) |
 
 ## Implications across shapes
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Quiet occupation across eight shapes | Integration of archived evidence components with a separate estimate from spatial histories | [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv) |
-| Territory medians across eight shapes | Original seeded eight-shape calculation and archived quantiles | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
+| [Territory medians across eight shapes](SIMULATIONS.md#full-sia-posterior-figures) | Original seeded eight-shape calculation and archived quantiles | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
 
 ## Are the upper tails of our priors over μ₀ and q too high?
 
