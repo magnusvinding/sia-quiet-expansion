@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from common import MAIN, PRIORS, Q_PRIORS, ROOT, exact_evidence
+from rare import checks as small_q_checks, high_abundance
 
 ORIGINAL = ROOT / "original"
 PRIOR_NAMES = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff", "soft_cutoff_7": "Soft cutoff"}
@@ -64,10 +65,18 @@ def hanson_tables(work, out):
     for row in read(tables / "quiet_probabilities.json")["rows"]:
         for cell in row["cells"]:
             rows.append([row["mu"], cell["q"], cell["quiet_probability"], np.nan, "stratified counts and exact controls"])
+    intervals = small_q_checks(low, out).set_index(["mu", "q_min", "q_max"], verify_integrity=True)
     previous = pd.DataFrame(read(low / "results.json")["results"])
     for mu in (100, 1000):
         cells = previous[previous.mu == mu].set_index("q")
-        for q in (0., .1, .5, .9, .99, 1.):
+        for q in (0., .0001, .1, .5, .9, .99, 1.):
+            if q == .0001:
+                # The rare-event estimate covers the entire interval, including its lower endpoint.
+                interval = intervals.loc[mu, q, .01]
+                rows.append([mu, q, interval.inside_probability_lower_estimate,
+                             interval.ln_outside_probability_upper_estimate,
+                             "rare-event lower estimate over 0.0001 <= q <= 0.01"])
+                continue
             if q != .1:
                 cell = cells.loc[q]
                 rows.append([mu, q, cell.PQ, cell.get("log_probability_unoccupied"), cell.get("occupation_method") if q not in (0,1) else "exact endpoint"])
@@ -80,8 +89,6 @@ def hanson_tables(work, out):
             rows.append([mu,q,-np.expm1(log_upper),log_upper,"lower estimate from bracketing the outside and total weights"])
     write(pd.DataFrame(rows,columns=["mu","q","inside_probability_or_lower_estimate","ln_outside_probability_or_upper","method"]),out,"hanson_fixed_occupancy")
 
-    from rare import checks, high_abundance
-    checks(low,out)
     high_abundance(out)
 
 

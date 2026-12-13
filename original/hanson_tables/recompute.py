@@ -104,7 +104,7 @@ def combine():
         prob[0]=[np.exp(-mu),0];prob[1]=p1
         assert np.isclose(prob.sum(),1.,atol=1e-12)
         cells=[]
-        for q in [0.,.1,.5,.9,.99,1.]:
+        for q in [0.,.0001,.1,.5,.9,.99,1.]:
             power=q**np.arange(43)
             F=float((power[:,None]*prob).sum())
             FQ=float((power*prob[:,1]).sum())

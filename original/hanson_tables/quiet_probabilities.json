@@ -15,6 +15,12 @@
           "relative_SIA_weight": 0.24596031111569497
         },
         {
+          "q": 0.0001,
+          "empty_sky_probability": 0.9048464719311538,
+          "quiet_probability": 1.2548467828180916e-06,
+          "relative_SIA_weight": 0.2459627722195733
+        },
+        {
           "q": 0.1,
           "empty_sky_probability": 0.9139361609590828,
           "quiet_probability": 0.001253574545710374,
@@ -59,6 +65,12 @@
           "relative_SIA_weight": 1.0
         },
         {
+          "q": 0.0001,
+          "empty_sky_probability": 0.36791646167034747,
+          "quiet_probability": 1.3005914349455596e-05,
+          "relative_SIA_weight": 1.0001006321494543
+        },
+        {
           "q": 0.1,
           "empty_sky_probability": 0.40679798489473135,
           "quiet_probability": 0.012869200345749204,
@@ -101,6 +113,12 @@
           "empty_sky_probability": 4.5399929762484854e-05,
           "quiet_probability": 0.0,
           "relative_SIA_weight": 0.0012340980408667955
+        },
+        {
+          "q": 0.0001,
+          "empty_sky_probability": 4.54501441985365e-05,
+          "quiet_probability": 0.00021756407832912016,
+          "relative_SIA_weight": 0.0012354630107572506
         },
         {
           "q": 0.1,

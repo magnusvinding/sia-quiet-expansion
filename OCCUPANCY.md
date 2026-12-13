@@ -16,6 +16,10 @@ For v = 0.5, μ ≥ 100 and q ≥ 0.9, the lower bound is 1 − exp(−11.25), a
 
 ## Low quiet fractions
 
+The 0.01% column uses two calculations. At μ = 0.1, 1 and 10, [recompute.py](original/hanson_tables/recompute.py) weights the saved launch counts by qᴷ at q = 0.0001. The resulting probabilities are 0.000125%, 0.00130% and 0.0218%, respectively.
+
+At μ = 100 and 1,000, the table uses the numerical lower estimates for the interval 0.0001 ≤ q ≤ 0.01. Both entries appear as ≈100%. The CSV also gives the upper estimates for the log probability of being outside quiet territory, since the probability of being inside can round to 1 in floating-point arithmetic.
+
 At μ = 100, the [archived rare-event checks](replication_results/hanson_small_q_checks.csv) gave interval-by-interval numerical lower estimates above 99.995% across q from 0.0001 to 1. There are also checks at μ = 1,000 and 10,000. These estimates use finite simulation samples. An additional [change-of-measure bound](replication_results/hanson_high_abundance_occupancy_bound.csv) with numerical quadrature supports near-unit occupancy throughout μ ≥ 50,000 for q ≥ 0.0001. Neither result establishes the whole continuum down to μ = 100 at every small q.
 
 The article’s headline probabilities come from integrating the matching and inside-territory weights over the parameter priors. This fixed-parameter statement is one way to interpret those calculations.

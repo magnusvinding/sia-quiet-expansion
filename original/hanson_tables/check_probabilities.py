@@ -23,7 +23,7 @@ def calculate(mu,subset):
     scale=target/raw[2:].sum(axis=0)
     p=raw.copy();p[2:]*=scale;p[0]=[np.exp(-mu),0];p[1]=p1
     out=[]
-    for q in [.1,.5,.9,.99]:
+    for q in [.0001,.1,.5,.9,.99]:
         power=q**np.arange(43)
         den=float((power[:,None]*p).sum());num=float(power@p[:,1]);pq=num/den
         average=(power[2:,None]*raw[2:]).sum(axis=0)/raw[2:].sum(axis=0)

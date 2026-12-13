@@ -78,9 +78,22 @@ def verify(out, spatial_replays=0):
     archived = pd.DataFrame([(row["mu"], cell["q"], cell["quiet_probability"])
                              for row in low_rates for cell in row["cells"]],
                             columns=["mu", "q", "quiet_probability"])
-    joined = pair(archived, result("hanson_fixed_occupancy"), ["mu", "q"], 18)
+    fixed = result("hanson_fixed_occupancy")
+    expected_cells = pd.MultiIndex.from_product(
+        [[.1, 1., 10., 100., 1000.], [0., .0001, .1, .5, .9, .99, 1.]], names=["mu", "q"])
+    if not fixed.set_index(["mu", "q"]).index.sort_values().equals(expected_cells):
+        raise AssertionError("Unexpected or missing cells in the Hanson occupancy table")
+    joined = pair(archived, fixed, ["mu", "q"], 18)
     check("Hanson stratified quiet occupation", joined.inside_probability_or_lower_estimate,
           joined.quiet_probability, 1e-12, "probability", "original histories")
+
+    # The original 18-cell reference predates the 0.01% column. Compare its
+    # low-rate entries with the pooled percentages from check_probabilities.py.
+    small_q = fixed.loc[fixed.q == .0001].set_index("mu")
+    check("Hanson quiet occupation at q = 0.01%",
+          100 * small_q.loc[[.1, 1, 10], "inside_probability_or_lower_estimate"],
+          [.00012548467828180917, .0013005914349455596, .021756407832912016],
+          1e-12, "percentage points", "pooled stratified histories")
 
     # Unsuppressed frequencies are proportional to abundance at fixed shape.
     planets = result("planet_frequencies")
@@ -237,6 +250,18 @@ def verify(out, spatial_replays=0):
     occ=result("hanson_small_q_checks")
     if len(occ)!=21 or not (occ.inside_probability_lower_estimate>.999).all():
         raise AssertionError("Unexpected low-q occupancy diagnostic")
+    # Both high-rate cells round to 100%. The archived log estimates distinguish them.
+    high = small_q.loc[[100, 1000]]
+    interval = occ.loc[(occ.q_min == .0001) & (occ.q_max == .01)]
+    interval = interval.set_index("mu", verify_integrity=True).loc[high.index]
+    check("Hanson outside upper estimates at q = 0.01%", high.ln_outside_probability_or_upper,
+          [-36.2769519859169, -226.4317975705547], 1e-9, "log probability", "archived rare-event estimates")
+    if not (np.array_equal(high.inside_probability_or_lower_estimate, interval.inside_probability_lower_estimate)
+            and np.array_equal(high.ln_outside_probability_or_upper, interval.ln_outside_probability_upper_estimate)):
+        raise AssertionError("The Hanson 0.01% column disagrees with the rare-event interval estimates")
+    if not np.allclose(high.inside_probability_or_lower_estimate, -np.expm1(high.ln_outside_probability_or_upper),
+                       rtol=0, atol=1e-15):
+        raise AssertionError("Inconsistent inside and outside estimates in the Hanson 0.01% column")
     bound=result("hanson_high_abundance_occupancy_bound")
     if not (bound.ln_outside_probability_upper+bound.absolute_quadrature_change<0).all():
         raise AssertionError("High-abundance change-of-measure bound failed")

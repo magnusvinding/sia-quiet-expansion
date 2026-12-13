@@ -62,8 +62,11 @@ def checks(path,output):
                 bounds.append(min(0.,shell(hi)-lower))
             u=max(bounds)
             records.append([label,a,b,u,-np.expm1(u)])
-    pd.DataFrame(records,columns=["mu","q_min","q_max","ln_outside_probability_upper_estimate","inside_probability_lower_estimate"]).to_csv(
-        output/"hanson_small_q_checks.csv",index=False)
+    estimates = pd.DataFrame(records, columns=[
+        "mu", "q_min", "q_max", "ln_outside_probability_upper_estimate", "inside_probability_lower_estimate"
+    ])
+    estimates.to_csv(output / "hanson_small_q_checks.csv", index=False)
+    return estimates
 
 
 def high_abundance(output):

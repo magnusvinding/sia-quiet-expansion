@@ -58,7 +58,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
 | [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ · [Script](videos/emergence_rate.py) | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
 | High-q relative-weight surface | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) |
-| Quiet territory at fixed μ and q | Recovered stratified calculation and reconstructed or bounded high-μ cells | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
+| Quiet territory at fixed μ and q | Stratified calculation at low μ and rare-event estimates at high μ, including the [0.01% column](OCCUPANCY.md#low-quiet-fractions) | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
 | Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
 | Galactic scales at fixed μ | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
 

@@ -3,6 +3,7 @@ Decision-date posterior from original histograms,original histories,30,30,0.0,pe
 Cook fixed-p posterior Pr_q_ge_90,original histories,8,8,0.0,probability,archive and original-seed comparisons
 Cook fixed-p posterior Pr_inside_quiet,original histories,8,8,0.0,probability,archive and original-seed comparisons
 Hanson stratified quiet occupation,original histories,18,18,8.326672684688674e-17,probability,archive and original-seed comparisons
+Hanson quiet occupation at q = 0.01%,pooled stratified histories,3,3,2.01574867908505e-15,percentage points,archive and original-seed comparisons
 Inverse scaling of planets per civilization with abundance,analytic,30,30,3.3306690738754696e-16,ratio,analytic and normalization checks
 Reciprocal planet frequencies,analytic,30,30,2.220446049250313e-16,ratio,analytic and normalization checks
 Simulated observer allocation and equivalent mixture prior,analytic,6,6,1.4210854715202004e-14,percentage points,analytic and normalization checks
@@ -38,6 +39,7 @@ SIA in the SSA comparison inside_quiet_given_evidence_pct,original mixed-prior m
 SSA comparison prior probability for q >= 90%,analytic,6,6,0.0,percentage points,analytic and normalization checks
 Introductory SIA example,analytic,3,3,0.0,percentage points,analytic and normalization checks
 Main shape light-cone integrals,original geometry,3,3,3.455099385973881e-05,Gly³ Gyr,archive and original-seed comparisons
+Hanson outside upper estimates at q = 0.01%,archived rare-event estimates,2,2,0.0,log probability,archive and original-seed comparisons
 Independent eight-shape occupancy,independent spatial histories,64,64,0.01497574985002359,percentage points,independent estimator comparisons
 hanson speed estimators,independent spatial histories,32,32,0.007856593042916415,percentage points,independent estimator comparisons
 cook speed estimators,independent spatial histories,32,32,0.007052246142222884,percentage points,independent estimator comparisons
