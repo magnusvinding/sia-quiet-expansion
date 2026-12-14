@@ -7,7 +7,7 @@ from scipy.stats import poisson
 from analyze import Q,X,MUS,MEAN,OUT,hist_fixed,samples,log_pgf
 
 def make_surface():
-    fixed=hist_fixed(None,np.load(OUT/'one_source.npz')['mass'])
+    fixed,_=hist_fixed(None,np.load(OUT/'one_source.npz')['mass'])
     highq=1-10.**(-np.linspace(1.,8.,176))
     qgrid=np.unique(np.r_[np.linspace(0,1,141),highq,Q])
     logs=np.empty((53,len(qgrid))); ids=np.arange(209)

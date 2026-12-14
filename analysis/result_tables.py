@@ -111,6 +111,13 @@ def read_table(path):
             values = values[~((values == -np.inf) & (table.q.to_numpy() == 0))]
         if np.isinf(values).any():
             raise ValueError(f"infinite value in {col}")
+    if path.stem == "cook_point_weights":
+        se = table["relative_MC_SE"]
+        bounds = table["weight_status"] == "bounded below reporting threshold"
+        if not (se.isna().equals(bounds) and table["relative_SIA_weight"].isna().equals(bounds)):
+            raise ValueError("the weight and relative_MC_SE must be blank exactly where only bounds are reported")
+        if (se < 0).any() or (se[table["weight_method"] == "exact"] != 0).any():
+            raise ValueError("relative_MC_SE must be nonnegative and zero for exact weights")
     return table
 
 

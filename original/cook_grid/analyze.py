@@ -42,6 +42,8 @@ def hist_fixed(half, single):
         np.add.at(shell,(z[:,0],z[:,1]),z[:,2])
     # Axes are potential count N, accepted count K, and reached indicator J.
     prob=np.zeros((209,209,2))
+    variance=np.zeros((209,len(Q)))
+    powers=Q[:,None]**np.arange(209)
     prob[0,0,0]=1
     prob[1,1]=[1-V**3,V**3]
     for n in range(2,209):
@@ -52,10 +54,20 @@ def hist_fixed(half, single):
             p1=single[n,j]
             prob[n,1,j]=p1
             counts=hist[2:n+1]
-            assert counts.sum()>0 and pj >= p1
-            prob[n,2:n+1,j]=(pj-p1)*counts/counts.sum()
+            size=counts.sum()
+            if size<2 or pj<p1:
+                raise ValueError(f"Invalid fixed-count stratum N={n}, J={j}")
+            prob[n,2:n+1,j]=(pj-p1)*counts/size
+
+            # Only K >= 2 is sampled. The K = 1 mass and P(J | N) are known.
+            # Estimate Var(mean(q^K)) within each independent (N,J) stratum.
+            # Center first to avoid subtracting nearly equal moments near q = 1.
+            freq=counts/size
+            values=powers[:,2:n+1]
+            centered=values-(values@freq)[:,None]
+            variance[n]+=(pj-p1)**2 * ((centered**2)@freq)/(size-1)
     assert np.max(np.abs(prob.sum(axis=(1,2))-1))<2e-12
-    return prob
+    return prob,variance
 
 
 def qkernel(k,lo,hi):
@@ -97,7 +109,7 @@ def first_source_estimate(index,mu,q):
 
 def posterior_nodes(half=None, details=False):
     single=np.load(OUT/'one_source.npz')['mass']
-    fixed=hist_fixed(half,single)
+    fixed,fixed_variance=hist_fixed(half,single)
     bins=list(zip(EDGES[:-1],EDGES[1:]))+[(0.,1.),(0.,.9)]
     indices=np.arange(209.)
     fixed_kernel=np.stack([qkernel(indices,lo,hi)[0] for lo,hi in bins],axis=1)
@@ -108,7 +120,10 @@ def posterior_nodes(half=None, details=False):
         raw=samples('grid',i,half);k=np.where(raw>=0,raw,-1-raw)
         j=(raw>=0)
         if mu<=100:
-            mix=np.tensordot(poisson.pmf(indices,mu),fixed,axes=(0,0))
+            pn=poisson.pmf(indices,mu)
+            mix=np.tensordot(pn,fixed,axes=(0,0))
+            # Independent estimates combine with squared Poisson weights.
+            fixed_se=np.sqrt((pn**2)@fixed_variance)
             pk=mix.sum(axis=1)
             kr=pk@fixed_kernel
             o=float(mix[:,0]@fixed_kernel[:,-2])
@@ -138,7 +153,7 @@ def posterior_nodes(half=None, details=False):
                          mean_K_simulated=k.mean(),SE_mean_K=se,z_mean_K=(k.mean()-mean)/se,
                          sd_K=k.std(ddof=1),min_sample_K=k.min(),max_sample_K=k.max(),
                          reached_fraction_simulated=j.mean(),reached_fraction_exact=-np.expm1(-mu*V**3)))
-        for q in Q:
+        for iq,q in enumerate(Q):
             lb=quiet_lower(mu,q,enc)
             if q not in [0.,1.]: lb=min(lb,1-2e-15)
             upper=(1+np.log(mu)+fine_slab_bound(mu,q,slabs)) if q not in [0.,1.] else (1+np.log(mu)-(mu if q==0 else 0))
@@ -150,7 +165,7 @@ def posterior_nodes(half=None, details=False):
                 powq=q**indices
                 p=pk@powq;logp=np.log(p); frac=(mix[:,1]@powq)/p
                 method='fixed-count strata with exact zero- and one-launch masses'
-                rse=None;status='estimate';frac_method='stratified MC'
+                rse=fixed_se[iq]/p;frac_method='stratified MC'
                 if lb>.999:
                     frac=None;frac_method='coverage lower bound'
             else:
@@ -162,13 +177,18 @@ def posterior_nodes(half=None, details=False):
                     frac=None;frac_method='coverage lower bound'
                 else:
                     frac=np.mean(np.exp(np.log(q)*k-logp)*j);frac_method='direct MC'
-                status='estimate' if rse<=.1 else 'rare-tail estimate; low precision'
             logw=1+np.log(mu)+logp
             lowlogp=max(-mu*(1-q),mean*np.log(q) if q>0 else -mu)
             loglo=(1+np.log(mu)+lowlogp)/LN10
-            if q not in [0.,1.] and upper<np.log(1e-4):status='bounded below reporting threshold'
-            if q not in [0.,1.] and logw<np.log(1e-4) and status=='estimate':
-                status='estimated below reporting threshold'
+            if q not in (0.,1.):
+                # Report bounds and sub-threshold weights first. The SE field
+                # still records the precision of every numeric estimate.
+                if upper<np.log(1e-4):
+                    status='bounded below reporting threshold'
+                elif logw<np.log(1e-4):
+                    status='estimated below reporting threshold'
+                else:
+                    status='estimate' if rse<=.1 else 'rare-tail estimate; low precision'
             # If a rare tail has a rigorous upper bound below the reporting
             # threshold, publish the bound rather than spurious tiny digits.
             blank=status=='bounded below reporting threshold'
@@ -184,7 +204,7 @@ def posterior_nodes(half=None, details=False):
                 log10_relative_inside_weight_lower_bound=loglo+np.log10(lb) if lb else -np.inf,
                 log10_relative_inside_weight_upper_bound=upper/LN10 if q else -np.inf,
                 conditional_quiet_probability_lower_bound=lb,conditional_method=frac_method,
-                relative_MC_SE='' if rse is None or blank else rse,weight_method=method,weight_status=status))
+                relative_MC_SE='' if blank else rse,weight_method=method,weight_status=status))
     if details:
         write_table('weights_and_territory.csv',weight_rows);write_table('launch_simulation_checks.csv',diag)
     return np.array(node),np.array(outside)

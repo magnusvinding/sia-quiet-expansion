@@ -131,6 +131,14 @@ python surface.py
 
 If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.
 
+### Cook point-weight uncertainty
+
+In [cook_point_weights.csv](replication_results/cook_point_weights.csv), `relative_MC_SE` is the Monte Carlo standard error divided by the estimated weight. Multiply by 100 for a percentage. Exact endpoints have zero sampling error. Rows that report only bounds leave both the estimate and its error blank.
+
+For μ ≤ 100, [analyze.py](original/cook_grid/analyze.py) treats the zero- and one-launch probabilities as known. For each potential count N and reach indicator J, it calculates the sample variance of qᴷ among histories with K ≥ 2 and divides by the number of such histories. It multiplies this variance of the mean by the square of the stratum’s probability, including the Poisson probability of N. The independent contributions add in variance. The overall weight normalization cancels in the relative error.
+
+The reporting threshold takes precedence in `weight_status`. Among the 131 fixed-count point estimates, only μ ≈ 56.23, q = 0.5 has a relative standard error above 10% (16.44%). Its relative weight of about 8.23 × 10⁻⁸ is already labeled `estimated below reporting threshold`. Treat that estimate as low precision. For weights at or above 10⁻⁴, relative errors above 10% receive the low-precision label.
+
 ## Original speed calculations
 
 In `original/cook_speed/`, the sequence is

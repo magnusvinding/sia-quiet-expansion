@@ -13,3 +13,5 @@ These are machine-readable exports from earlier calculations. The verification c
 | Decision-date posteriors | [Original date-specific export](../original/decision_dates/quiet-expansion-by-date.csv) |
 
 The historical exports retain their field names and units. In the mixed-prior export, `Proposed` denotes the prior with 50% at zero, 49% below 0.999 and 1% at or above 0.999. In the Olson full posterior, columns ending in `_at_172931` give the affected quantities using 172,931 Milky Way equivalents per comoving Gly³.
+
+[The Cook grid](cook_grid.csv) preserves the original export, including blank standard errors for fixed-count strata. The [regenerated table](../replication_results/cook_point_weights.csv) adds the [relative Monte Carlo standard errors](../SIMULATIONS.md#cook-point-weight-uncertainty) for the 131 fixed-count rows that report a weight.

@@ -89,6 +89,21 @@ class ReplicationTests(unittest.TestCase):
                 self.assertIn(path.name, self.verify(False))
                 self.assertFalse((self.out / "verification.csv").exists())
 
+    def test_cook_fixed_count_uncertainty(self):
+        rows = read_rows(RESULTS / "cook_point_weights.csv")
+        fixed = {(float(r["mu"]), float(r["q"])): float(r["relative_MC_SE"]) for r in rows
+                 if r["weight_method"].startswith("fixed-count") and r["relative_SIA_weight"]}
+        self.assertEqual(len(fixed), 131)
+        self.assertTrue(all(se > 0 for se in fixed.values()))
+        # Independent propagation from the two sets of archived count histograms.
+        self.assertAlmostEqual(fixed[100., .9], .002728932068956098, places=14)
+        self.assertAlmostEqual(fixed[100., .99], .0002114489366084321, places=14)
+        self.assertEqual([(round(mu, 2), q) for (mu, q), se in fixed.items() if se > .1], [(56.23, .5)])
+
+        self.copy_results()
+        self.change("cook_point_weights", "relative_MC_SE", "", mu="100.0", q="0.9")
+        self.assertIn("relative_MC_SE", self.verify(False))
+
     def test_archived_generators_keep_bundled_files_separate(self):
         for name in ("hanson_production", "hanson_surface", "olson_grid", "olson_surface", "mixed_prior"):
             shutil.copytree(ROOT / "original" / name, self.work / name,
