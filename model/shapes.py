@@ -7,6 +7,8 @@ from functools import lru_cache
 import numpy as np
 from scipy.special import expit, hyp1f1, roots_legendre
 
+# Median of Cook's truncated 5 * 10**X sampler in Gyr, X exponential
+# with scale 0.71. See CALCULATIONS.md for the source and the printed alternative.
 MAX_LIFETIME = 15.36995679983271
 HARD_WAIT = 1e10
 EXTRA_WAIT = np.sqrt(0.45)
