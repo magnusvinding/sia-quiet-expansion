@@ -54,6 +54,13 @@ class ReplicationTests(unittest.TestCase):
         self.copy_results()
         self.verify(True)
 
+    def test_weak_high_abundance_bound_fails(self):
+        self.copy_results()
+        # A negative log bound alone permits almost all observers to be outside.
+        self.change("hanson_high_abundance_occupancy_bound", "ln_outside_probability_upper",
+                    "-0.01", mu="50000.0")
+        self.assertIn("P(outside) < 1e-9", self.verify(False))
+
     def test_corrupted_probabilities_paths_and_realized_percentiles_fail(self):
         self.copy_results()
         prior = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="A")

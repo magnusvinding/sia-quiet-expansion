@@ -384,9 +384,14 @@ def numerical_checks(out):
     if not np.allclose(high.inside_probability_or_lower_estimate, -np.expm1(high.ln_outside_probability_or_upper),
                        rtol=0, atol=1e-15):
         raise AssertionError("Inconsistent inside and outside estimates in the Hanson 0.01% column")
-    bound=result("hanson_high_abundance_occupancy_bound")
-    if not (bound.ln_outside_probability_upper+bound.absolute_quadrature_change<0).all():
-        raise AssertionError("High-abundance change-of-measure bound failed")
+    bound = result("hanson_high_abundance_occupancy_bound")
+    if (sorted(bound.mu) != [5e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
+            or not (bound.q_min == .0001).all()):
+        raise AssertionError("Unexpected high-abundance occupancy grid")
+    # Allow for the observed quadrature change and require P(outside) below one in a billion.
+    log_upper = bound.ln_outside_probability_upper + bound.absolute_quadrature_change
+    if (bound.absolute_quadrature_change < 0).any() or not (log_upper < np.log(1e-9)).all():
+        raise AssertionError("High-abundance change-of-measure bound must give P(outside) < 1e-9")
     f=result("eight_shape_occupancy_independent")
     t=pair(f,result("eight_shape_occupancy"),["shape","mu0_prior","q_prior"],64)
     check("Independent eight-shape occupancy",t.inside_percent_x,t.inside_percent_y,.05,"percentage points","independent spatial histories")
