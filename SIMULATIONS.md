@@ -1,6 +1,16 @@
 # Running the simulations
 
-`python reproduce.py` is the short replay. It integrates priors, computes probabilities and quantiles, and runs the numerical checks using the included data. This guide covers regenerating the expensive inputs. Run the commands below in a separate working copy of the repository if you want to preserve the published inputs for comparison. The native samplers require a C++17 compiler. The fast spatial, full-posterior and mixed-prior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
+`python reproduce.py` is the short replay. It integrates priors, computes probabilities and quantiles, and runs the numerical checks using the included data. This guide covers regenerating the expensive inputs.
+
+**Use a separate copy for production runs.** Several historical scripts under `original/` replace inputs that the short replay reads. Interrupting a run can leave those files incomplete. From the root of a Git checkout, create and enter a separate copy of the current commit with
+
+```sh
+git worktree add --detach ../sia-production HEAD && cd ../sia-production
+```
+
+If you downloaded a ZIP, extract it a second time into a new directory. Keep the first copy for comparison.
+
+The native samplers require a C++17 compiler. The fast spatial, full-posterior and mixed-prior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
 
 ## Self-Sampling Assumption
 
@@ -96,19 +106,26 @@ At high rates the Hanson production code computes the expected number of success
 
 At μ = 10 and q = 10%, [the Hanson weight estimate](replication_results/hanson_point_weights.csv) uses the same stratified histories as the occupancy calculation. Pooling two runs of one million draws per potential launch count gives a relative weight of 0.0036521956. Its estimated standard error is 5.94 × 10⁻⁷, compared with 6.60 × 10⁻⁶ for the earlier first-origin estimate. Both estimates remain in the [original numerical export](reference/hanson_tables.json) under `quiet_probabilities` and `point_weights`, respectively.
 
-The radiation-inclusive low-abundance occupancy calculation uses independent fixed-count strata. In `original/hanson_tables/`, run
+The radiation-inclusive low-abundance occupancy calculation uses independent fixed-count strata. The sampler checks the birth lookup before drawing histories. The commands below replace the saved histograms only after both sampler runs succeed. In `original/hanson_tables/`, run
 
 ```sh
-python recompute.py prepare
-python recompute.py one-launch 256
-python recompute.py one-launch 512
-g++ -O3 -std=c++17 -fopenmp stratify_radiation.cpp -o stratify_radiation
-./stratify_radiation birth_lookup.txt 1000000 2026111701 42 > strata_run_2026111701.json
-./stratify_radiation birth_lookup.txt 1000000 2026111702 42 > strata_run_2026111702.json
-python recompute.py combine
-python check_probabilities.py
-python recompute.py structural
-python compare_q_intrinsic.py
+(
+  set -e
+  python recompute.py prepare
+  python recompute.py one-launch 256
+  python recompute.py one-launch 512
+  g++ -O3 -std=c++17 -fopenmp stratify_radiation.cpp -o stratify_radiation
+  stage=$(mktemp -d ./strata.XXXXXX)
+  for seed in 2026111701 2026111702; do
+    ./stratify_radiation birth_lookup.txt 1000000 "$seed" 42 > "$stage/strata_run_$seed.json"
+  done
+  mv "$stage"/strata_run_*.json .
+  rmdir "$stage"
+  python recompute.py combine
+  python check_probabilities.py
+  python recompute.py structural
+  python compare_q_intrinsic.py
+)
 ```
 
 **Olson.** In `original/olson_grid/`, run

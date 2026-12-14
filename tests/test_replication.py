@@ -132,6 +132,33 @@ class ReplicationTests(unittest.TestCase):
                 self.run_script(directory / script, *args, "--out", original.parent, succeeds=False)
                 self.assertEqual(original.read_bytes(), b"sentinel")
 
+    def test_hanson_sampler_requires_complete_birth_lookup(self):
+        compiler = shutil.which("g++")
+        if not compiler:
+            self.skipTest("The optional Hanson sampler requires an OpenMP compiler")
+        exe = self.work / "stratify_radiation"
+        probe = subprocess.run([compiler, "-fopenmp", "-x", "c++", "-", "-o", str(exe)],
+                               input=b"#include <omp.h>\nint main() { return 0; }", capture_output=True)
+        if probe.returncode:
+            self.skipTest("OpenMP is unavailable")
+        source = ROOT / "original/hanson_tables/stratify_radiation.cpp"
+        subprocess.run([compiler, "-std=c++17", "-fopenmp", str(source), "-o", str(exe)], check=True)
+        lookup = self.work / "birth_lookup.txt"
+        args = [str(exe), str(lookup), "20", "2026111701", "3"]
+        valid = "3 8\n0 2\n1 1\n2 0\n"
+        for contents in (None, "", "3 8\n0 2\n1 1\n", valid.replace("3 8", "3 4"),
+                         valid.replace("1 1", "1 0"), valid + "2 0\n"):
+            with self.subTest(contents=contents):
+                if contents is not None:
+                    lookup.write_text(contents)
+                run = subprocess.run(args, capture_output=True, text=True)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(lookup.name, run.stderr)
+                self.assertEqual(run.stdout, "")
+        lookup.write_text(valid)
+        result = json.loads(subprocess.check_output(args))
+        self.assertEqual([sum(row) for row in result["hist"]], [20] * 4)
+
     def test_incomplete_hanson_histories_preserve_saved_results(self):
         source = ROOT / "original/hanson_speed"
         for name in ("analyze_speed.py", "jobs.json", "outside_jobs.json", "mean_geometry.npz",
