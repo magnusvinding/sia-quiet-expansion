@@ -57,8 +57,8 @@ int launches(const vector<ScenarioRadii>& rr, const vector<Direction>& uu, int s
 }
 int main(int argc,char**argv){
  if(argc<4)return 1;
- // Read the entire schedule before opening the destination. A missing,
- // truncated or inapplicable job list must never produce a successful CSV.
+ // Check the schedule syntax and require an active job before opening the
+ // destination. The Python runner also checks the full published grid.
  std::ifstream jobs("inputs/jobs.csv");
  if(!jobs){
   std::cerr<<"Cannot open inputs/jobs.csv\n";

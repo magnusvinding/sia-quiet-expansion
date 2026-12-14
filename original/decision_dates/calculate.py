@@ -2,11 +2,13 @@
 from pathlib import Path
 import argparse
 import json
+import tempfile
 import numpy as np
 import pandas as pd
 from scipy.interpolate import PchipInterpolator
 from scipy.special import betaln
 from selection import all_weights
+from inputs.histograms import SEEDS, read_histogram, read_schedule
 
 ROOT=Path(__file__).resolve().parent
 GEOMETRY=json.loads((ROOT/"geometry.json").read_text())
@@ -19,14 +21,14 @@ QEXTRA=.01/(1.-SPLIT)-QLOW
 METRICS=["histories","all","low","high"]
 
 def read_batches():
+    jobs = read_schedule(ROOT)
     result={}
     for speed in SPEEDS:
         batches={}
-        files=sorted((ROOT/"histories").glob(f"{speed}-*.csv"))
+        files = sorted(ROOT / "histories" / f"{speed}-{seed}.csv" for seed, _ in SEEDS)
         for path in files:
-            data=pd.read_csv(path)
+            data = read_histogram(path, jobs)
             n,k=data.n.to_numpy(),data.k.to_numpy()
-            assert ((k>=1)&(k<=n)).all()
             ratio=(n+1.)/(k+1.)
             h=data.histories.to_numpy()
             low=lambda t: np.exp(np.log(THRESHOLD)*(t+1.))
@@ -37,7 +39,6 @@ def read_batches():
             group=data.groupby(["batch","scenario","n"],sort=True)[METRICS].sum()
             for batch_id,frame in group.groupby(level="batch"):
                 batch=frame.droplevel("batch")
-                assert batch.histories.unstack("scenario").nunique(axis=1).max()==1
                 batches[(path.stem.split("-")[-1],batch_id)]=batch
         if len(batches)!=36:
             raise ValueError(f"Expected 36 batches at speed {speed}, found {len(batches)}")
@@ -99,6 +100,18 @@ def evaluate(groups,switch=4800,thin=False,discrete_limit=8192,order=16,tail_sca
                             cone_ratio_to_today=g["cone_ratio_to_today"]))
     return pd.DataFrame(rows)
 
+def write_table(frame, name):
+    # Keep the reference used by analysis/verify.py independent of this run.
+    out = ROOT / "outputs"
+    if out.resolve() == ROOT:
+        raise ValueError("The outputs directory must be separate from the archived tables")
+    out.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        staged = Path(tmp) / name
+        frame.to_csv(staged, index=False)
+        staged.replace(out / name)
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--resampling",action="store_true")
@@ -106,8 +119,8 @@ def main():
     batches=read_batches()
     groups=aggregate(batches)
     result=evaluate(groups)
-    target=ROOT/"quiet-expansion-by-date.csv"
-    result.to_csv(target,index=False)
+    target = "quiet-expansion-by-date.csv"
+    write_table(result, target)
     print("Central results available.",flush=True)
     if args.resampling:
         replicates=[]
@@ -117,7 +130,7 @@ def main():
         replicates=np.array(replicates)
         b=len(replicates)
         result["batch_SE_pp"]=np.sqrt((b-1.)/b*((replicates-replicates.mean(axis=0))**2).sum(axis=0))
-        result.to_csv(target,index=False)
+        write_table(result, target)
         checks={}
         for label,settings in (("early_tail_transition",{"switch":2400}),
                                ("late_tail_transition",{"switch":9600}),
@@ -128,7 +141,7 @@ def main():
         variations=result[keys].copy()
         for name,values in checks.items():
             variations[name+"_minus_central_pp"]=values-result.posterior_percent
-        variations.to_csv(ROOT/"numerical-sensitivity.csv",index=False)
+        write_table(variations, "numerical-sensitivity.csv")
         print("Maximum simulation standard error:",result.batch_SE_pp.max(),flush=True)
 
 if __name__=="__main__": main()

@@ -32,23 +32,62 @@ class DecisionDateTests(unittest.TestCase):
                     self.assertTrue(totals.index.equals(index))
                     self.assertTrue((totals == totals.index.get_level_values("n").map(expected)).all())
 
+    def test_truncated_schedule_fails_before_launch(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "ROOT", Path(tmp)):
+            jobs = Path(tmp) / "inputs/jobs.csv"
+            jobs.parent.mkdir()
+            schedule = (SOURCE / "inputs/jobs.csv").read_text().rstrip()
+            for cut in (schedule.rsplit("\n", 1)[0], schedule[:-1]):
+                with self.subTest(last_job=cut.splitlines()[-1]), patch.object(runner.subprocess, "run") as launch:
+                    jobs.write_text(cut)
+                    with self.assertRaisesRegex(ValueError, "55 decision-date jobs"):
+                        runner.main()
+                    launch.assert_not_called()
+
+    def test_wrong_count_in_complete_histogram_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "0.9-927731.csv"
+            data = pd.read_csv(SOURCE / "histories" / path.name)
+            data.loc[0, "histories"] += 1
+            data.to_csv(path, index=False)
+            with self.assertRaisesRegex(ValueError, "Incomplete decision-date counts"):
+                runner.read_histogram(path, runner.read_schedule(SOURCE))
+
+    def test_calculation_preserves_independent_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "decision_dates"
+            shutil.copytree(SOURCE, work, ignore=shutil.ignore_patterns(
+                "outputs", "__pycache__", "outside_histograms", "radii.bin"))
+            reference = work / "quiet-expansion-by-date.csv"
+            reference.write_bytes(b"untouched reference")
+            subprocess.run([sys.executable, "calculate.py"], cwd=work, check=True, stdout=subprocess.PIPE)
+            self.assertEqual(reference.read_bytes(), b"untouched reference")
+            actual = pd.read_csv(work / "outputs" / reference.name)
+            expected = pd.read_csv(SOURCE / reference.name)
+            pd.testing.assert_frame_equal(actual, expected, rtol=1e-10, atol=1e-12)
+
     def test_stale_binary_cannot_replace_histories(self):
         def simulate(args, **kwargs):
             target = Path(args[3])
-            # One failed output must invalidate the run, including other files that succeeded.
-            row = "" if target.name == "uniform-29450291.csv" else "2,0,0,2,1\n"
-            target.write_text("n,batch,scenario,k,histories\n" + row)
+            # All other files are complete. One bad file must invalidate the set.
+            if target.name == "uniform-29450291.csv":
+                target.write_text("n,batch,scenario,k,histories\n" + row)
+            else:
+                shutil.copyfile(SOURCE / "histories" / target.name, target)
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "ROOT", Path(tmp)):
+            shutil.copytree(SOURCE / "inputs", Path(tmp) / "inputs")
             folder = Path(tmp) / "histories"
             folder.mkdir()
             saved = folder / "0.9-927731.csv"
             saved.write_bytes(b"existing history")
-            with patch.object(runner.subprocess, "run", simulate), redirect_stdout(io.StringIO()):
-                with self.assertRaisesRegex(ValueError, "Missing histogram data"):
-                    runner.main()
-            self.assertEqual(list(folder.iterdir()), [saved])
-            self.assertEqual(saved.read_bytes(), b"existing history")
+            for row in ("", "2,0,0,2,1\n"):
+                with (self.subTest(row=row), patch.object(runner.subprocess, "run", simulate),
+                      redirect_stdout(io.StringIO())):
+                    with self.assertRaisesRegex(ValueError, "uniform-29450291"):
+                        runner.main()
+                    self.assertEqual(list(folder.iterdir()), [saved])
+                    self.assertEqual(saved.read_bytes(), b"existing history")
 
     def test_invalid_schedule_fails_before_output_is_opened(self):
         compiler = shutil.which("g++")

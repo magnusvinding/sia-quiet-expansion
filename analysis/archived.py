@@ -149,7 +149,7 @@ def ssa_comparison(sia, out):
 def newer_tables(work, out):
     dated = stage(work,"decision_dates")
     invoke(dated,"calculate.py")
-    f=pd.read_csv(dated/"quiet-expansion-by-date.csv")
+    f=pd.read_csv(dated/"outputs"/"quiet-expansion-by-date.csv")
     paper=f[(f.q_prior=="Uniform") & (f.speed_over_c=="uniform") & (f.condition=="Independently expands")].copy()
     paper["shape"]=paper["shape"].map(SHAPE_NAMES)
     write(paper, out, "decision_dates")
