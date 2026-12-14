@@ -50,11 +50,16 @@ The Cook line uses the original full-resolution budget. These jobs can write sev
 
 ## Decision dates and the alternative q prior
 
-From the repository root, the following commands regenerate the 12 decision-date histograms from their seeds.
+Run these commands from the repository root. The decision-date scripts write to their working copy, so the commands create a separate directory under `fresh/` for the 12 new histograms and their date table.
 
 ```sh
 (
-  cd original/decision_dates
+  set -e
+  mkdir -p fresh
+  work=$(mktemp -d fresh/decision_dates.XXXXXX)
+  cp -R original/decision_dates/. "$work/"
+  cd "$work"
+  pwd
   python geometry.py
   g++ -O3 -std=c++17 -fopenmp outside_histograms.cpp -o outside_histograms
   python run_simulations.py
@@ -62,6 +67,8 @@ From the repository root, the following commands regenerate the 12 decision-date
 )
 python original/mixed_prior/decision_weights.py --batches 96 --power 15 --workers 4
 ```
+
+The [job schedule](original/decision_dates/inputs/jobs.csv) contains 55 whitespace-separated pairs of potential count and base repeats. It was reconstructed from the bundled histograms. Each of 12 batches uses `max(2, ceil(repeats × scale / 12))` histories, with scale 1.5 or 2 depending on the seed. Several base counts give the same rounded totals. The schedule uses the largest compatible integer for each count and reproduces the observed totals at all four speeds. OpenMP can change the order of the rows. Compare histograms after sorting by `n, batch, scenario, k`.
 
 The mixed-prior command writes `batch_moments.npz` and `results.csv` in `original/mixed_prior/outputs/`. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file.
 

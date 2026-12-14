@@ -6,8 +6,12 @@
 #include <cstdint>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <iomanip>
 #include <random>
+#include <sstream>
+#include <string>
+#include <utility>
 #include <vector>
 #include <omp.h>
 using std::vector;
@@ -53,22 +57,61 @@ int launches(const vector<ScenarioRadii>& rr, const vector<Direction>& uu, int s
 }
 int main(int argc,char**argv){
  if(argc<4)return 1;
+ // Read the entire schedule before opening the destination. A missing,
+ // truncated or inapplicable job list must never produce a successful CSV.
+ std::ifstream jobs("inputs/jobs.csv");
+ if(!jobs){
+  std::cerr<<"Cannot open inputs/jobs.csv\n";
+  return 2;
+ }
+ const int cap=argc>=6 ? std::stoi(argv[5]) : std::numeric_limits<int>::max();
+ const double scaling=std::stod(argv[1]);
+ const uint64_t seed=std::stoull(argv[2]);
+ constexpr int batches=12;
+ vector<std::pair<int,int>> schedule;
+ std::string line;
+ int previous=0;
+ while(std::getline(jobs,line)){
+  std::istringstream row(line);
+  int n,repeats;
+  std::string extra;
+  if(!(row>>n>>repeats) || row>>extra || n<=previous || repeats<=0){
+   std::cerr<<"Invalid entry in inputs/jobs.csv: "<<line<<'\n';
+   return 2;
+  }
+  previous=n;
+  if(n>cap)continue;
+  const double count=std::ceil(repeats*scaling/batches);
+  if(!(count>0 && count<=std::numeric_limits<int>::max())){
+   std::cerr<<"Invalid scaled repeat count for n="<<n<<'\n';
+   return 2;
+  }
+  schedule.emplace_back(n,std::max(2,static_cast<int>(count)));
+ }
+ if(jobs.bad() || schedule.empty()){
+  std::cerr<<"Cannot read any usable jobs from inputs/jobs.csv\n";
+  return 2;
+ }
  std::ifstream input("radii.bin",std::ios::binary);vector<ScenarioRadii> radius(64001);
- input.read((char*)radius.data(),radius.size()*sizeof(ScenarioRadii));if(!input)return 2;
- std::ifstream jobs("inputs/jobs.csv");int n,repeats;
- const double scaling=std::atof(argv[1]);const uint64_t seed=std::stoull(argv[2]);
+ input.read((char*)radius.data(),radius.size()*sizeof(ScenarioRadii));
+ if(!input){
+  std::cerr<<"Missing or incomplete radii.bin. Run python geometry.py first.\n";
+  return 2;
+ }
  std::ofstream out(argv[3]);
+ if(!out){
+  std::cerr<<"Cannot open output file "<<argv[3]<<'\n';
+  return 3;
+ }
  out << "n,batch,scenario,k,histories\n";
- while(jobs>>n>>repeats){
-  if(argc>=6 && n>std::stoi(argv[5]))continue;
-  int batches=12;
+ for(const auto& job:schedule){
+  const int n=job.first, count=job.second;
   #pragma omp parallel for schedule(dynamic,1)
   for(int batch=0;batch<batches;++batch){
    std::mt19937_64 rng(seed+0x9e3779b97f4a7c15ULL*(static_cast<uint64_t>(n)*4099+batch+1));
    std::uniform_real_distribution<double> uniform(0,1);
    std::exponential_distribution<double> exponential(1);
    std::gamma_distribution<double> g1(1.0/3),g2(n+1);
-   const int count=std::max(2,(int)std::ceil(repeats*scaling/batches));// Retain the neutral launch-count histogram to integrate arbitrary q priors.
    const int stride=n+1;
    std::vector<int> histogram(scenarios*stride,0);
    vector<ScenarioRadii> rr(n);vector<Direction> uu(n);vector<double> cdf(n);vector<Event> points(n);vector<int> heads;
@@ -105,6 +148,12 @@ int main(int argc,char**argv){
    }
   }
   out.flush();
+  if(!out)break;
+ }
+ out.close();
+ if(!out){
+  std::cerr<<"Failed to write "<<argv[3]<<'\n';
+  return 3;
  }
 }
 

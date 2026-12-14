@@ -1,0 +1,82 @@
+"""Safeguards for regenerating the decision-date histories."""
+from contextlib import redirect_stdout
+import io
+import math
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import pandas as pd
+
+SOURCE = Path(__file__).resolve().parents[1] / "original" / "decision_dates"
+sys.path.insert(0, str(SOURCE))
+import run_simulations as runner
+
+
+class DecisionDateTests(unittest.TestCase):
+    def test_schedule_matches_every_archived_batch(self):
+        jobs = [tuple(map(int, row.split())) for row in (SOURCE / "inputs/jobs.csv").read_text().splitlines()]
+        self.assertEqual(len(jobs), 55)
+        self.assertEqual([n for n, _ in jobs], sorted({n for n, _ in jobs}))
+        for speed, cap in runner.SPEEDS:
+            for seed, scale in runner.SEEDS:
+                with self.subTest(speed=speed, seed=seed):
+                    expected = {n: max(2, math.ceil(count * scale / 12)) for n, count in jobs if n <= cap}
+                    data = pd.read_csv(SOURCE / "histories" / f"{speed}-{seed}.csv")
+                    totals = data.groupby(["n", "batch", "scenario"]).histories.sum()
+                    index = pd.MultiIndex.from_product([list(expected), range(12), range(15)])
+                    self.assertTrue(totals.index.equals(index))
+                    self.assertTrue((totals == totals.index.get_level_values("n").map(expected)).all())
+
+    def test_stale_binary_cannot_replace_histories(self):
+        def simulate(args, **kwargs):
+            target = Path(args[3])
+            # One failed output must invalidate the run, including other files that succeeded.
+            row = "" if target.name == "uniform-29450291.csv" else "2,0,0,2,1\n"
+            target.write_text("n,batch,scenario,k,histories\n" + row)
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "ROOT", Path(tmp)):
+            folder = Path(tmp) / "histories"
+            folder.mkdir()
+            saved = folder / "0.9-927731.csv"
+            saved.write_bytes(b"existing history")
+            with patch.object(runner.subprocess, "run", simulate), redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(ValueError, "Missing histogram data"):
+                    runner.main()
+            self.assertEqual(list(folder.iterdir()), [saved])
+            self.assertEqual(saved.read_bytes(), b"existing history")
+
+    def test_invalid_schedule_fails_before_output_is_opened(self):
+        compiler = shutil.which("g++")
+        if not compiler:
+            self.skipTest("The optional decision-date sampler requires an OpenMP compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            exe = work / "outside_histograms"
+            probe = subprocess.run([compiler, "-fopenmp", "-x", "c++", "-", "-o", str(exe)],
+                                   input=b"#include <omp.h>\nint main() { return 0; }", capture_output=True)
+            if probe.returncode:
+                self.skipTest("OpenMP is unavailable")
+            subprocess.run([compiler, "-std=c++17", "-fopenmp", str(SOURCE / "outside_histograms.cpp"),
+                            "-o", str(exe)], check=True)
+            jobs = work / "inputs" / "jobs.csv"
+            jobs.parent.mkdir()
+            target = work / "saved.csv"
+            target.write_bytes(b"existing history")
+            for contents in (None, "", "2 4\n3", "2 4\n3 0", "2 4\n2 5", "36 4"):
+                with self.subTest(contents=contents):
+                    if contents is not None:
+                        jobs.write_text(contents)
+                    run = subprocess.run([str(exe), "1.5", "927731", str(target), "0.9", "35"],
+                                         cwd=work, capture_output=True, text=True)
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn("inputs/jobs.csv", run.stderr)
+                    self.assertEqual(target.read_bytes(), b"existing history")
+
+
+if __name__ == "__main__":
+    unittest.main()
