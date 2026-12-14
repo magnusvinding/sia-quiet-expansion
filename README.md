@@ -17,6 +17,8 @@ python reproduce.py
 
 On Windows, use `.venv\Scripts\activate` to activate the environment from a command prompt. The default command requires only Python and the listed packages. It writes 51 scientific result CSVs and two verification reports in `replication_results/`. Use `python reproduce.py --out reproduced` to keep a separate copy.
 
+The numerical checks and regression tests also passed on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and Matplotlib 3.11.2. Some CSV values differed slightly due to rounding.
+
 ## Where to look
 
 | What you want | Where to start |
@@ -25,6 +27,7 @@ On Windows, use `.venv\Scripts\activate` to activate the environment from a comm
 | Inspect the emergence shapes, cosmology and C++ simulators | [model/](model/) |
 | Trace a reported result to its calculation | [Calculation index](CALCULATIONS.md) and [analysis/](analysis/) |
 | Look up an essay table or figure and see how it was reproduced | [Exhibit index](EXHIBITS.md) and [results CSVs](replication_results/) |
+| Reproduce the cosmological constant figure | Run `python analysis/cosmological_constant_figure.py` · [Figure script](analysis/cosmological_constant_figure.py) |
 | Watch or render the three videos in the essay | [Video guide and source code](videos/) · [Dependencies](videos/requirements.txt) |
 | Reproduce the SSA section and compare it with SIA for all three shapes | [SSA calculation and table](original/ssa/) · [Full-precision comparison](replication_results/ssa_comparison.csv) |
 | Inspect the original numerical exports and the checks | [Reference data](reference/README.md), [verification report](replication_results/verification.csv) and [summary](replication_results/verification_summary.csv) |
