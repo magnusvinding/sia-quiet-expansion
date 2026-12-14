@@ -13,7 +13,9 @@ python original/ssa/validate.py
 
 ## Eight-shape estimates and independent speed calculations
 
-For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. The command stops before integration if the array names, dimensions, data types or any stored bits differ. Floating-point rounding can trigger this check on a different compiler or math library.
+For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. Array names, dimensions, data types and non-floating values must match exactly. Each floating-point value must be finite and differ from its reference by at most 10⁻⁹ times the absolute reference value plus 10⁻¹² times the largest absolute value in that reference array. The absolute allowance accommodates rounding in nearly empty bins. A failed comparison stops the run before integration.
+
+The three analysis scripts below require an explicit `--cache` outside `data/` and the original Cook archive in `original/full_posterior/` when using `--simulate`. Without `--simulate`, they read the bundled data by default.
 
 To generate and analyze the complete eight-shape caches on your own toolchain, run the following from the repository root. These commands write fresh samples to the specified directories and summarize them without comparing their bit patterns to the reference.
 
@@ -34,7 +36,7 @@ To rebuild the three `*_conditional_full.csv` files from the included runs, use 
 
 The age histograms in panels 4 and 6 have different upper limits across runs. Reinterpreting an older histogram with another run’s limits rescales all three percentiles. Fresh runs save the upper limit in `geometry.npz` as `age_max_gyr`. It is the larger of 8.8 Gyr and the time since the start of the emergence curve plus 0.020 Gyr for Hanson and Olson or 0.005 Gyr for Cook.
 
-These commands regenerate the three full-posterior runs with the sample budgets used for the distributed cache. Each one writes its tables and the four cache files required to replay it.
+These commands regenerate the three full-posterior runs with the sample budgets used for the distributed cache. Each one writes its tables and the four cache files required to replay it. If you omit `--out` during simulation, the tables go alongside the new cache files in the shape’s subdirectory.
 
 ```sh
 python analysis/rebuild_full.py hanson --simulate --batches 32 --power 15 --direct-batches 32 --direct-power 4 --cache fresh/full --out fresh/tables
@@ -240,4 +242,6 @@ The directory names under [original](original/) preserve the structure expected 
 
 The history estimator sums qᴷ over neutral launch histories. The C++ probe instead proposes loud and quiet candidates. At a common expansion speed, a loud candidate is blocked if an earlier quiet candidate can reach it, provided the sky is empty. If that quiet candidate was blocked, an earlier candidate can also reach the same location. The probe examines the relevant past cones. A known Poisson expectation is used as a reference and the simulated correction accounts for overlapping blocking regions. The parameter proposal concentrates samples near very high quiet fractions when many launches are expected. The prior integral includes its Jacobian. This is why the sampler and the qᴷ calculation can estimate the same probability using different draws. [Probe implementation](model/probe.cpp) · [Parameter weights and first arrivals](model/spatial.cpp)
 
-For the outside-territory term in the fast sampler, μv³ is the expected candidate count in the observer’s backward expansion cone. The probability of no candidate there is exp(−μv³). The driver drops that outside contribution at μv³ ≥ 65, where this factor is below 6 × 10⁻²⁹. Separate rare-event routines are used for the fixed-parameter diagnostics, which can ask about extremely small conditional probabilities. Their stochastic upper estimates and log-space controls are identified in the outputs. The fast command checks reproducibility of its own sampler. The fixed-μ production programs remain independently runnable using the commands above.
+If μ, v or q is zero, no quiet origin can reach the observer. The sampler uses the exact empty-sky probability exp(−μ(1−q)), assigns it all to the outside term and skips the first-arrival draw.
+
+For positive μ, v and q, μv³ is the expected candidate count in the observer’s backward expansion cone. The probability of no candidate there is exp(−μv³). The driver drops that outside contribution at μv³ ≥ 65, where this factor is below 6 × 10⁻²⁹. Separate rare-event routines are used for the fixed-parameter diagnostics, which can ask about extremely small conditional probabilities. Their stochastic upper estimates and log-space controls are identified in the outputs. The fast command checks reproducibility of its own sampler. The fixed-μ production programs remain independently runnable using the commands above.

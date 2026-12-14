@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 os.environ["OPENBLAS_NUM_THREADS"]="1"
-from common import BY_KEY, PRIORS, Q_PRIORS, ROOT, SHAPES, exact_evidence, simulation_compiler
+from common import BY_KEY, PRIORS, Q_PRIORS, ROOT, SHAPES, exact_evidence, simulation_cache, simulation_compiler
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
@@ -87,11 +87,12 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--shapes", nargs="+",choices=SHAPES,default=SHAPES)
-    p.add_argument("--cache",type=Path,default=ROOT/"data"/"eight_shapes")
+    p.add_argument("--cache", type=Path, help="sample directory, required with --simulate")
     p.add_argument("--out",type=Path,default=ROOT/"replication_results")
     p.add_argument("--workers",type=int,default=4)
     a=p.parse_args()
     if a.simulate:
-        simulate(a.cache,a.shapes,a.workers)
+        cache = simulation_cache(p, a.cache, (s + ".npz" for s in a.shapes))
+        simulate(cache, a.shapes, a.workers)
     else:
-        summarize(a.cache,a.out)
+        summarize(a.cache or ROOT/"data"/"eight_shapes", a.out)

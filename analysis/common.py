@@ -14,6 +14,18 @@ from shapes import BY_KEY, raw
 from geometry import RHO, cosmology
 
 
+def simulation_cache(parser, cache, targets):
+    """Keep simulated files out of the bundled data, even through symlinks."""
+    if cache is None:
+        parser.error("--simulate requires --cache, for example --cache fresh/run.")
+    cache = cache.resolve()
+    protected = ((ROOT / "data").resolve(), (ROOT / "original" / "full_posterior").resolve())
+    destinations = [cache] + [(cache / name).resolve() for name in targets]
+    if any(path.is_relative_to(root) for path in destinations for root in protected):
+        parser.error("Choose a --cache outside data/ and original/full_posterior/, for example fresh/run.")
+    return cache
+
+
 def simulation_compiler():
     """Locate the C++17 compiler for optional simulations."""
     requested = os.environ.get("CXX")

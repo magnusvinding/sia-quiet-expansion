@@ -1,0 +1,95 @@
+"""Small checks for the sample comparison and simulation-only cache guards."""
+import argparse
+from contextlib import redirect_stderr
+from io import StringIO
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "analysis"))
+from common import BY_KEY, simulation_cache, simulation_compiler
+from geometry import prepare
+from spatial import arrays_match
+
+
+class SpatialReplayTests(unittest.TestCase):
+    def test_roundoff_and_substantive_changes(self):
+        ref = np.array([3., 1e-21, 0.])
+        self.assertTrue(arrays_match(ref, np.array([3. + 1e-14, 2e-21, 0.])))
+        self.assertFalse(arrays_match(ref, np.array([3.001, 1e-21, 0.])))
+        self.assertFalse(arrays_match(ref, np.array([3., 1e-21, 1e-8])))
+        self.assertFalse(arrays_match(ref, ref.astype("f4")))
+        self.assertFalse(arrays_match(ref, ref[None]))
+        self.assertFalse(arrays_match(np.array(32), np.array(31)))
+        for value in (np.nan, np.inf, -np.inf):
+            bad = np.array([3., value, 0.])
+            self.assertFalse(arrays_match(bad, bad))
+
+    def test_simulation_requires_separate_cache_before_compilation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Even a regression in the CLI guard must not start a simulation.
+            env = dict(os.environ, CXX=str(Path(tmp) / "missing-compiler"))
+            for entry in (["spatial.py"], ["eight_shapes.py"], ["rebuild_full.py", "hanson"]):
+                for args in ([], ["--cache", ROOT / "data" / "spatial"]):
+                    with self.subTest(script=entry[0], args=args):
+                        cmd = [sys.executable, ROOT / "analysis" / entry[0], *entry[1:], "--simulate", *args]
+                        run = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, env=env)
+                        self.assertEqual(run.returncode, 2, run.stderr)
+                        self.assertIn("--cache", run.stderr.split("error:")[-1])
+
+    def test_simulation_rejects_symlinked_reference_targets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            (cache / "hanson.npz").symlink_to(ROOT / "data" / "spatial" / "hanson.npz")
+            (cache / "cook").symlink_to(ROOT / "original" / "full_posterior", target_is_directory=True)
+            parser = argparse.ArgumentParser()
+            for target in ("hanson.npz", "cook/summary.npz"):
+                with self.subTest(target=target), self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+                    simulation_cache(parser, cache, [target])
+            self.assertEqual(simulation_cache(parser, cache, ["olson.npz"]), cache.resolve())
+
+    def test_zero_quiet_exposure(self):
+        try:
+            compiler = simulation_compiler()
+        except SystemExit as exc:
+            self.skipTest(str(exc))
+        drivers = (("model/spatial.cpp", 12, ["uniform"]),
+                   ("original/mixed_prior/model/spatial.cpp", 14, ["uniform"]),
+                   ("original/full_posterior/full_history.cpp", 12, []))
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            prepare(BY_KEY["hanson"], work)
+            for source, width, mode in drivers:
+                with self.subTest(source=source):
+                    exe = work / "sampler"
+                    subprocess.run([compiler, "-std=c++17", str(ROOT / source), "-o", str(exe)], check=True)
+                    inputs = np.full((5, 7), .5, dtype="<f8")
+                    inputs[:, 0] = 2 / width  # mu = 1
+                    inputs[0, 0] = 0  # mu = 0
+                    inputs[1, 1] = 0  # v = 0
+                    inputs[2, 2] = 1  # q = 0
+                    inputs[3:, 3] = [0, 1]  # endpoints of the arrival quantile
+                    run = subprocess.run([str(exe), "17", *mode], cwd=work, input=inputs.tobytes(),
+                                         stdout=subprocess.PIPE, check=True)
+                    rows = np.frombuffer(run.stdout, dtype="<f8").reshape(5, 11)
+                    self.assertTrue(np.isfinite(rows).all())
+                    # Empty-sky, outside and analytic weights coincide. No host exists.
+                    np.testing.assert_array_equal(rows[:3, 3], rows[:3, 4])
+                    np.testing.assert_array_equal(rows[:3, 3], rows[:3, 10])
+                    np.testing.assert_array_equal(rows[:3, 5:9], 0.)
+                    self.assertAlmostEqual(rows[0, 3], width / 10)
+                    # For v = 0 and mu = 1 the loud fraction is 1/3 and
+                    # the proposal Jacobian contributes width * log(10) * 8/9.
+                    self.assertAlmostEqual(rows[1, 3], width * np.log(10) * (8/9) * np.exp(-1/3))
+                    self.assertEqual(rows[2, 9], 1.)
+                    self.assertGreater(rows[2, 3], 0.)
+
+
+if __name__ == "__main__":
+    unittest.main()

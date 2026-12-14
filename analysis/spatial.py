@@ -17,7 +17,7 @@ os.environ["OMP_NUM_THREADS"] = "1"
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
-from common import BY_KEY, MAIN, PRIORS, Q_EDGES, Q_PRIORS, RHO, ROOT, SHAPES, exact_evidence, prior_tail, simulation_compiler
+from common import BY_KEY, MAIN, PRIORS, Q_EDGES, Q_PRIORS, RHO, ROOT, SHAPES, exact_evidence, prior_tail, simulation_cache, simulation_compiler
 from geometry import prepare
 
 FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
@@ -105,28 +105,44 @@ def simulate(cache, shapes, batches, power, workers):
             print(f"Finished {shape}", flush=True)
 
 
+def arrays_match(reference, fresh):
+    """Require the same structure and allow only small floating-point differences."""
+    if reference.dtype != fresh.dtype or reference.shape != fresh.shape:
+        return False
+    if reference.dtype.kind != "f":
+        return np.array_equal(reference, fresh)
+    if not (np.isfinite(reference).all() and np.isfinite(fresh).all()):
+        return False
+    # Cancellation in a nearly empty histogram bin can make relative error large.
+    # Measure the absolute allowance against the saved array, never the new run.
+    atol = 1e-12 * np.max(np.abs(reference), initial=0.)
+    return np.allclose(fresh, reference, rtol=1e-9, atol=atol)
+
+
 def replay_main(reference, scratch):
     """Regenerate the main spatial samples and verify every array before integration."""
     simulate(scratch, MAIN, batches=32, power=15, workers=4)
+    identical = True
     for shape in MAIN:
         with np.load(reference / (shape + ".npz")) as old, np.load(scratch / (shape + ".npz")) as new:
             if set(old.files) != set(new.files):
-                raise ValueError(f"Exact spatial replay failed for {shape}.npz: array names differ.")
+                raise ValueError(f"Spatial replay failed for {shape}.npz: array names differ.")
             for key in old.files:
-                # ZIP metadata is irrelevant. On the pinned Linux environment the
-                # array payloads, including floating-point bit patterns, agree.
                 a, b = old[key], new[key]
-                if a.dtype != b.dtype or a.shape != b.shape or a.tobytes() != b.tobytes():
+                if not arrays_match(a, b):
                     raise ValueError(
-                        f"Exact spatial replay failed for {shape}.npz, array {key}. "
-                        "Array types, dimensions and all bits must match. Compiler and math-library "
-                        "differences can affect floating-point results. See SIMULATIONS.md for "
-                        "running the sampler independently on this platform."
+                        f"Spatial replay failed for {shape}.npz, array {key}. "
+                        "Types, dimensions and non-floating values must match exactly. "
+                        "Floats must be finite and agree within rtol=1e-9 and "
+                        "atol=1e-12 times the largest absolute reference value in the array. "
+                        "See SIMULATIONS.md for independent sampling."
                     )
+                identical = identical and a.tobytes() == b.tobytes()
     for shape in SHAPES:
         if shape not in MAIN:
             shutil.copyfile(reference / (shape + ".npz"), scratch / (shape + ".npz"))
-    print(f"Reproduced all arrays in {len(MAIN)} benchmark spatial files.", flush=True)
+    match = "bit for bit" if identical else "within numerical tolerance"
+    print(f"Reproduced all arrays in {len(MAIN)} benchmark spatial files {match}.", flush=True)
     return scratch, len(MAIN)
 
 
@@ -183,7 +199,7 @@ def summarize(cache, output):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--cache", type=Path, default=ROOT/"data"/"spatial")
+    p.add_argument("--cache", type=Path, help="sample directory, required with --simulate")
     p.add_argument("--out", type=Path, default=ROOT/"replication_results")
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--shapes", nargs="+", choices=SHAPES, default=SHAPES)
@@ -194,6 +210,7 @@ if __name__ == "__main__":
     if ns.simulate:
         if min(ns.batches,ns.power,ns.workers)<1:
             p.error("Batches, power and workers must be positive.")
-        simulate(ns.cache, ns.shapes, ns.batches, ns.power, ns.workers)
+        cache = simulation_cache(p, ns.cache, (s + ".npz" for s in ns.shapes))
+        simulate(cache, ns.shapes, ns.batches, ns.power, ns.workers)
     else:
-        summarize(ns.cache, ns.out)
+        summarize(ns.cache or ROOT/"data"/"spatial", ns.out)

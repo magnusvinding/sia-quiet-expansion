@@ -10,6 +10,7 @@ struct Origin {
 };
 
 double exposure_inverse(const Cone& cone, double value) {
+    if(value<=0.)return 0.;
     int lo=0, hi=cone.n;
     while(hi-lo>1) {
         const int mid=(lo+hi)/2;
@@ -110,21 +111,30 @@ int main(int argc,char**argv) {
         const double y=12.*inputs[0]-2.;
         const double mu=y< -1.?.1*(y+2):std::pow(10.,y);
         const double jac=y< -1.?1.2:12.*std::log(10.)*mu;
-        const double v=inputs[1],v3=v*v*v,z=mu*v3,m=cone.mean(mu,v);
+        const double v=inputs[1],v3=v*v*v,z=mu*v3;
+        const double m=z==0. ? mu : cone.mean(mu,v);
         const double r=inputs[2]/(1.+m*(1.-inputs[2])),q=1.-r;
         const double w=jac*sq(1.+m*r)/(1.+m);
-        const double ref=std::exp(-r*cone.mean(mu,v*std::cbrt(q)));
+        const double quiet=q*z;
+        const double ref=std::exp(-r*(quiet==0. ? mu : cone.mean(mu,v*std::cbrt(q))));
         const double uniform=ref+plain.correction(mu,v,r);
-        const double claim=-std::expm1(-q*z);
-        Origin host=first_origin(cone,v,-std::log1p(-claim*inputs[3])/(q*z));
-        draw_birth(cone,v,inputs[4],host);
-        const double host_est=claim*(ref+inner.correction(r*mu,q*z,v,host,false));
-        double outside=0.;
-        if(z<65) {
-            Origin empty={{0.,0.,0.,0.},cone.R};
-            const double shell=r*mu*(1.-v3);
-            const double ref_shell=std::exp(-r*(1.-v3)*cone.mean(mu,v*std::cbrt(q)));
-            outside=std::exp(-z)*(ref_shell+outer.correction(shell,q*z,v,empty,true));
+        // At zero quiet exposure (mu, v or q is zero), every observer
+        // with empty skies is outside. There is no first arrival to draw.
+        Origin host{};
+        double host_est=0., outside=uniform;
+        if(quiet>0.) {
+            const double claim=-std::expm1(-quiet);
+            const double exposure=inputs[3]==1. ? 1. : -std::log1p(-claim*inputs[3])/quiet;
+            host=first_origin(cone,v,exposure);
+            draw_birth(cone,v,inputs[4],host);
+            host_est=claim*(ref+inner.correction(r*mu,quiet,v,host,false));
+            outside=0.;
+            if(z<65) {
+                Origin empty={{0.,0.,0.,0.},cone.R};
+                const double shell=r*mu*(1.-v3);
+                const double ref_shell=std::exp(-r*(1.-v3)*cone.mean(mu,v*std::cbrt(q)));
+                outside=std::exp(-z)*(ref_shell+outer.correction(shell,quiet,v,empty,true));
+            }
         }
         const std::array<double,11> data={mu,v,inputs[5],w*uniform,w*outside,w*host_est,
              host.point.t,host.arrival,host.point.x,r,w*ref};

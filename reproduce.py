@@ -20,7 +20,7 @@ def main():
                      help="also draw the Hanson, Olson and Cook joint posteriors, full SIA posterior figures, "
                           "decision dates and eight-shape comparison")
     cli.add_argument("--resimulate-spatial", action="store_true",
-                     help="resample three benchmark shapes and require bit-identical arrays before integration")
+                     help="resample three benchmark shapes and verify the arrays within numerical tolerance before integration")
     args = cli.parse_args()
     if args.resimulate_spatial and args.verify_only:
         cli.error("Choose either --resimulate-spatial or --verify-only.")

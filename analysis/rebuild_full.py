@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from common import MAIN, PRIORS, ROOT, simulation_compiler
+from common import MAIN, PRIORS, ROOT, simulation_cache, simulation_compiler
 
 ENGINE = ROOT/"original"/"full_posterior"
 DEFAULT_CACHE = ROOT/"data"/"full"
@@ -113,10 +113,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("shape", choices=MAIN)
     p.add_argument("--cache", type=Path,
-                   help="parent of the shape directory to read or create. Omit to use the bundled data")
+                   help="parent of the shape directory, required with --simulate. Replay defaults to bundled data")
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--work", type=Path, help="new directory for intermediate histories")
-    p.add_argument("--out", type=Path, default=ROOT/"replication_results")
+    p.add_argument("--out", type=Path,
+                   help="table directory. Defaults to the new shape cache for simulations and replication_results for replay")
     p.add_argument("--batches", type=int, default=128)
     p.add_argument("--power", type=int, default=17)
     p.add_argument("--workers", type=int, default=4)
@@ -125,9 +126,16 @@ def main():
     args=p.parse_args()
     if args.batches<8 or args.direct_batches<2 or min(args.workers,args.direct_power,args.power)<1:
         p.error("Use at least eight spatial batches, two direct batches and positive workers and powers.")
-    if args.cache is not None:
-        args.cache = args.cache.resolve()
-    if not args.simulate:
+    if args.simulate:
+        targets = (Path(args.shape) / name for name in CACHE_FILES)
+        args.cache = simulation_cache(p, args.cache, targets)
+        if args.out is None:
+            args.out = args.cache / args.shape
+    else:
+        if args.out is None:
+            args.out = ROOT / "replication_results"
+        if args.cache is not None:
+            args.cache = args.cache.resolve()
         try:
             source = cache_source(args.shape, args.cache)
         except FileNotFoundError as error:
@@ -138,7 +146,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = args.work.resolve() if args.work else Path(tmp)
         if args.simulate:
-            cache = (args.cache or DEFAULT_CACHE)/args.shape
+            cache = args.cache/args.shape
             print(f"Writing {args.shape} data to {cache}", flush=True)
             simulate(work, args.shape, args)
             cache.mkdir(parents=True, exist_ok=True)
