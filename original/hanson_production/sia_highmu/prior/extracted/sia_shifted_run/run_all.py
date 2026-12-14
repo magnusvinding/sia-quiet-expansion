@@ -17,6 +17,25 @@ def run(args,log=None):
     if log:
         with open(ROOT/log,'w') as f:subprocess.run(args,cwd=ROOT,stderr=f,check=True)
     else:subprocess.run(args,cwd=ROOT,check=True)
+
+
+# Zero-based, 10,000-draw blocks. These two orders reproduce the archived
+# half-sample counts. All other jobs use increasing block indices.
+ARCHIVED_BLOCK_ORDER = {
+    'base0.1': (*range(49), 50, 49, *range(51, 100)),
+    'base1000_more': (0, 1, 2, 3, 5, 4, 6, 7, 8, 9),
+}
+
+
+def run_ordinary(name, mu, samples, seed):
+    job = ROOT / f'{name}.job'
+    spec = f'{mu} .5 {samples} {seed} 1 1\n0 1\n0 1\n{mu}\n'
+    if name in ARCHIVED_BLOCK_ORDER:
+        spec += 'block_order ' + ' '.join(map(str, ARCHIVED_BLOCK_ORDER[name])) + '\n'
+    job.write_text(spec)
+    run(['./simulate', 'birth_cdf.tsv', job.name, f'{name}.tsv', THREADS, 'compact'])
+
+
 def main():
     run([sys.executable,'prepare_cosmology.py']);run([sys.executable,'geometry.py'])
     for src,out in [('simulate.cpp','simulate'),('first_origin.cpp','first_origin'),('tempered_v2.cpp','tempered_v2'),('tempered.cpp','tempered')]:
@@ -30,11 +49,9 @@ def main():
     x,w=leggauss(32);np.savetxt(ROOT/'first_quadrature.tsv',np.c_[x,w],fmt='%.17g')
     f.references();kap=str(f.kap)
     for mu,N in [(.1,1000000),(1,1000000),(10,1000000),(100,100000),(1000,10000),(10000,1000)]:
-        job=f'base{mu:g}.job';(ROOT/job).write_text(f'{mu} .5 {N} 71110 1 1\n0 1\n0 1\n{mu}\n')
-        run(['./simulate','birth_cdf.tsv',job,f'base{mu:g}.tsv',THREADS,'compact'])
+        run_ordinary(f'base{mu:g}', mu, N, 71110)
     for mu,N in [(1000,100000),(10000,10000)]:
-        job=f'base{mu}_more.job';(ROOT/job).write_text(f'{mu} .5 {N} 667991 1 1\n0 1\n0 1\n{mu}\n')
-        run(['./simulate','birth_cdf.tsv',job,f'base{mu}_more.tsv',THREADS,'compact'])
+        run_ordinary(f'base{mu}_more', mu, N, 667991)
     for mu,theta,smin,N,seed,name in [
         (10,.03,0,1000000,114269,'first10low'),
         (100,.03,0,500000,14267,'first100low'),

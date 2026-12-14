@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <random>
 #include <string>
 #include <vector>
@@ -45,19 +46,43 @@ int main(int argc,char** argv) {
         logconst+=job.lambda[k];
     }
     int threads=std::stoi(argv[4]); omp_set_num_threads(threads);
-    // Fixed independent blocks make runs reproducible for a fixed block size,
-    // regardless of OpenMP scheduling and thread count.
+    // Each block has its own random stream. The output order determines the
+    // two cross-fit halves and must not depend on OpenMP scheduling.
     const int blocksize=10000;
     uint64_t blocks=(job.samples+blocksize-1)/blocksize;
-    std::vector<std::vector<std::string>> unused;
+    std::vector<uint64_t> order(blocks);
+    std::iota(order.begin(), order.end(), uint64_t{0});
+    // An optional permutation records the archived cross-fit assignment.
+    // Validate it before opening the output so no block can be lost or repeated.
+    jf >> std::ws;
+    if (!jf.eof()) {
+        std::string tag;
+        std::vector<bool> seen(blocks, false);
+        if (!(jf >> tag) || tag != "block_order") {
+            std::cerr << "Expected block_order after job parameters\n";
+            return 3;
+        }
+        for (auto& index : order) {
+            if (!(jf >> index) || index >= blocks || seen[index]) {
+                std::cerr << "Invalid block_order permutation\n";
+                return 3;
+            }
+            seen[index] = true;
+        }
+        if (jf >> tag) {
+            std::cerr << "Unexpected data after block_order\n";
+            return 3;
+        }
+    }
     std::ofstream out(argv[3]);
     out<<"K\tJ\tlog_importance_weight";
     if(!compact)for(int k=0;k<nc;k++)out<<"\tN"<<k;
     out<<"\n";
-    // Save compact binary records, converted to TSV only in each output block.
+    // The simulations run in parallel. Only the output is ordered.
     // N counts permit cross-entropy fitting of subsequent proposal rates.
-    #pragma omp parallel for schedule(dynamic)
-    for(uint64_t block=0;block<blocks;block++){
+    #pragma omp parallel for schedule(dynamic) ordered
+    for(uint64_t position=0;position<blocks;position++){
+        const uint64_t block = order[position];
         std::mt19937_64 gen(job.seed+0x9e3779b97f4a7c15ULL*(block+1));
         std::uniform_real_distribution<double> unif(0.0,1.0);
         std::vector<std::poisson_distribution<int>> pois;
@@ -105,7 +130,7 @@ int main(int argc,char** argv) {
             if(!compact)for(int c:counts)buffer+="\t"+std::to_string(c);
             buffer+="\n";
         }
-        #pragma omp critical
+        #pragma omp ordered
         {out<<buffer;}
     }
     return 0;

@@ -53,6 +53,7 @@ def run_task(task):
     mode, i, n, b, seed = task
     out = ROOT/f'runs/{mode}_{i:03d}_{b:02d}.bin'
     if not out.exists() or out.stat().st_size!=4*n:
+        out.parent.mkdir(exist_ok=True)
         partial = out.with_suffix('.partial')
         subprocess.run([str(ROOT/'simulate'),mode,str(i),str(n),str(seed),str(partial)],
                        cwd=ROOT,check=True)

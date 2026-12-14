@@ -1,12 +1,14 @@
 """Regression tests for the public commands. All changes are made in temporary directories."""
 import csv
 import json
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "replication_results"
@@ -132,17 +134,83 @@ class ReplicationTests(unittest.TestCase):
                 self.run_script(directory / script, *args, "--out", original.parent, succeeds=False)
                 self.assertEqual(original.read_bytes(), b"sentinel")
 
-    def test_hanson_sampler_requires_complete_birth_lookup(self):
+    def test_cook_grid_creates_run_directory_and_reuses_complete_files(self):
+        driver = self.work / "run.py"
+        shutil.copyfile(ROOT / "original/cook_grid/run.py", driver)
+        run_task = runpy.run_path(str(driver))["run_task"]
+        task = ("grid", 0, 3, 0, 42)
+        target = self.work / "runs/grid_000_00.bin"
+
+        def simulate(args, *, cwd, check):
+            self.assertTrue(check)
+            self.assertEqual(cwd, self.work)
+            self.assertEqual(Path(args[-1]), target.with_suffix(".partial"))
+            Path(args[-1]).write_bytes(bytes(12))
+
+        with patch("subprocess.run", side_effect=simulate) as simulator:
+            run_task(task)
+            self.assertEqual(target.read_bytes(), bytes(12))
+            run_task(task)
+            simulator.assert_called_once()
+
+    def compile_openmp(self, source):
         compiler = shutil.which("g++")
         if not compiler:
             self.skipTest("The optional Hanson sampler requires an OpenMP compiler")
-        exe = self.work / "stratify_radiation"
+        exe = self.work / source.stem
         probe = subprocess.run([compiler, "-fopenmp", "-x", "c++", "-", "-o", str(exe)],
                                input=b"#include <omp.h>\nint main() { return 0; }", capture_output=True)
         if probe.returncode:
             self.skipTest("OpenMP is unavailable")
-        source = ROOT / "original/hanson_tables/stratify_radiation.cpp"
         subprocess.run([compiler, "-std=c++17", "-fopenmp", str(source), "-o", str(exe)], check=True)
+        return exe
+
+    def test_hanson_jobs_preserve_archived_cross_fit_assignments(self):
+        low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
+        shutil.copyfile(low / "run_all.py", self.work / "run_all.py")
+        run_ordinary = runpy.run_path(str(self.work / "run_all.py"))["run_ordinary"]
+        # These are the two historical splits that differ from block-index order.
+        for name, mu, samples, seed, boundary in (("base0.1", .1, 1000000, 71110, 49),
+                                                   ("base1000_more", 1000, 100000, 667991, 4)):
+            with self.subTest(name=name), patch("subprocess.run"):
+                run_ordinary(name, mu, samples, seed)
+                job = (self.work / (name + ".job")).read_text()
+                order = list(map(int, job.split("block_order")[-1].split()))
+                expected = list(range(samples // 10000))
+                expected[boundary:boundary+2] = [boundary+1, boundary]
+                self.assertEqual(order, expected)
+
+    def test_hanson_block_order_is_stable_and_preserves_every_draw(self):
+        low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
+        exe = self.compile_openmp(low / "simulate.cpp")
+        cdf, job, output = (self.work / name for name in ("cdf", "job", "histories"))
+        cdf.write_text("0 0\n1 1\n")
+        spec = "1 .5 20003 71110 1 1\n0 1\n0 1\n1\n"
+
+        def simulate(threads, order=""):
+            job.write_text(spec + order)
+            subprocess.run([exe, cdf, job, output, str(threads), "compact"], check=True)
+            return output.read_bytes().splitlines()[1:]
+
+        rows = simulate(1)
+        self.assertEqual(len(rows), 20003)
+        self.assertEqual(simulate(4), rows)
+        # An explicit order can move the shorter final block without changing any draws.
+        expected = rows[20000:] + rows[:20000]
+        for threads in (1, 4):
+            self.assertEqual(simulate(threads, "block_order 2 0 1\n"), expected)
+
+        for bad in ("0 0 2", "0 1", "0 1 3", "0 1 2 3"):
+            with self.subTest(order=bad):
+                job.write_text(spec + "block_order " + bad)
+                output.write_bytes(b"keep")
+                result = subprocess.run([exe, cdf, job, output, "2"], capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"block_order", result.stderr)
+                self.assertEqual(output.read_bytes(), b"keep")
+
+    def test_hanson_sampler_requires_complete_birth_lookup(self):
+        exe = self.compile_openmp(ROOT / "original/hanson_tables/stratify_radiation.cpp")
         lookup = self.work / "birth_lookup.txt"
         args = [str(exe), str(lookup), "20", "2026111701", "3"]
         valid = "3 8\n0 2\n1 1\n2 0\n"

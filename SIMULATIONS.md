@@ -102,6 +102,10 @@ python original/hanson_grid/analysis/prepare_counts.py
 python original/hanson_grid/analysis/calculate_continuous.py
 ```
 
+The ordinary Hanson simulations use two halves of the sample to fit and apply statistical adjustments. Each block of 10,000 draws has its own random seed. The simulator writes blocks in a fixed order so that the same draws go into each half regardless of which worker finishes first.
+
+The original runs wrote blocks as workers finished. Two of the historical splits differ from what increasing block order gives. We reconstructed those splits from the archived counts of launches and reach indicators in each half. Counting from zero, the μ = 0.1 run exchanges blocks 49 and 50, and the supplementary μ = 1,000 run exchanges blocks 4 and 5. These [fixed job inputs](original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run/run_all.py) reproduce the historical split. The simulator checks that each specified order uses every block exactly once. It needs no archived results to generate the draws.
+
 At high rates the Hanson production code computes the expected number of successful launches after each time and chooses an early cutoff once the remaining expected count is below 10⁻⁴⁵. This avoids generating the overwhelming majority of would-be births that are blocked late. Separate first-origin importance samples and progressively reweighted histories supply estimates where direct draws give very few matches. An upper estimate at a larger q can show that a weight is negligible even when a point estimate is unavailable. [High-rate preparation](original/hanson_production/sia_mu10/prepare_new.py) · [Weight and bound calculation](original/hanson_production/sia_mu10/analyze_tables.py)
 
 At μ = 10 and q = 10%, [the Hanson weight estimate](replication_results/hanson_point_weights.csv) uses the same stratified histories as the occupancy calculation. Pooling two runs of one million draws per potential launch count gives a relative weight of 0.0036521956. Its estimated standard error is 5.94 × 10⁻⁷, compared with 6.60 × 10⁻⁶ for the earlier first-origin estimate. Both estimates remain in the [original numerical export](reference/hanson_tables.json) under `quiet_probabilities` and `point_weights`, respectively.
@@ -154,6 +158,8 @@ python geometry.py
 python analyze.py
 python surface.py
 ```
+
+The batch runner creates `runs/` on a fresh checkout. It reuses complete batches already in that directory. To regenerate all of them, start with the separate checkout above before extracting any archived histories.
 
 If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.
 
