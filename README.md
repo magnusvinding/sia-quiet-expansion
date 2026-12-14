@@ -6,7 +6,7 @@ Replication code for *SIA favors quiet expansion*.
 
 Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option.
 
-From the folder containing this README, use Python 3.12 and the pinned requirements.
+Use Python 3.12 or 3.13 with the package versions pinned in [requirements.txt](requirements.txt). Run these commands from the folder containing this README.
 
 ```sh
 python -m venv .venv
@@ -72,4 +72,4 @@ The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra
 
 ## License
 
-Magnus Vinding releases the project code under the [BSD Zero Clause License (0BSD)](LICENSE) and dedicates the project’s data and documentation to the public domain under [CC0 1.0 Universal](LICENSE-DATA-AND-DOCUMENTATION). These terms apply by content type, including inside the archived inputs. Third-party components retain their own terms.
+Magnus Vinding releases the project code under the [BSD Zero Clause License (0BSD)](LICENSE) and dedicates the project’s data and documentation to the public domain under [CC0 1.0 Universal](LICENSE-DATA-AND-DOCUMENTATION). These terms apply by content type, including inside the archived inputs.
