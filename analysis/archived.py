@@ -1,7 +1,6 @@
 """Replay archived analyses in a temporary tree and give their tables stable names."""
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -10,7 +9,7 @@ import zipfile
 import numpy as np
 import pandas as pd
 
-from common import MAIN, PRIORS, Q_PRIORS, ROOT, exact_evidence
+from common import MAIN, Q_PRIORS, ROOT, exact_evidence
 from rare import checks as small_q_checks, high_abundance
 
 ORIGINAL = ROOT / "original"

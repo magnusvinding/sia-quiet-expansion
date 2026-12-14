@@ -1,6 +1,5 @@
 """Integrate the 0.5c launch histories over q, p and the emergence priors."""
 import sys
-from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.interpolate import PchipInterpolator

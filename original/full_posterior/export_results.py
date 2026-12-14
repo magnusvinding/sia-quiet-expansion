@@ -1,5 +1,4 @@
 """Write the eighty plot records, with probabilities in percent."""
-from pathlib import Path
 import csv, json
 import numpy as np,pandas as pd
 from summarize import ROOT, PRIORS, QPRIORS, labels, units, STELLAR_DENSITY, T0, S, H

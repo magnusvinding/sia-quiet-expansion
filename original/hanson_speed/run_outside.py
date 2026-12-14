@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,subprocess,concurrent.futures,time,numpy as np
+import json,subprocess,concurrent.futures,numpy as np
 ROOT=Path(__file__).resolve().parent
 OUT=ROOT/'outside_histories';OUT.mkdir(exist_ok=True)
 if (ROOT/'outside_jobs.json').exists():jobs=json.loads((ROOT/'outside_jobs.json').read_text())

@@ -4,7 +4,7 @@ import pandas as pd
 from pathlib import Path
 from scipy.special import logsumexp
 from scipy.stats import poisson
-from analyze import Q,X,MUS,MEAN,OUT,hist_fixed,samples,log_pgf
+from analyze import Q,MUS,MEAN,OUT,hist_fixed,samples,log_pgf
 
 def make_surface():
     fixed,_=hist_fixed(None,np.load(OUT/'one_source.npz')['mass'])

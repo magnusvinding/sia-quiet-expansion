@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parent
 def calculate():
     d=np.load(ROOT/'cosmology_grid.npz')
     c=json.loads((ROOT/'config.json').read_text())
-    t,a,e=d['t'],d['a'],d['eta']
+    t,e=d['t'],d['eta']
     h=(np.maximum(t-c['onset_Gyr'],0)/(c['t0_Gyr']-c['onset_Gyr']))**c['rate_power']
     e5=float(PchipInterpolator(t,e)(c['onset_Gyr']))
     x=np.maximum(e-e5,0)

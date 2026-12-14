@@ -4,11 +4,21 @@ Both panels show the same potential civilizations in a 2D model. On the left,
 99.9% are non-expansionists. On the right, 99.9% are quiet expansionists.
 Run `python3 same_universe.py` with the argument `test`, `render` or `end`.
 """
-import sys, time
+import ctypes
+import os
+import sys
+import time
+
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
-import cv2
-from simcore import *
+from scipy.integrate import cumulative_trapezoid
+
+from simcore import (
+    C, F, FH, FPS, FW, H_total, MU_PER_A, OUT, SCN, T_START, TT, U5,
+    bp, build, concat, cone_vol, cptr, dp, encode, eta_of_t, f32, hg, ip,
+    kjma, launch_stats, mix, sig, stills, t0, tg, u0, ug,
+)
 
 MOVIE = OUT / "Two ways to be non-grabby.mp4"
 MODEL = dict(mu0=10000.0, g=0.001, v=0.5, W=13.0, S=52.0)

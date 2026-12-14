@@ -1,6 +1,6 @@
 """Retained simulation likelihoods and analytic per-history q integrals."""
 from pathlib import Path
-import json,math
+import json
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from numpy.polynomial.legendre import leggauss

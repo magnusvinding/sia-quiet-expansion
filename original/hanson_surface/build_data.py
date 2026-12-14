@@ -6,7 +6,7 @@ or integrations over priors are used in these figures.
 """
 from pathlib import Path
 import argparse
-import sys, json, math
+import json
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.special import logsumexp

@@ -1,6 +1,6 @@
 """Shifted six-step Hanson appearance shape and the past light-cone integrals."""
 import numpy as np
-from scipy.integrate import cumulative_simpson, simpson
+from scipy.integrate import cumulative_simpson
 from scipy.interpolate import PchipInterpolator
 
 H0 = 67.4 * (365.25*86400*1e9) / 3.0856775814913673e19

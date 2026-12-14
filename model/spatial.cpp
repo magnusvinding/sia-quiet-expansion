@@ -22,7 +22,7 @@ double exposure_inverse(const Cone& cone, double value) {
 
 // First arrival has hazard proportional to the backward-cone four-volume.
 // At fixed arrival its source-time density is proportional to h*a*(T-b)^2.
-Origin first_origin(const Cone& cone, double speed, double exposure) {
+Origin first_origin(const Cone& cone, double exposure) {
     const double arrival=exposure_inverse(cone,exposure);
     return {{0.,0.,0.,0.}, arrival};
 }
@@ -131,7 +131,7 @@ int main(int argc,char**argv) {
         if(quiet>0.) {
             const double claim=-std::expm1(-quiet);
             const double exposure=inputs[3]==1. ? 1. : -std::log1p(-claim*inputs[3])/quiet;
-            host=first_origin(cone,v,exposure);
+            host=first_origin(cone,exposure);
             draw_birth(cone,v,inputs[4],host);
             host_est=claim*(ref+inner.correction(r*mu,quiet,v,host,false));
             outside=0.;

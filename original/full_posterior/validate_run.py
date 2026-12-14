@@ -1,11 +1,10 @@
 """Independent explicit-history and analytic checks of the marked-cone sampler."""
-from pathlib import Path
 import io, json, subprocess
 import numpy as np,pandas as pd
 from scipy.stats import qmc
 from scipy.integrate import quad
 from scipy.special import ndtr
-from summarize import G, ROOT, PRIORS, QPRIORS, SOFT_NORM, masses, scenarios
+from summarize import G, ROOT, PRIORS, QPRIORS, SOFT_NORM, masses
 
 def fixed_cells():
     ans=[]

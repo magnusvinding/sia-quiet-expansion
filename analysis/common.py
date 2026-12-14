@@ -10,8 +10,9 @@ from scipy.special import ndtr
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "model"))
-from shapes import BY_KEY, raw
-from geometry import RHO, cosmology
+# Re-export the shared model definitions used by the analysis scripts.
+from shapes import BY_KEY as BY_KEY, raw as raw
+from geometry import RHO as RHO, cosmology as cosmology
 
 
 def simulation_cache(parser, cache, targets):

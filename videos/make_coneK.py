@@ -10,8 +10,14 @@ The default output goes to out/. The file shipped with the code, coneK_3d_v05.np
 statistically equivalent samples, not identical ones. Above mu = 10^6 the video uses the exact mean of K with a fitted
 spread (FANO_HI in emergence_rate.py) instead of samples.
 """
-import sys, time
-from simcore import *
+import ctypes
+import sys
+import time
+
+import numpy as np
+from scipy.integrate import cumulative_trapezoid
+
+from simcore import OUT, build, cone_vol, cptr, dp, hg, ip, launch_stats, tg, u0, ug
 
 V = 0.5
 COUNTS = [(-1.00, 1.50, 400000), (1.75, 2.50, 100000), (2.75, 3.50, 10000), (3.75, 4.50, 1500), (4.75, 5.50, 200), (5.75, 6.00, 40)]

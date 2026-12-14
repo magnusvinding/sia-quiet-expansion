@@ -2,7 +2,6 @@ from pathlib import Path
 import json, numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.special import roots_legendre
-from scipy.integrate import cumulative_trapezoid
 
 ROOT=Path(__file__).resolve().parent
 SRC=ROOT.parent/'hanson_tables/inputs/retained_cosmology'

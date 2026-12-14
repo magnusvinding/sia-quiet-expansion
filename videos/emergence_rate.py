@@ -1,15 +1,26 @@
 """Sweep video: the same 3D universe as the emergence rate rises (slice through the territories today, plus charts).
 Usage: python3 emergence_rate.py test | intro | sweep <first> <last> <tag> | end | concat <tag> [<tag> ...]
 The sweep has N_HEAD re-timed opening frames followed by frames at the first render's timing from lmu 4.7 on."""
-import sys, time
-import numpy as np
-from PIL import Image, ImageDraw
+import ctypes
+import os
+import sys
+import time
+
 import cv2
 import matplotlib
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy.integrate import cumulative_trapezoid
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager as fm
-from simcore import *
+
+from simcore import (
+    C, F, FH, FONT_DIR, FPS, FW, MU_PER_A, OUT, SCN, T_START, TT, WORK,
+    bp, build, concat, cptr, dp, encode, fp, ip, kjma, launch_stats, mix,
+    sig, tg, u0, ug,
+)
 
 MOVIE = OUT / "Turning up the emergence rate.mp4"
 MODEL = dict(v=0.5, W=24.0, P=860, SS=2)

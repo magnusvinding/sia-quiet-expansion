@@ -1,7 +1,6 @@
 """SIA probability q >= 0.9, marginal over uniform p, with Cook's gradual shape."""
 from functools import lru_cache
 from pathlib import Path
-import csv
 import numpy as np
 import pandas as pd
 from scipy.integrate import simpson

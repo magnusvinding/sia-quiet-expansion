@@ -1,10 +1,17 @@
 """scan seeds for a representative run: python3 scan_seeds.py <first> <last> <seconds>"""
-import sys, time, io, contextlib
+import contextlib
+import io
+import sys
+import time
+
+import numpy as np
+
+from simcore import u0
+
 a0, a1, budget = int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3])
-sys.argv = ["same_universe.py", "noop"]
 with contextlib.redirect_stdout(io.StringIO()):
-    import same_universe
-from same_universe import *
+    from same_universe import MODEL, W1, make_events, run_panel
+
 n = 200
 xs = (-W1 / 2 + (np.arange(n) + 0.5) * W1 / n)
 GX, GY = np.meshgrid(xs, xs)

@@ -7,7 +7,7 @@ import numpy as np
 from scipy.integrate import cumulative_simpson, simpson
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq
-from scipy.special import logsumexp, ndtr, roots_legendre
+from scipy.special import ndtr, roots_legendre
 from scipy.stats import poisson
 
 from rates import START, L, H, D, U, V, load_rate, raw_cook
@@ -313,7 +313,7 @@ def main():
             row[key+'_half_sample_diff_pp']=100*abs(alt[0][i][key]-alt[1][i][key])
             row[key+'_coarser_grid_diff_pp']=100*abs(coarser[i][key]-row[key])
     write_table('posterior_summary.csv',summary)
-    dem=demographic()
+    demographic()
     t,a,u,h,R,m,F,S,tau=load_rate()
     other=load_rate(32769)
     checks=dict(p=1.,v=.5,n=2,H_Gyr=H,d_Gyr=D,Lmax_Gyr=L,u=U,t0_Gyr=t[-1],mu_per_A=S,

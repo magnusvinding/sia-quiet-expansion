@@ -95,33 +95,50 @@ def raster(L, hw, n, emax, cx0=0.0, cy0=0.0):
     lib.raster(len(L[0]), P_(L[0], dp), P_(L[1], dp), P_(L[2], dp), V, emax, cx0 - hw, cy0 + hw, 2*hw/n, n, P_(t1, fp), P_(t2, fp), P_(own, ip))
     return t1, t2, own
 
-# would-be launches: Poisson in space and time, rate A*((t - 5)/(t0 - 5))^5 per Gly^2 per Gyr (Hanson et al.'s shape)
-tic = time.time(); rng = np.random.default_rng(20261212)
-T_END, A_MAX = 5.85, 5e8
-NC = rng.poisson(A_MAX*(2*HALF)**2*(T_END - TS)**6/(6*(t0 - TS)**5))
-ct = np.sort(TS + (T_END - TS)*rng.random(NC)**(1/6))
-cx = rng.uniform(-HALF, HALF, NC); cy = rng.uniform(-HALF, HALF, NC); cu = rng.random(NC).astype(np.float32)
-ce = erel(ct).astype(np.float64); GCELL = V*float(erel(T_END))*1.001; act = np.zeros(NC, np.uint8)
-def run(A):
-    """actual launches at rate A: a would-be launch with mark below A/A_MAX launches unless its site is already claimed"""
-    lib.simulate(NC, P_(cx, dp), P_(cy, dp), P_(ce, dp), P_(cu, fp), A/A_MAX, V, HALF, GCELL, P_(act, bp))
-    k = act.astype(bool); return np.ascontiguousarray(cx[k]), np.ascontiguousarray(cy[k]), np.ascontiguousarray(ce[k])
-def claimed_by(L, T, hw, n):
-    em = float(erel(T)); return float(raster(L, hw, n, em)[0].max()) <= em     # every grid point reached by date T
-# lowest rate at which the whole map is claimed shortly before the claim date
-T_TARGET = TC - 0.02
-assert claimed_by(run(A_MAX), T_TARGET, LG + 0.5, 3200), "raise A_MAX"
-lo, hi = np.log(1.5e8), np.log(A_MAX)
-for _ in range(13):
-    mid = 0.5*(lo + hi)
-    if claimed_by(run(np.exp(mid)), T_TARGET, LG + 0.5, 3200): hi = mid
-    else: lo = mid
-A = float(np.exp(hi)); Lx, Ly, Le = run(A)
+
+def sample_launches():
+    """Find the lowest rate that claims the map shortly before the claim date."""
+    # Keep one set of would-be launches for all trial rates, then release it
+    # before rendering. The Poisson rate follows Hanson et al.'s shape.
+    rng = np.random.default_rng(20261212)
+    T_END, A_MAX = 5.85, 5e8
+    NC = rng.poisson(A_MAX*(2*HALF)**2*(T_END - TS)**6/(6*(t0 - TS)**5))
+    ct = np.sort(TS + (T_END - TS)*rng.random(NC)**(1/6))
+    cx = rng.uniform(-HALF, HALF, NC)
+    cy = rng.uniform(-HALF, HALF, NC)
+    cu = rng.random(NC).astype(np.float32)
+    ce = erel(ct).astype(np.float64)
+    GCELL = V*float(erel(T_END))*1.001
+    act = np.zeros(NC, np.uint8)
+
+    def run(rate):
+        """A site with a mark below rate/A_MAX launches if still unclaimed."""
+        lib.simulate(NC, P_(cx, dp), P_(cy, dp), P_(ce, dp), P_(cu, fp), rate/A_MAX, V, HALF, GCELL, P_(act, bp))
+        k = act.astype(bool)
+        return np.ascontiguousarray(cx[k]), np.ascontiguousarray(cy[k]), np.ascontiguousarray(ce[k])
+
+    def claimed_by_target(rate):
+        em = float(erel(TC - 0.02))
+        return float(raster(run(rate), LG + 0.5, 3200, em)[0].max()) <= em
+
+    assert claimed_by_target(A_MAX), "raise A_MAX"
+    lo, hi = np.log(1.5e8), np.log(A_MAX)
+    for _ in range(13):
+        mid = 0.5*(lo + hi)
+        if claimed_by_target(np.exp(mid)):
+            hi = mid
+        else:
+            lo = mid
+    rate = float(np.exp(hi))
+    return rate, run(rate)
+
+
+tic = time.time()
+A, (Lx, Ly, Le) = sample_launches()
 # follow an early expansionist near the middle, and centre the map on it
 near = np.hypot(Lx, Ly) < 0.4; FOC = int(np.flatnonzero(near)[np.argmin(Le[near])])
 Lx = np.ascontiguousarray(Lx - Lx[FOC]); Ly = np.ascontiguousarray(Ly - Ly[FOC]); L3 = (Lx, Ly, Le)
 LD = np.hypot(Lx, Ly); Lt = t_of_eta(Le + E0); NL = len(Lx)
-del cx, cy, ce, ct, cu, act
 print(f"toy model: rate A = {A:.3g} per Gly^2 per Gyr, {NL:,} launches, {int(((np.abs(Lx) < LG) & (np.abs(Ly) < LG)).sum()):,} in the map ({time.time() - tic:.0f} s)", flush=True)
 
 # ================= 3. drawing =================
@@ -186,7 +203,9 @@ def growth_panel(T, pop):
     return pan
 
 def zoom_panel(hw, T, ma=0.0):
-    z = np.log(hw/HWA)/np.log(LG/HWA); t1z, t2z, ownz = raster(L3, hw, NP, EMAX); pix = 2*hw/NP; en = float(erel(T))
+    z = np.log(hw/HWA)/np.log(LG/HWA)
+    t1z, _, ownz = raster(L3, hw, NP, EMAX)
+    en = float(erel(T))
     g = grout(ownz, 3.0 + (WG_MAIN - 3.0)*z, 1.0 + (ST_MAIN - 1.0)*z)
     img = np.clip(COL['quiet'][ownz]*(1 - g) + 255*g + 0.5, 0, 255).astype(np.uint8); img[t1z > en] = 255
     pan = np.ascontiguousarray(cv2.resize(img, (P, P), interpolation=cv2.INTER_AREA)); markers(pan, hw, en, ma)

@@ -2,7 +2,6 @@ from pathlib import Path
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import subprocess
-import numpy as np
 from scipy.stats import qmc
 
 ROOT=Path(__file__).resolve().parent

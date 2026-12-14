@@ -6,7 +6,7 @@ pilot runs; do not adapt them to the production populations when reproducing
 the stated unbiased-estimator lower bounds. Full reproduction is expensive.
 """
 from pathlib import Path
-import subprocess,sys,json
+import subprocess,sys
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 

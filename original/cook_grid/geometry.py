@@ -1,7 +1,6 @@
 """Single-launch probabilities, conservative coverage bounds and demographic integrals."""
 from pathlib import Path
 import numpy as np
-from scipy.integrate import cumulative_simpson, simpson
 from scipy.interpolate import PchipInterpolator
 from scipy.special import roots_legendre, logsumexp
 from rates import load_rate, START, V

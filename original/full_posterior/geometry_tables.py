@@ -3,7 +3,6 @@ import argparse
 from pathlib import Path
 import numpy as np
 from scipy.integrate import cumulative_simpson, simpson
-from scipy.interpolate import PchipInterpolator
 from rates import load_rate
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--age-padding-gyr", type=float, default=.005,

@@ -1,6 +1,6 @@
 """Recreate the supplied SIA figures with continuous weight surfaces."""
 from pathlib import Path
-import argparse, json
+import argparse
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')

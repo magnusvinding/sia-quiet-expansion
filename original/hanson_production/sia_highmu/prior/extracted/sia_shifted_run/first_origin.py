@@ -6,7 +6,7 @@ remaining candidate process by theta, retaining its exact likelihood ratio.
 This targets the small-K histories important at very small quiet fractions.
 """
 from pathlib import Path
-import json,sys
+import json
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.special import logsumexp

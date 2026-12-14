@@ -4,10 +4,9 @@ Continuously sample both speed and launch intensity with a Student-t proposal
 of full support in log(mu*v**3). Each replicate measures the exact difference
 between the realized and rate-based posterior cumulative distribution functions.
 """
-from pathlib import Path
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import subprocess, json
+import subprocess
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
@@ -87,10 +86,11 @@ def correct():
     df[['J','K','tmed']]=df[['J','K','tmed']].fillna(0)
     print('Independent completed spatial replicates',len(completed),flush=True)
     # Balance all twelve proposal densities so the full set of histories can
-    # contribute to every percentile. Jobs outside the prior have zero weight.
+    # contribute to every percentile. Out-of-range draws have mu = 0 and
+    # zero weight. Keep them in the mean so it averages over all proposals.
     targets=jobs.groupby(['j','metric','ip']).target.first()
     v=df.v.to_numpy(); v3=v**3; mu=df.mu.to_numpy()
-    nz=mu>0; lzm=np.log(np.maximum(mu*v3,1e-300))
+    lzm=np.log(np.maximum(mu*v3,1e-300))
     lz=G['gz']*np.log(10); lf=np.log(G['f']);lg=lz+lf;date=G['med']
     slope=np.gradient(lg,lz);tslope=np.gradient(date,lz)
     prob_q=np.zeros(len(df))
