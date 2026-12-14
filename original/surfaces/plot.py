@@ -1,10 +1,7 @@
 """Rotate the recovered SIA weight surfaces about their common vertical axis."""
 
 import argparse
-import ctypes
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 import tempfile
 
@@ -19,9 +16,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "code"))
 sys.path.insert(0, str(ROOT / "code" / "continuous_work"))
-from sia_surfaces import (Q_LABELS, TICK_X, TITLES, XMAX, ZMAX,
+from sia_surfaces import (TITLES, XMAX, ZMAX,
                           archived_surfaces, common_grid, height, x_from_r)
 from plot_figures import TEXT, TICKS, style
+from surface_renderer import compile_renderer, draw_surface
 
 ORIGINAL_AZIMUTH = -125
 TARGET_LOG_MU = 10.0
@@ -29,53 +27,6 @@ TARGET_X = float(x_from_r(1e-5))
 INK = "#273e50"
 PANEL_WIDTH = 11.15
 FRONT_MU_TICKS = (-1, 2, 4, 6, 8, 10)
-
-
-def compile_renderer(directory):
-    compiler = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
-    if not compiler:
-        raise SystemExit("A C++17 compiler (c++, g++ or clang++) is required.")
-    binary = Path(directory) / "surface_renderer.so"
-    subprocess.run([compiler, "-std=c++17", "-O3", "-shared", "-fPIC",
-                    str(ROOT / "code" / "render_triangles.cc"), "-o", str(binary)],
-                   check=True)
-    renderer = ctypes.CDLL(str(binary)).render_surface
-    doubles = np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS")
-    octets = np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
-    integer, real = ctypes.c_int, ctypes.c_double
-    renderer.argtypes = [integer, integer, integer, integer, doubles, doubles,
-                         real, real, octets]
-    renderer.restype = None
-    return renderer
-
-
-def draw_surface(fig, ax, renderer, x, y, z, palette, outline, edge_width=.98):
-    """Draw the continuous surface and its mesh together with the prior depth renderer."""
-    xx, yy = np.meshgrid(x, y)
-    points = np.stack([xx, yy, z, np.ones_like(z)], axis=-1)
-    projected = points @ ax.get_proj().T
-    reciprocal = 1 / projected[:, :, 3]
-    ndc = projected[:, :, :3] * reciprocal[:, :, None]
-    screen = ax.transData.transform(ndc[:, :, :2].reshape(-1, 2)).reshape(*z.shape, 2)
-    width, canvas_height = fig.canvas.get_width_height()
-    screen[:, :, 1] = canvas_height - screen[:, :, 1]
-    left = max(0, int(np.floor(screen[:, :, 0].min())) - 1)
-    top = max(0, int(np.floor(screen[:, :, 1].min())) - 1)
-    right = min(width, int(np.ceil(screen[:, :, 0].max())) + 2)
-    bottom = min(canvas_height, int(np.ceil(screen[:, :, 1].max())) + 2)
-    vertices = np.ascontiguousarray(np.stack([screen[:, :, 0] - left,
-        screen[:, :, 1] - top, ndc[:, :, 2], reciprocal, xx, yy, z], axis=-1))
-    layer = np.zeros((bottom - top, right - left, 4), dtype=np.uint8)
-    renderer(right - left, bottom - top, len(y), len(x), vertices, palette,
-             ZMAX, fig.dpi, layer)
-    fig.figimage(layer, xo=left, yo=canvas_height - bottom, origin="upper", zorder=3)
-    if outline:
-        # At positive camera y, every point of the last mu row is in direct view.
-        edge = ax.transData.transform(ndc[-1, :, :2])
-        edge = fig.transFigure.inverted().transform(edge)
-        fig.add_artist(Line2D(*edge.T, color="#314c58", alpha=.87, linewidth=edge_width,
-                              solid_joinstyle="round", solid_capstyle="round",
-                              transform=fig.transFigure, zorder=3.5))
 
 
 def figure_position(fig, ax, x, y, z):
@@ -163,8 +114,6 @@ def render(path, rotation, elevation, dpi, mark):
         ax = fig.add_axes(rect, projection="3d")
         style(ax, zoom=True)
         ax.view_init(elev=elevation, azim=azimuth)
-        ax.set_xlim(0, XMAX)
-        ax.set_xticks(TICK_X, Q_LABELS)
         for t in ax.get_xticklabels() + ax.get_yticklabels():
             t.set_ha("center")
         if frontal:
@@ -190,11 +139,10 @@ def render(path, rotation, elevation, dpi, mark):
         axes.append(ax)
 
     fig.canvas.draw()
-    palette = np.ascontiguousarray(plt.get_cmap("viridis")(np.arange(256))[:, :3])
     with tempfile.TemporaryDirectory() as temp:
         renderer = compile_renderer(temp)
         for ax, z, target, weight in zip(axes, panels, target_heights, weights):
-            draw_surface(fig, ax, renderer, x, y, z, palette, outline=frontal or (mark and near),
+            draw_surface(fig, ax, renderer, x, y, z, outline=frontal or (mark and near),
                          edge_width=1.45 if frontal else .98)
             if frontal:
                 label_front_axes(fig, ax)

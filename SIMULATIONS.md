@@ -239,13 +239,13 @@ python original/surfaces/plot.py --rotation 0 --elevation 26 --output weights-by
 
 This renderer compiles a small C++ rasterizer and uses Matplotlib. It reads the packaged grids in [original/surfaces/sources/](original/surfaces/sources/). Omitting the two angle options gives the renderer’s default view.
 
-To render the Hanson surface, its high-*q* close-up and the comparison with intrinsic non-expansion, run this command from the same directory.
+To render the Hanson surface on both linear and rescaled axes and compare it with intrinsic non-expansion, run this command from the same directory.
 
 ```sh
-python original/surfaces/code/continuous_work/plot_figures.py --dpi 240
+python original/surfaces/code/continuous_work/plot_figures.py --dpi 240 --mesh
 ```
 
-The [Hanson renderer](original/surfaces/code/continuous_work/plot_figures.py) reads [continuous_weights.npz](original/hanson_surface/continuous_weights.npz) and writes three PNGs to `original/surfaces/code/outputs/`.
+The [Hanson renderer](original/surfaces/code/continuous_work/plot_figures.py) reads [continuous_weights.npz](original/hanson_surface/continuous_weights.npz) and writes three PNGs to `original/surfaces/code/outputs/`. The linear view is `sia_quiet_full_continuous.png`. Both `sia_quiet_zoom_continuous.png` and `sia_intrinsic_vs_quiet_continuous.png` use the essay’s [rescaled axis](original/surfaces/code/sia_surfaces.py). It spans 0% to 100% and gives more space to values close to 100%. The `--mesh` option adds the essay’s grid lines using the same C++17 renderer as the three-shape figure. Omit it to render both views with Matplotlib alone.
 
 To regenerate and plot the Hanson and Olson grids from the included count data, run
 
