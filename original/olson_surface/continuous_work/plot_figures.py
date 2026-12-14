@@ -9,9 +9,8 @@ from matplotlib.colors import Normalize
 from scipy.interpolate import PchipInterpolator
 
 ROOT=Path(__file__).resolve().parent.parent
-WORK=ROOT/'continuous_work'
+OLSON_GRID=ROOT/'continuous_work'/'continuous_weights.npz'
 OUT=ROOT/'outputs'
-OUT.mkdir(exist_ok=True)
 TEXT='#233d4b';TICKS='#5f6f7e';GRID='#dbe3e9';PANE='#f7f9fb'
 ZMAX=np.log10(1+np.e*1e10)
 EPS=1e-7
@@ -21,8 +20,10 @@ def zoom_x(r):
     # It preserves the successive-nine ticks and has a finite endpoint.
     return np.log10((.1+EPS)/(np.asarray(r)+EPS))
 
-def quiet_grid():
-    d=np.load(WORK/'continuous_weights.npz')
+def quiet_grid(d=None):
+    if d is None:
+        with np.load(OLSON_GRID) as saved:
+            return quiet_grid(saved)
     mus=d['mu'];r=d['residual']
     y=np.unique(np.r_[np.linspace(-1,10,221),np.log10(mus)])
     logT=PchipInterpolator(np.log10(mus),d['logT'],axis=0)(y)
@@ -82,10 +83,12 @@ def add_surface(ax,x,y,z):
     ax.plot_surface(X,Y,z,cmap='viridis',norm=Normalize(0,ZMAX),
         rstride=1,cstride=1,linewidth=0,edgecolor='none',antialiased=False,shade=False)
 
-def make_figures(dpi=180,preview=False):
+def make_figures(dpi=180,preview=False,grid=OLSON_GRID):
+    OUT.mkdir(exist_ok=True)
     plt.rcParams.update({'font.family':'DejaVu Sans','mathtext.fontset':'dejavusans',
         'axes.labelcolor':TEXT,'text.color':TEXT,'savefig.facecolor':'white'})
-    y,r,Z=quiet_grid()
+    with np.load(grid) as saved:
+        y,r,Z=quiet_grid(saved)
     mask=r<=.1+1e-15
     rz=r[mask]
     # A few more residual levels resolve the much narrower intrinsic wall.
@@ -118,4 +121,6 @@ def make_figures(dpi=180,preview=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--dpi',type=int,default=180)
-    args=p.parse_args();make_figures(dpi=args.dpi)
+    p.add_argument('--grid',type=Path,default=OLSON_GRID,help="path to a regenerated continuous_weights.npz")
+    args=p.parse_args()
+    make_figures(dpi=args.dpi,grid=args.grid)

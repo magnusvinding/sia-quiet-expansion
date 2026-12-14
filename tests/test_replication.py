@@ -89,6 +89,27 @@ class ReplicationTests(unittest.TestCase):
                 self.assertIn(path.name, self.verify(False))
                 self.assertFalse((self.out / "verification.csv").exists())
 
+    def test_archived_generators_keep_bundled_files_separate(self):
+        for name in ("hanson_production", "hanson_surface", "olson_grid", "olson_surface", "mixed_prior"):
+            shutil.copytree(ROOT / "original" / name, self.work / name,
+                            ignore=shutil.ignore_patterns("outputs", "__pycache__"))
+        cases = [
+            ("hanson_surface", "build_data.py", (), "continuous_weights.npz"),
+            ("olson_surface", "build_grid.py", (), "continuous_work/continuous_weights.npz"),
+            ("mixed_prior", "decision_weights.py", ("--from-moments",), "results.csv"),
+        ]
+        for name, script, args, bundled in cases:
+            with self.subTest(script=script):
+                directory = self.work / name
+                original = directory / bundled
+                # A stale bundled file must neither be read for validation nor overwritten.
+                original.write_bytes(b"sentinel")
+                self.run_script(directory / script, *args)
+                self.assertEqual(original.read_bytes(), b"sentinel")
+                self.assertGreater((directory / "outputs" / original.name).stat().st_size, 0)
+                self.run_script(directory / script, *args, "--out", original.parent, succeeds=False)
+                self.assertEqual(original.read_bytes(), b"sentinel")
+
     def test_incomplete_hanson_histories_preserve_saved_results(self):
         source = ROOT / "original/hanson_speed"
         for name in ("analyze_speed.py", "jobs.json", "outside_jobs.json", "mean_geometry.npz",

@@ -28,7 +28,7 @@ def invoke(directory, *arguments):
 
 def stage(work, name, unpack=False):
     target = work / name
-    shutil.copytree(ORIGINAL / name, target, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ORIGINAL / name, target, ignore=shutil.ignore_patterns("__pycache__", "outputs"))
     if unpack:
         with zipfile.ZipFile(target / "histories.zip") as archive:
             archive.extractall(target)
@@ -155,7 +155,7 @@ def newer_tables(work, out):
     write(paper, out, "decision_dates")
     mixed = stage(work,"mixed_prior")
     invoke(mixed,"decision_weights.py","--from-moments")
-    f=pd.read_csv(mixed/"results.csv")
+    f=pd.read_csv(mixed/"outputs"/"results.csv")
     f["mu0_prior"]=f.mu0_prior.map(PRIOR_NAMES)
     alternative = "50% at zero, 49% below 0.999, 1% at or above 0.999"
     f["q_prior"] = f.q_prior.replace({"Proposed": alternative})

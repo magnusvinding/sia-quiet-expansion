@@ -5,6 +5,7 @@ K, the number of accepted launches in the past light cone. No parameter priors
 or integrations over priors are used in these figures.
 """
 from pathlib import Path
+import argparse
 import sys, json, math
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -89,6 +90,12 @@ def controlled_log_survival(hs,mu,EK,r):
     return logS
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=WORK / "outputs", help="directory for the rebuilt grids and validation report")
+    out = parser.parse_args().out
+    if out.resolve() == WORK:
+        parser.error("Choose an output directory separate from the bundled Hanson grid.")
+    out.mkdir(parents=True, exist_ok=True)
     mus,halves,ek,hist=load_inputs()
     # Fine coverage on the linear overview and at each successive nine.
     r=np.unique(np.r_[np.linspace(1,.1,181),np.geomspace(.1,1e-12,441),0])[::-1]
@@ -137,14 +144,14 @@ def main():
         geometry='p=1, common expansion speed .5c, original shifted hard-steps shape and cosmology',
         uncertainty='Smooth quiet surface is a Monte Carlo and interpolation estimate, not an analytic solution.',
         summaries=summaries)
-    np.savez_compressed(WORK/'continuous_weights.npz',mu=mus,residual=r,logS=ls,logT=logT,EK=np.array([ek[m] for m in mus]))
-    (WORK/'validation.json').write_text(json.dumps(diagnostics,indent=2)+'\n')
+    np.savez_compressed(out/'continuous_weights.npz',mu=mus,residual=r,logS=ls,logT=logT,EK=np.array([ek[m] for m in mus]))
+    (out/'validation.json').write_text(json.dumps(diagnostics,indent=2)+'\n')
     # Histograms are sufficient to reproduce the weight estimates.
     arrays={}
     for i,hs in enumerate(halves):
         for j,h in enumerate(hs):arrays[f'mu_{i:02d}_half_{j}']=h
     arrays['first10low']=hist['first10low']
-    np.savez_compressed(WORK/'retained_histograms.npz',**arrays)
+    np.savez_compressed(out/'retained_histograms.npz',**arrays)
     print(json.dumps({k:v for k,v in diagnostics.items() if k!='summaries'},indent=2))
 
 if __name__=='__main__':main()

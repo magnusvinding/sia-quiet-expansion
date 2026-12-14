@@ -105,7 +105,7 @@ def summarize_bins(bins, zero, point, density):
                          high_outside/outside, high_launch/launch, point*zero[2]/launch])
 
 
-def report(moments):
+def report(moments, out):
     zero = all_grabby()
     rows = []
     for shape in SHAPES:
@@ -124,7 +124,7 @@ def report(moments):
                 row.update(zip(FIELDS, values))
                 row.update(zip((k+"_mc_se" for k in FIELDS), errors))
                 rows.append(row)
-    with (HERE/"results.csv").open("w",newline="") as fh:
+    with (out/"results.csv").open("w",newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
@@ -145,15 +145,19 @@ def validate_weights():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--from-moments", action="store_true")
+    parser.add_argument("--from-moments", type=Path, nargs="?", const=HERE / "batch_moments.npz",
+                        help="read saved moments, using the bundled file if no path is given")
+    parser.add_argument("--out", type=Path, default=HERE / "outputs", help="directory for the new results")
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--batches", type=int, default=96)
     parser.add_argument("--power", type=int, default=15)
     args = parser.parse_args()
+    if args.out.resolve() == HERE:
+        parser.error("Choose an output directory separate from the bundled moments and results.")
+    args.out.mkdir(parents=True, exist_ok=True)
     validate_weights()
-    path = HERE / "batch_moments.npz"
     if args.from_moments:
-        with np.load(path) as saved:
+        with np.load(args.from_moments) as saved:
             moments = {s:saved[s] for s in SHAPES}
     else:
         if args.workers<1 or args.batches<2:
@@ -171,8 +175,8 @@ def main():
                     values=list(pool.map(lambda i:simulate_batch(work,shape,i,args.power),
                                          range(args.batches)))
                 moments[shape]=np.stack(values)
-        np.savez_compressed(path,**moments)
-    report(moments)
+        np.savez_compressed(args.out / "batch_moments.npz", **moments)
+    report(moments, args.out)
 
 
 if __name__ == "__main__":

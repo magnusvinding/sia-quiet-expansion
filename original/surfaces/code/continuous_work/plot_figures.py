@@ -11,7 +11,6 @@ from scipy.interpolate import PchipInterpolator
 ROOT=Path(__file__).resolve().parent.parent
 HANSON_GRID=ROOT.parents[1]/'hanson_surface'/'continuous_weights.npz'
 OUT=ROOT/'outputs'
-OUT.mkdir(exist_ok=True)
 TEXT='#233d4b';TICKS='#5f6f7e';GRID='#dbe3e9';PANE='#f7f9fb'
 ZMAX=np.log10(1+np.e*1e10)
 EPS=1e-7
@@ -84,10 +83,12 @@ def add_surface(ax,x,y,z):
     ax.plot_surface(X,Y,z,cmap='viridis',norm=Normalize(0,ZMAX),
         rstride=1,cstride=1,linewidth=0,edgecolor='none',antialiased=False,shade=False)
 
-def make_figures(dpi=180,preview=False):
+def make_figures(dpi=180,preview=False,grid=HANSON_GRID):
+    OUT.mkdir(exist_ok=True)
     plt.rcParams.update({'font.family':'DejaVu Sans','mathtext.fontset':'dejavusans',
         'axes.labelcolor':TEXT,'text.color':TEXT,'savefig.facecolor':'white'})
-    y,r,Z=quiet_grid()
+    with np.load(grid) as saved:
+        y,r,Z=quiet_grid(saved)
     mask=r<=.1+1e-15
     rz=r[mask]
     # A few more residual levels resolve the much narrower intrinsic wall.
@@ -120,4 +121,6 @@ def make_figures(dpi=180,preview=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--dpi',type=int,default=180)
-    args=p.parse_args();make_figures(dpi=args.dpi)
+    p.add_argument('--grid',type=Path,default=HANSON_GRID,help="path to a regenerated continuous_weights.npz")
+    args=p.parse_args()
+    make_figures(dpi=args.dpi,grid=args.grid)

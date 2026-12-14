@@ -59,7 +59,7 @@ def log_direct_probability(k, freq, mean, residual):
     return result
 
 
-def build(simulation):
+def build(simulation, out):
     sys.path.insert(0, str(simulation))
     from rates import load_rate
 
@@ -97,14 +97,16 @@ def build(simulation):
     log_t[:, :-1] = np.log(-log_s[:, :-1] / residual[:-1])
     log_t[:, -1] = np.log(mean)
     assert np.isfinite(log_t).all()
-    output = HERE / "continuous_work" / "continuous_weights.npz"
+    out.mkdir(parents=True, exist_ok=True)
+    output = out / "continuous_weights.npz"
     np.savez_compressed(output, mu=mu, residual=residual, logS=log_s, logT=log_t, EK=mean)
 
     # Check the actual rendered heights, including interpolation and its physical bound.
     sys.path.insert(0, str(HERE / "continuous_work"))
     from plot_figures import quiet_grid
 
-    y, r, z = quiet_grid()
+    with np.load(output) as grid:
+        y, r, z = quiet_grid(grid)
     table = read_rows(source / "weights.csv")
     max_log_height_error = 0.0
     for row in table:
@@ -131,4 +133,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("simulation", type=Path, nargs="?", default=HERE.parent / "olson_grid",
                         help="Olson simulation directory (default: the included original/olson_grid)")
-    build(parser.parse_args().simulation.resolve())
+    parser.add_argument("--out", type=Path, default=HERE / "outputs", help="directory for the rebuilt grid")
+    args = parser.parse_args()
+    if args.out.resolve() == HERE / "continuous_work":
+        parser.error("Choose an output directory separate from the bundled Olson grid.")
+    build(args.simulation.resolve(), args.out)

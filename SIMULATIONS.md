@@ -63,6 +63,8 @@ From the repository root, the following commands regenerate the 12 decision-date
 python original/mixed_prior/decision_weights.py --batches 96 --power 15 --workers 4
 ```
 
+The mixed-prior command writes `batch_moments.npz` and `results.csv` in `original/mixed_prior/outputs/`. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file.
+
 The date calculation is conditional on the location remaining unreached and the civilization independently launching. The published rows use a uniform speed and a uniform quiet fraction. The alternative-q table instead conditions on the ordinary observer evidence at today’s date. The two scripts retain separate inputs and apply those different conditions explicitly.
 
 ## Benchmark grids at fixed speed
@@ -230,7 +232,16 @@ python original/surfaces/code/continuous_work/plot_figures.py --dpi 240
 
 The [Hanson renderer](original/surfaces/code/continuous_work/plot_figures.py) reads [continuous_weights.npz](original/hanson_surface/continuous_weights.npz) and writes three PNGs to `original/surfaces/code/outputs/`.
 
-To regenerate the underlying grids from the included count data, run `python original/hanson_surface/build_data.py`, `python original/olson_surface/build_grid.py`, and the Cook `surface.py` step above. The Hanson high-q refinement includes supplementary half-decade histories. The generators write their numeric arrays in their own directories.
+To regenerate and plot the Hanson and Olson grids from the included count data, run
+
+```sh
+python original/hanson_surface/build_data.py
+python original/surfaces/code/continuous_work/plot_figures.py --grid original/hanson_surface/outputs/continuous_weights.npz
+python original/olson_surface/build_grid.py
+python original/olson_surface/continuous_work/plot_figures.py --grid original/olson_surface/outputs/continuous_weights.npz
+```
+
+Each builder writes to its own `outputs/` directory unless you supply `--out DIR`. Without `--grid`, both renderers read the bundled grids. The Hanson high-q refinement includes supplementary half-decade histories. For Cook, use the `surface.py` step above.
 
 ## Precision and provenance
 

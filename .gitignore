@@ -5,3 +5,6 @@ reproduced/
 fresh/
 resampled/
 /replication_results/figures/*.png
+/weights-by-shape.png
+/analysis/cosmological_constant_observers.png
+/original/**/outputs/
