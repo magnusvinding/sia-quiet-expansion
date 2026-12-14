@@ -1,6 +1,6 @@
 # Running the simulations
 
-`python reproduce.py` is the short replay. It integrates priors, computes probabilities and quantiles, and runs the numerical checks using the included data. This guide covers regenerating the expensive inputs. Run the commands below in a separate working copy of the repository if you want to preserve the published inputs for comparison. The native samplers require a C++17 compiler. The fast spatial and full-posterior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
+`python reproduce.py` is the short replay. It integrates priors, computes probabilities and quantiles, and runs the numerical checks using the included data. This guide covers regenerating the expensive inputs. Run the commands below in a separate working copy of the repository if you want to preserve the published inputs for comparison. The native samplers require a C++17 compiler. The fast spatial, full-posterior and mixed-prior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
 
 ## Self-Sampling Assumption
 

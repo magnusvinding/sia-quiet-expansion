@@ -228,6 +228,10 @@ def speeds(work,out):
 
 
 def outcomes(work,out):
+    """Combine the Hanson calculation with the Olson and Cook full outcomes in out."""
+    for name in ("hanson_speed", "hanson_tables"):
+        if not (work / name).is_dir():
+            stage(work, name)
     path=stage(work,"hanson_outcomes")
     invoke(path,"calculate_outcomes.py")
     invoke(path,"derive_four_outcomes.py")

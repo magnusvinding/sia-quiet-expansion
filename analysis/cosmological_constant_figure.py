@@ -224,9 +224,7 @@ def make_figure():
     peak = density.max()
     density_ours = float(np.interp(0.0, log_x, density))
 
-    # rows, heights in inches: bar, gap, zoom, gap (holds the note), boxes, gap, lower panel
-    # rows, heights in inches: bar, gap, zoom, gap, boxes, gap, lower panel,
-    # gap (holds the lower panel's tick labels and axis label), note
+    # Heights in inches for the bar, zoom, boxes, lower panel, note and intervening gaps.
     heights = [0.47, 0.425, ZOOM_H, 0.16, 0.21, 0.125, LOWER_H, 0.56, 0.61]
     top_in, bottom_in = 0.62, 0.02
     H = sum(heights) + top_in + bottom_in

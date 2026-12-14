@@ -4,6 +4,7 @@ import csv
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -162,10 +163,15 @@ def main():
     else:
         if args.workers<1 or args.batches<2:
             parser.error("Use at least one worker and two batches.")
+        requested = os.environ.get("CXX")
+        candidates = (requested,) if requested else ("g++", "clang++", "c++")
+        compiler = next((name for name in candidates if shutil.which(name)), None)
+        if compiler is None:
+            parser.error("The simulation needs a C++17 compiler. Set CXX to its executable path.")
         moments = {}
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            subprocess.run(["g++","-std=c++17","-O3",str(MODEL/"spatial.cpp"),
+            subprocess.run([compiler,"-std=c++17","-O3",str(MODEL/"spatial.cpp"),
                             "-o",str(work/"spatial")],check=True)
             with ThreadPoolExecutor(max_workers=min(3,args.workers)) as pool:
                 list(pool.map(lambda s: prepare(BY_KEY[s],work/s),SHAPES))

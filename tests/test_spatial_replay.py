@@ -54,6 +54,18 @@ class SpatialReplayTests(unittest.TestCase):
                     simulation_cache(parser, cache, [target])
             self.assertEqual(simulation_cache(parser, cache, ["olson.npz"]), cache.resolve())
 
+    def test_mixed_prior_only_needs_cxx_for_new_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, CXX=str(Path(tmp) / "missing-compiler"))
+            script = ROOT / "original" / "mixed_prior" / "decision_weights.py"
+            command = [sys.executable, script, "--out", tmp]
+            run = subprocess.run([*command, "--batches", "2", "--power", "8"], cwd=tmp,
+                                 env=env, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn("CXX", run.stderr)
+            subprocess.run([*command, "--from-moments"], cwd=tmp, env=env, check=True)
+            self.assertTrue((Path(tmp) / "results.csv").is_file())
+
     def test_zero_quiet_exposure(self):
         try:
             compiler = simulation_compiler()
