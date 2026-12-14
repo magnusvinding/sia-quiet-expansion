@@ -44,9 +44,11 @@ This option needs a C++17 compiler. The wrapper looks for `g++`, `clang++` or `c
 
 The fast run uses 32 scrambles of 32,768 samples at each of four speed choices per benchmark shape. It checks every array before integration and reports whether the arrays match bit for bit or within numerical tolerance. CPU settings, compilers and math libraries can affect floating-point rounding even with identical package versions. The [simulation guide](SIMULATIONS.md#eight-shape-estimates-and-independent-speed-calculations) gives the tolerances and commands for independent sampling. After a successful check, the replay integrates the fresh arrays for the three benchmark shapes and the saved arrays for the other five.
 
-Use `python reproduce.py --verify-only` to check an existing results directory. It checks row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt) and runs 4,354 numerical comparisons on selected quantities. These include headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
+Use `python reproduce.py --verify-only` to check an existing results directory. It checks row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
-Verification clears earlier reports before checking the tables. The [numerical report](replication_results/verification.csv) lists the comparisons and the [summary](replication_results/verification_summary.csv) gives counts by category. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
+Of the [4,354 numerical comparisons](replication_results/verification_summary.csv), 3,287 check reproducibility against archived values or runs using the original seeds. Another 536 check consistency across tables or integration methods, 275 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) lists the individual checks.
+
+Verification clears earlier reports before checking the tables. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 
 To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The sampler boundary test runs when a C++17 compiler is available.
 

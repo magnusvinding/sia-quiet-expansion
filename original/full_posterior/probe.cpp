@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 using std::vector;
@@ -135,10 +136,14 @@ struct Sampler {
 };
 
 double gaussian_primitive(double z) {
-    return .5*z*std::erfc(-z/std::sqrt(2.))+std::exp(-.5*z*z)/std::sqrt(2*M_PI);
+    constexpr double pi = 3.14159265358979323846;
+    return .5*z*std::erfc(-z/std::sqrt(2.))+std::exp(-.5*z*z)/std::sqrt(2*pi);
 }
 int main(int argc,char**argv) {
-    if(argc!=5) return 1;
+    if(argc!=5) {
+        std::cerr << "Usage: " << argv[0] << " BATCH PER_CELL LO_ARM HI_ARM\n";
+        return 1;
+    }
     int batch=std::stoi(argv[1]), per_cell=std::stoi(argv[2]);
     int loarm=std::stoi(argv[3]),hiarm=std::stoi(argv[4]);
     Cone cone;

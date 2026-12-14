@@ -23,6 +23,7 @@ from geometry import prepare
 from shapes import BY_KEY
 
 SHAPES = ("hanson", "olson", "cook")
+SOBOL_BITS = 52
 EMERGENCE_PRIORS = ("log_uniform", "soft_cutoff_7")
 MU_MIN, MU_MAX, MID = -1., 10., 7.  # Coordinates in log10(mu0)
 LN10 = np.log(10.)
@@ -80,7 +81,7 @@ def all_grabby():
 
 
 def simulate_batch(work, shape, batch, power):
-    draws = qmc.Sobol(7, scramble=True, bits=52, seed=489779+batch*39419).random_base2(power)
+    draws = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=489779+batch*39419).random_base2(power)
     result = subprocess.run(
         [str(work / "spatial"), str(8748211+batch*279173), "uniform"],
         cwd=work/shape, input=draws.astype("<f8").tobytes(), capture_output=True, check=True)
@@ -175,7 +176,8 @@ def main():
                             "-o",str(work/"spatial")],check=True)
             with ThreadPoolExecutor(max_workers=min(3,args.workers)) as pool:
                 list(pool.map(lambda s: prepare(BY_KEY[s],work/s),SHAPES))
-            qmc.Sobol(7,scramble=True,seed=1).random(1)
+            # Load the Sobol direction numbers once at the workers' precision.
+            qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
             for shape in SHAPES:
                 with ThreadPoolExecutor(max_workers=args.workers) as pool:
                     values=list(pool.map(lambda i:simulate_batch(work,shape,i,args.power),

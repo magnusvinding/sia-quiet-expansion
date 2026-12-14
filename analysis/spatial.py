@@ -23,6 +23,7 @@ from geometry import prepare
 FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
 RANGES = ((-9, 11), (-9, 5.2), (-16, 10), (-22, 16))
 BINS = 4096
+SOBOL_BITS = 52
 MUGRID = np.linspace(-1, 10, 65537)
 MODES = ("uniform", "0.1", "0.5", "0.9")
 SPEED_BINS = np.linspace(0., 1., 11)
@@ -30,7 +31,7 @@ SPEED_BINS = np.linspace(0., 1., 11)
 
 def batch(work, shape, mode, index, power, geometry):
     seed = 335987 + 104729*index
-    samples = qmc.Sobol(7, scramble=True, bits=52, seed=seed).random_base2(power)
+    samples = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=seed).random_base2(power)
     if mode != "uniform":
         samples[:, 1] = float(mode)
     run = subprocess.run([str(work / "spatial"), str(4736999+3419021*index), "uniform"],
@@ -46,7 +47,7 @@ def batch(work, shape, mode, index, power, geometry):
     surviving = np.exp(np.interp(logz, geometry["logz"], geometry["logD"]))
     enclosed = np.exp(np.interp(logz, geometry["logz"], geometry["logC"]))
     mass = RHO*geometry["S"]*(-np.expm1(-z))/(mu*surviving)
-    # Bin directly in loud fraction to preserve the very narrow upper q intervals.
+    # Bin q = 1 - loud. Values on interior edges go into the higher-q bin.
     qbin = np.searchsorted(Q_EDGES[1:-1], 1-loud, side="right")
     vbin = np.minimum((10*v).astype(int), 9)
     vsq, moments, quantiles = [], [], []
@@ -82,7 +83,8 @@ def simulate(cache, shapes, batches, power, workers):
         work = Path(tmp)
         subprocess.run([simulation_compiler(), "-O3", "-std=c++17", str(ROOT/"model"/"spatial.cpp"),
                         "-o", str(work/"spatial")], check=True)
-        qmc.Sobol(7, scramble=True, seed=1).random(1)
+        # Load the Sobol direction numbers once at the workers' precision.
+        qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
         for shape in shapes:
             prepare(BY_KEY[shape], work/shape)
             with np.load(work/shape/"geometry.npz") as d:

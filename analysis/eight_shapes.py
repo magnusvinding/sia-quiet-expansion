@@ -15,7 +15,6 @@ os.environ["OPENBLAS_NUM_THREADS"]="1"
 from common import BY_KEY, PRIORS, Q_PRIORS, ROOT, SHAPES, exact_evidence, simulation_cache, simulation_compiler
 import numpy as np
 import pandas as pd
-from scipy.stats import qmc
 from geometry import prepare
 
 
@@ -26,7 +25,7 @@ def simulate(out, keys, workers):
         sys.path.insert(0,str(ROOT/"original"/"eight_shapes"))
         import estimate
         subprocess.run([simulation_compiler(),"-O3","-std=c++17",str(ROOT/"model"/"spatial.cpp"),"-o",str(work/"spatial")],check=True)
-        qmc.Sobol(7,scramble=True,bits=52,seed=1).random(1)
+        estimate.preload_sobol()
         out.mkdir(exist_ok=True,parents=True)
         for key in keys:
             prepare(BY_KEY[key],work/key)

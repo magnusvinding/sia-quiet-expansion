@@ -66,7 +66,7 @@ class SpatialReplayTests(unittest.TestCase):
             subprocess.run([*command, "--from-moments"], cwd=tmp, env=env, check=True)
             self.assertTrue((Path(tmp) / "results.csv").is_file())
 
-    def test_zero_quiet_exposure(self):
+    def test_sampler_arguments_and_zero_quiet_exposure(self):
         try:
             compiler = simulation_compiler()
         except SystemExit as exc:
@@ -81,6 +81,13 @@ class SpatialReplayTests(unittest.TestCase):
                 with self.subTest(source=source):
                     exe = work / "sampler"
                     subprocess.run([compiler, "-std=c++17", str(ROOT / source), "-o", str(exe)], check=True)
+                    invalid_args = [[], ["17", "unifrom"]] if mode else [[]]
+                    for args in invalid_args:
+                        with self.subTest(args=args):
+                            bad = subprocess.run([str(exe), *args], cwd=work, input=b"", capture_output=True)
+                            self.assertNotEqual(bad.returncode, 0)
+                            self.assertEqual(bad.stdout, b"")
+                            self.assertIn(b"Usage:", bad.stderr)
                     inputs = np.full((5, 7), .5, dtype="<f8")
                     inputs[:, 0] = 2 / width  # mu = 1
                     inputs[0, 0] = 0  # mu = 0

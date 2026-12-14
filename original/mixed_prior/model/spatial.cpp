@@ -2,7 +2,7 @@
 #define main original_probe_driver
 #include "probe.cpp"
 #undef main
-#include <stdexcept>
+#include <string_view>
 
 struct Origin {
     Point point;
@@ -100,8 +100,12 @@ struct ConditionalProbe {
 };
 
 int main(int argc,char**argv) {
-    if(argc!=3)return 1;
-    bool fixed = std::string(argv[2]) == "fixed";
+    const std::string_view mode = argc == 3 ? argv[2] : "";
+    if(mode != "fixed" && mode != "uniform") {
+        std::cerr << "Usage: " << argv[0] << " SEED {fixed|uniform}\n";
+        return 1;
+    }
+    const bool fixed = mode == "fixed";
     const uint64_t seed=std::stoull(argv[1]);
     Cone cone;
     Sampler plain(cone,seed);

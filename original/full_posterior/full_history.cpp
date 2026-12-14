@@ -2,7 +2,6 @@
 #define main original_probe_driver
 #include "probe.cpp"
 #undef main
-#include <stdexcept>
 
 struct Origin {
     Point point;
@@ -100,7 +99,10 @@ struct ConditionalProbe {
 };
 
 int main(int argc,char**argv) {
-    if(argc!=2)return 1;
+    if(argc!=2) {
+        std::cerr << "Usage: " << argv[0] << " SEED\n";
+        return 1;
+    }
     const uint64_t seed=std::stoull(argv[1]);
     Cone cone;
     Sampler plain(cone,seed);

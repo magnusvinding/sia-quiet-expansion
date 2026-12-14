@@ -1,5 +1,7 @@
 #include <array>
+#include <cmath>
 #include <iomanip>
+#include <stdexcept>
 // Spatial full histories with continuous neutral front speed.
 // The retained cell simulator stores its internal clock in comoving Gly
 // travelled, so changing the speed amounts to using s=v*u throughout.
@@ -30,7 +32,8 @@ Result run(const Lookup& look,const Cosmology& g,double mu,double v,double m,dou
     Random rng(seed);const double R=look.R,z=mu*v*v*v;
     double usplit=g.at(2./z,3,0),ustop=g.at(75./z,3,0);
     const double fsplit=g.at(usplit,0,1),gsplit=look.local_cdf(.5*usplit);
-    const double cell=std::cbrt((4*M_PI/3)*std::pow(R-med_u,3)/std::max(1.,m));
+    constexpr double pi = 3.14159265358979323846;
+    const double cell=std::cbrt((4*pi/3)*std::pow(R-med_u,3)/std::max(1.,m));
     Domain domain(R,cell);
     for(double f=rng.exponential()/mu;f<fsplit;f+=rng.exponential()/mu){
         const double old_s=look.quantile(f,0);Event event=sample_cone(rng,look,old_s);

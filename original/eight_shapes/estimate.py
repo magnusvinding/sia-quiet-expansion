@@ -27,6 +27,7 @@ FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_terr
 RANGES = ((-9,11),(-9,5.2),(-16,10),(-22,16))
 BINS = 32768
 GROUPS = 16
+SOBOL_BITS = 52
 
 
 def primitive(z):
@@ -50,9 +51,14 @@ def geometry(key):
         return {k:data[k] for k in data.files}
 
 
+def preload_sobol():
+    """Load the Sobol direction numbers once at the workers' precision."""
+    qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
+
+
 def spatial(key, mode, idx, power):
     salt = 0 if mode=="fixed" else 1000003
-    seq = qmc.Sobol(7,scramble=True,bits=52,seed=335987+104729*idx+salt)
+    seq = qmc.Sobol(7,scramble=True,bits=SOBOL_BITS,seed=335987+104729*idx+salt)
     sample = seq.random_base2(power)
     r = subprocess.run([str(WORK/'spatial'), str(4736999+3419021*idx+salt),mode],
                        input=sample.astype('<f8').tobytes(),cwd=WORK/key,capture_output=True,check=True)
@@ -163,7 +169,7 @@ def summarize_shape(key, fixed, checks, grouped, power):
 def run(keys, samples, power, start, workers, output):
     out=ROOT/output
     out.mkdir(exist_ok=True,parents=True)
-    qmc.Sobol(7,scramble=True,bits=52,seed=1).random_base2(1)
+    preload_sobol()
     for key in keys:
         d=out/key
         d.mkdir(exist_ok=True)
