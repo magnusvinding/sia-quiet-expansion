@@ -8,9 +8,17 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: pip
-    directories: ["/", "/videos"]
+    directory: "/"
+    schedule:
+      interval: monthly
+    # Regular upgrades need a joint resolution of both locks and the
+    # package bounds via scripts/refresh_dependencies.py. Security updates
+    # have a separate limit.
+    open-pull-requests-limit: 0
+  - package-ecosystem: pip
+    directory: "/videos"
     schedule:
       interval: monthly
     groups:
-      python:
+      video-dependencies:
         patterns: ["*"]

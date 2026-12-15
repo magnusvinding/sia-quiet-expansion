@@ -15,7 +15,7 @@ Prior A assigns 99% probability to *q* = 0 and spreads the remaining 1% uniforml
 
 ## Quick start
 
-Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option.
+Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option. For reproducibility, the command sets `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `MKL_NUM_THREADS` to 1 in the replay process and its children. Importing the module leaves these settings alone.
 
 Use **Python 3.13 or 3.12** with `venv` and `pip`. Both versions run in CI with the packages pinned in [requirements.txt](requirements.txt). From the folder containing this README, create a virtual environment using your chosen version.
 
@@ -142,7 +142,9 @@ On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged fil
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 
-On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization. [Dependabot](.github/dependabot.yml) checks monthly for Python dependency and GitHub Actions updates. For Python proposals, check that the intended changes are in the pins before refreshing the lockfiles.
+On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization.
+
+[Dependabot](.github/dependabot.yml) checks GitHub Actions and the separate video dependencies monthly. Routine upgrades to the replication environment use the refresh script above because its runtime and development packages must resolve together. The limit on routine pull requests leaves Dependabot security updates available. Check any proposed security fix against both lockfiles and the package lower bounds before merging.
 
 ### Preparing a release
 
