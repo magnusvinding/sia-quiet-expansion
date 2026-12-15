@@ -1,20 +1,35 @@
 """Shared pieces for the emergence-rate and same-universe videos: cosmology, emergence shape, drawing helpers, encoding."""
-import os, pathlib, subprocess, ctypes, tempfile
+
+import os
+import pathlib
+import subprocess
+import ctypes
+import tempfile
+import sys
+from functools import lru_cache
 import numpy as np
 from scipy.integrate import cumulative_trapezoid
 from PIL import ImageFont
-import cv2
 
-cv2.setNumThreads(2)
 WORK = pathlib.Path(__file__).resolve().parent
 LIB = WORK / "lib"
 OUT = WORK / "out"
 SCN = WORK / "scenes"
-for d_ in (LIB, OUT, SCN):
-    d_.mkdir(exist_ok=True)
+
+
+def prepare_render(weights=("Regular", "Medium", "SemiBold", "Bold")):
+    """Check rendering prerequisites before starting a simulation."""
+    import cv2
+
+    cv2.setNumThreads(2)
+    for weight in weights:
+        F(12, weight)
+    OUT.mkdir(exist_ok=True)
+    SCN.mkdir(exist_ok=True)
+
 
 # ---------- cosmology: flat LCDM with the Planck 2018 values used in the post ----------
-H0 = 67.4 / 977.7922216807891          # 1/Gyr
+H0 = 67.4 / 977.7922216807891  # 1/Gyr
 Om, Orad = 0.315, 9.2e-5
 OL = 1.0 - Om - Orad
 _a = np.concatenate([[0.0], np.logspace(-10, np.log10(1.6), 200001)])
@@ -22,18 +37,27 @@ _E = np.sqrt(Orad + Om * _a + OL * _a**4)
 _t = cumulative_trapezoid(_a / (H0 * _E), _a, initial=0.0)
 _eta = cumulative_trapezoid(1.0 / (H0 * _E), _a, initial=0.0)
 t0 = float(np.interp(1.0, _a, _t))
-eta_of_t = lambda t: np.interp(t, _t, _eta)
+
+
+def eta_of_t(t):
+    return np.interp(t, _t, _eta)
+
+
 T_START = 5.0
 TT = t0 - T_START
 H_total = TT / 6.0
 U5 = float(eta_of_t(T_START))
-h_of_t = lambda t: np.clip((np.asarray(t) - T_START) / TT, 0, None) ** 5
+
+
+def h_of_t(t):
+    return np.clip((np.asarray(t) - T_START) / TT, 0, None) ** 5
+
 
 tau = np.concatenate([[0.0], np.logspace(-4, np.log10(TT), 20000)])
 tg = T_START + tau
 tg[-1] = t0
 hg = h_of_t(tg)
-ug = eta_of_t(tg) - U5                 # conformal time since 5 Gyr
+ug = eta_of_t(tg) - U5  # conformal time since 5 Gyr
 u0 = float(ug[-1])
 
 
@@ -61,45 +85,95 @@ def launch_stats(mu, dim=3, v=0.5):
     G = _G[(dim, v)]
     A = mu / MU_PER_A[dim]
     dens = A * hg * np.exp(-A * G)
-    return dict(A=A, K=float(np.trapezoid(dens * cone_vol(dim), tg)), n_launch=float(np.trapezoid(dens, tg)),
-                claimed=float(1 - np.exp(-A * G[-1])))
+    return dict(
+        A=A,
+        K=float(np.trapezoid(dens * cone_vol(dim), tg)),
+        n_launch=float(np.trapezoid(dens, tg)),
+        claimed=float(1 - np.exp(-A * G[-1])),
+    )
 
 
+@lru_cache(None)
 def build(name):
-    """compile lib/<name>.c into lib/lib<name>.so and load it"""
-    so = LIB / f"lib{name}.so"
-    # The two sweep workers can start together. Publish only a complete library.
-    with tempfile.TemporaryDirectory(dir=LIB) as tmp:
-        built = pathlib.Path(tmp) / so.name
-        subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", str(built),
-                        str(LIB / f"{name}.c"), "-lm"], check=True)
-        os.replace(built, so)
-    return ctypes.CDLL(str(so))
+    """Compile and load a private shared library for this process."""
+    compiler = os.environ.get("CC") or "cc"
+    link = "-dynamiclib" if sys.platform == "darwin" else "-shared"
+    # Each worker loads its own binary. On POSIX it stays mapped after unlink.
+    with tempfile.TemporaryDirectory() as tmp:
+        library = pathlib.Path(tmp) / f"lib{name}.so"
+        try:
+            subprocess.run(
+                [
+                    compiler,
+                    "-O3",
+                    "-std=c99",
+                    link,
+                    "-fPIC",
+                    "-o",
+                    str(library),
+                    str(LIB / f"{name}.c"),
+                    "-lm",
+                ],
+                check=True,
+            )
+        except FileNotFoundError as error:
+            raise SystemExit(f"Compiler {compiler!r} not found. Set CC to a C compiler.") from error
+        except subprocess.CalledProcessError as error:
+            raise SystemExit(f"Could not build {name}.c using {compiler!r}. Check CC.") from error
+        return ctypes.CDLL(str(library))
 
 
 dp = ctypes.POINTER(ctypes.c_double)
 ip = ctypes.POINTER(ctypes.c_int)
 bp = ctypes.POINTER(ctypes.c_ubyte)
 fp = ctypes.POINTER(ctypes.c_float)
-cptr = lambda a, T: a.ctypes.data_as(T)
+
+
+def cptr(a, T):
+    return a.ctypes.data_as(T)
+
 
 # ---------- drawing ----------
 FW, FH, FPS = 1920, 1080, 30
-FONT_DIR = os.path.join(os.environ.get("INTER_FONT_DIR", "/usr/share/fonts/opentype/inter"), "")
-_fc = {}
 
 
+def font_path(weight):
+    folder = pathlib.Path(os.environ.get("INTER_FONT_DIR", "/usr/share/fonts/opentype/inter"))
+    return folder / f"Inter-{weight}.otf"
+
+
+@lru_cache(None)
 def F(size, w="Regular"):
-    if (size, w) not in _fc:
-        _fc[(size, w)] = ImageFont.truetype(FONT_DIR + f"Inter-{w}.otf", size)
-    return _fc[(size, w)]
+    path = font_path(w)
+    try:
+        return ImageFont.truetype(str(path), size)
+    except OSError as error:
+        raise SystemExit(
+            f"Cannot load {path}. Install Inter or set INTER_FONT_DIR to its font directory."
+        ) from error
 
 
-C = dict(bg=(252, 252, 252), ink=(30, 30, 30), ink2=(88, 88, 84), quiet=(181, 213, 241), quiet_edge=(61, 133, 206),
-         grabby=(242, 162, 125), grabby_edge=(217, 90, 38), light=(232, 104, 52), dot=(28, 88, 160),
-         frame=(196, 196, 186), white=(255, 255, 255))
-f32 = lambda c: np.array(c, np.float32)
-mix = lambda c, a, bg=C['bg']: tuple(int(round(b + (x - b) * a)) for x, b in zip(c, bg))
+C = dict(
+    bg=(252, 252, 252),
+    ink=(30, 30, 30),
+    ink2=(88, 88, 84),
+    quiet=(181, 213, 241),
+    quiet_edge=(61, 133, 206),
+    grabby=(242, 162, 125),
+    grabby_edge=(217, 90, 38),
+    light=(232, 104, 52),
+    dot=(28, 88, 160),
+    frame=(196, 196, 186),
+    white=(255, 255, 255),
+)
+
+
+def f32(c):
+    return np.array(c, np.float32)
+
+
+def mix(c, a, bg=C["bg"]):
+    return tuple(int(round(b + (x - b) * a)) for x, b in zip(c, bg))
 
 
 def sig(x, n=2):
@@ -111,26 +185,72 @@ def sig(x, n=2):
 # ---------- encoding ----------
 def encode(frames, path):
     tmp = str(path) + ".part.mp4"
-    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{FW}x{FH}",
-                          "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
-                          "-video_track_timescale", "15360", tmp], stdin=subprocess.PIPE)
+    p = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            f"{FW}x{FH}",
+            "-r",
+            str(FPS),
+            "-i",
+            "-",
+            "-c:v",
+            "libx264",
+            "-crf",
+            "18",
+            "-preset",
+            "medium",
+            "-pix_fmt",
+            "yuv420p",
+            "-video_track_timescale",
+            "15360",
+            tmp,
+        ],
+        stdin=subprocess.PIPE,
+    )
     n = 0
     for fr in frames:
         p.stdin.write(np.ascontiguousarray(fr).tobytes())
         n += 1
     p.stdin.close()
-    assert p.wait() == 0
+    if p.wait() != 0:
+        raise RuntimeError(f"FFmpeg failed to encode {path}")
     os.replace(tmp, path)
     return n
 
 
 def concat(parts, out):
-    lst = SCN / "concat.txt"
+    lst = SCN / (out.stem + "-concat.txt")
     lst.write_text("".join(f"file '{p}'\n" for p in parts))
     tmp = str(out) + ".part.mp4"
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
-                        "-movflags", "+faststart", tmp], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
+    r = subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(lst),
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            tmp,
+        ],
+        text=True,
+    )
+    r.check_returncode()
     os.replace(tmp, out)
 
 
@@ -138,8 +258,24 @@ def stills(path, times, tag):
     names = []
     for ts in times:
         o = SCN / f"{tag}_{ts:05.1f}.jpg"
-        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(ts), "-i", str(path), "-frames:v", "1", "-q:v", "3", str(o)],
-                           capture_output=True, text=True)
-        assert r.returncode == 0, r.stderr
+        r = subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-ss",
+                str(ts),
+                "-i",
+                str(path),
+                "-frames:v",
+                "1",
+                "-q:v",
+                "3",
+                str(o),
+            ],
+            text=True,
+        )
+        r.check_returncode()
         names.append(str(o))
     return names

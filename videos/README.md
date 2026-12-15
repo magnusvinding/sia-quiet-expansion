@@ -10,7 +10,7 @@ The videos appear in the essay in the order below. The [exhibit index](../EXHIBI
 
 ## Render the videos
 
-Rendering is optional and independent of [reproduce.py](../reproduce.py). The commands below use Linux, Bash, Python 3.12, GCC and FFmpeg with the `libx264` encoder. The scripts compile the C code automatically.
+Rendering is optional and independent of [reproduce.py](../reproduce.py). The commands below use Linux, Bash, Python 3.12, a C99 compiler and FFmpeg with the `libx264` encoder. The scripts compile the C code automatically with `cc`. Set `CC` to select another compiler, for example `export CC=clang`.
 
 Install the [Inter](https://rsms.me/inter/) fonts. The scripts look for `Inter-Regular.otf`, `Inter-Medium.otf`, `Inter-SemiBold.otf` and `Inter-Bold.otf` in `/usr/share/fonts/opentype/inter/`. If the files are elsewhere, run `export INTER_FONT_DIR="/path/to/the/otf/folder"` in the same shell.
 
@@ -24,6 +24,14 @@ python3 -m pip install -r videos/requirements.txt
 ```
 
 The script saves each video under its title in `videos/out/` as an H.264 MP4 at 1920 × 1080 and 30 frames per second. Temporary scenes and test frames go to `videos/scenes/`. A repeat run replaces the corresponding outputs. Font and encoder versions can affect the exact files.
+
+For a quick check, run the following commands with the video dependencies and fonts installed. These generate eight preview frames in `videos/scenes/`, including one in `signal_waits/`. They do not encode MP4s.
+
+```sh
+python3 videos/emergence_rate.py test
+python3 videos/same_universe.py test
+python3 videos/signal_waits.py --test
+```
 
 ## Turning up the emergence rate
 
@@ -48,6 +56,8 @@ The [seed search](scan_seeds.py) selected a run with the first potential civiliz
 The closing comparison uses averages across histories. On the left the empty-sky probability is exp(−10) ≈ 0.0045%. On the right, 4,000 simulated past light cones give about 77%. The resulting factor of **17,000** applies to this 2D model at this emergence rate. The [3D estimate](../replication_results/hanson_point_weights.csv) at the same rate gives about 30% on the right and a factor of **6,600**.
 
 ## Two rules for going loud
+
+The [launch and rasterization code](lib/qsim.c) computes the accepted launch sites and the first two arrival times at each pixel.
 
 The [Appendix B animation](signal_waits.py) includes its own C simulation of quiet expansion in 2D. In both panels, signaling begins at a cosmic age of 5.8 Gyr. The left panel waits to hear from everyone who could still reach the center. The right panel waits for replies from everyone who could still reach the center when the replies arrive.
 
