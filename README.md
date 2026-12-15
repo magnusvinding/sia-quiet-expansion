@@ -26,7 +26,7 @@ The numerical checks and regression tests also passed on Python 3.13 with NumPy 
 | Run the calculations or see their order | [reproduce.py](reproduce.py) |
 | Inspect the emergence shapes, cosmology and C++ simulators | [model/](model/) |
 | Trace a reported result to its calculation | [Calculation index](CALCULATIONS.md) and [analysis/](analysis/) |
-| Check the SIA doomsday argument, conditional probabilities, odds multipliers and multiverse example | Run `python analysis/essay_examples.py` · [Worked examples](CALCULATIONS.md#worked-examples) |
+| Check the SIA doomsday argument, conditional probabilities, odds multipliers and multiverse example | Run `python analysis/essay_examples.py` or add `--csv` for unrounded values · [Worked examples](CALCULATIONS.md#worked-examples) |
 | Look up an essay table or figure and see how it was reproduced | [Exhibit index](EXHIBITS.md) and [results CSVs](replication_results/) |
 | Reproduce the cosmological constant figure | Run `python analysis/cosmological_constant_figure.py` · [Figure script](analysis/cosmological_constant_figure.py) |
 | Watch or render the three videos in the essay | [Video guide and source code](videos/) · [Dependencies](videos/requirements.txt) |
@@ -50,11 +50,11 @@ The fast run uses 32 scrambles of 32,768 samples at each of four speed choices p
 
 Use `python reproduce.py --verify-only` to check an existing results directory. It checks row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
-Of the [4,354 numerical comparisons](replication_results/verification_summary.csv), 3,287 check reproducibility against archived values or runs using the original seeds. Another 536 check consistency across tables or integration methods, 275 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) lists the individual checks.
+Of the [4,412 numerical comparisons](replication_results/verification_summary.csv), 3,289 check reproducibility against archived values or runs using the original seeds. Another 563 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
 Verification clears earlier reports before checking the tables. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 
-To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The sampler boundary test runs when a C++17 compiler is available.
+To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The sampler boundary test runs when a C++17 compiler is available. [GitHub Actions](.github/workflows/replication.yml) runs the tests and reproduces the results on Python 3.12 and 3.13 for pull requests to `main` and pushes to `main`.
 
 Run `python reproduce.py --verify-only --figures` to verify the existing results and write 19 PNGs to `replication_results/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the decision-date curve. The ten full posterior figures include the eight-shape comparison with numerical labels.
 

@@ -1,11 +1,16 @@
 """Verify numerical results against archived runs, independent estimators and analytic identities."""
 import json
+from math import comb, exp, fsum
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
+from scipy.integrate import quad
+from scipy.special import gammainc
+
 from common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from essay_examples import calculate as calculate_examples
 from rebuild_full import cache_source, replay
 from result_tables import check_result_files
 
@@ -98,6 +103,65 @@ def check_speeds(result, check):
             source = spatial.q_ge_90_percent.xs(("olson", speed), level=("shape", "speed"))
         check("Olson speed " + speed, values, source.loc[values.index], 1e-10,
               "percentage points", "table consistency", values.index)
+
+
+def check_examples(tables, check, archived_weights):
+    """Check the unrounded worked examples against other tables or separate calculations."""
+    examples = calculate_examples(tables)
+    diagnostic = tables["model_diagnostics"].set_index("statistic").at["stellar_mass_density", "value"]
+    check("Worked example / stellar mass density", examples.density, diagnostic, 1e-7,
+          "MW per Gly^3", "table consistency")
+
+    # For q = 0, the intrinsic-only weight is mu0 * exp(1 - p * mu0).
+    weights = {(r["mu"], r["q"]): r["relative_weight"] for r in archived_weights}
+    h = examples.hanson
+    check("Worked example / empty skies", h.empty_probability, weights[1e10, .99999] * exp(-1) / 1e10,
+          1e-10, "probability", "original histories")
+    check("Worked example / 3D weight ratio", h.weight_ratio, weights[1e4, .999] / (1e4 * exp(-9)),
+          1e-7, "ratio", "original histories")
+    # Prior A assigns odds 1:99 to the continuous component versus the atom at zero.
+    fixed = tables["fixed_headlines"].set_index(["shape", "p", "q_prior", "mu0_prior"])
+    for prior in PRIORS:
+        zero = fixed.at[("hanson", "uniform", "A", prior), "q_zero_percent"]
+        check(f"Worked example / odds multiplier / {prior}", h.odds_multipliers[prior],
+              99 * (100 - zero) / zero, 1e-8, "ratio", "table consistency")
+
+    outcomes = tables["benchmark_outcomes"].set_index(
+        ["shape", "mu0_prior", "q_prior", "figure", "category"]).posterior_percent
+    for prior, q, shape, *values in examples.expansion:
+        if q == "q = 0":
+            # Integrate the first two incomplete gamma functions over log10(mu0).
+            def integral(order):
+                return quad(lambda x: prior_density(x, prior) * gammainc(order, 10.**x)
+                            / 10.**(x * (order - 1)), -1, 10)[0]
+            baseline = 100 * integral(2) / integral(1)
+            expected = [baseline, baseline, 0., 0.]
+            kind = "analytic"
+        else:
+            # Use the first figure's occupancy and the complements of intrinsic non-expansion.
+            inside = outcomes[shape, prior, q, 1, 1]
+            outside_intrinsic = outcomes[shape, prior, q, 2, 3]
+            would = 100 - outside_intrinsic - outcomes[shape, prior, q, 2, 1]
+            launch = 100 - inside - outside_intrinsic
+            expected = [would, launch, inside, 100 * (1 - launch / would)]
+            kind = "table consistency"
+        check(f"Worked example / expansion / {shape} / {prior} / {q}", values, expected,
+              1e-8, "percentage points", kind, ["would expand", "launch", "inside", "inside given would"])
+
+    # Sum exact binomial counts instead of evaluating a probability mass function.
+    expected_cases = [[.5, 1/3, .75], [.75, .75, .75]]
+    for n in (2, 10, 100, 1000):
+        terms = [(comb(n, k) / 2**n, 6*k, 2*(n-k)) for k in range(n + 1)]
+        narrow = fsum(w * a / (a + b) for w, a, b in terms)
+        broad_joint = fsum(w * a / (2*a + b) for w, a, b in terms)
+        broad_evidence = fsum(w * (a + b) / (2*a + b) for w, a, b in terms)
+        expected_cases.append([narrow, broad_joint / broad_evidence, .75])
+    for (case, values), expected in zip(examples.regions, expected_cases, strict=True):
+        check(f"Worked example / H1 / {case}", values, expected, 1e-12, "probability", "analytic",
+              ["SSA matches", "SSA all", "SIA"])
+    odds, inside_a, inside_b = examples.fnc
+    check("Worked example / FNC odds", odds, 3, 1e-12, "ratio", "analytic")
+    check("Worked example / FNC inside", [inside_a, inside_b], [.75, .25], 1e-12, "probability", "analytic")
 
 
 def numerical_checks(out):
@@ -211,6 +275,7 @@ def numerical_checks(out):
         finite=np.isfinite(a)&(a>0)
         check(sh+" positive point weights",b[finite]/a[finite]-1,0,1e-8,"relative","original histories")
     h=json.loads((REF/"hanson_tables.json").read_text())
+    check_examples(tables, check, h["point_weights"]["results"])
     t=pair(pd.DataFrame(h["point_weights"]["results"]),result("hanson_point_weights"),["mu","q"],144)
     # This point uses the weight archived with the stratified occupation run.
     stratified = (t.mu == 10) & (t.q == .1)

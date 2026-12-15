@@ -2,7 +2,7 @@
 
 Find each table, figure, video or worked example by section heading and description. The [video guide](videos/) gives the rendering commands and dependencies. The result links point to the numerical files used for the exhibits. Conceptual illustrations describe model assumptions. The [calculation index](CALCULATIONS.md) links the implementations.
 
-Run `python analysis/essay_examples.py` from the repository root to print the [worked examples](CALCULATIONS.md#worked-examples), including the SIA doomsday comparison and the probabilities in the SSA multiverse figure.
+Run `python analysis/essay_examples.py` from the repository root to print the [worked examples](CALCULATIONS.md#worked-examples), including the SIA doomsday comparison and the probabilities in the SSA multiverse figure. Add `--csv` for the unrounded values.
 
 ## Summary
 
