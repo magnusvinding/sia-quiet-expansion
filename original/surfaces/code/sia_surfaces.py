@@ -31,7 +31,10 @@ def archived_surfaces():
         ('Olson-Ord-SIA-surface-source.zip','continuous_work/continuous_weights.npz')
     ]:
         with ZipFile(DATA/archive) as zf, np.load(BytesIO(zf.read(path))) as data:
-            surfaces.append((data['mu'],data['residual'],data['logT']))
+            # The ZIPs retain the raw historical estimates. Apply the Poisson
+            # bound before interpolation so unresolved cells cannot distort slopes.
+            log_t = np.minimum(data["logT"], np.log(data["mu"][:, None]))
+            surfaces.append((data["mu"], data["residual"], log_t))
     with ZipFile(DATA/'Cook-gradual-replication.zip') as zf:
         with np.load(BytesIO(zf.read('results/relative_weight_surface.npz'))) as data:
             mu, q, log_w = (data[k] for k in ('mu','q','log_relative_SIA_weight'))
@@ -45,7 +48,7 @@ def archived_surfaces():
         res, att = res[keep], att[:,keep]
         log_t = np.column_stack([np.log(att[:,:-1]/res[:-1]),
                                  np.log(means.mean_K_exact.to_numpy())])
-        surfaces.append((mu,res,log_t))
+        surfaces.append((mu,res,np.minimum(log_t, np.log(mu[:, None]))))
     return surfaces
 
 def common_grid(surfaces,nx,ny):

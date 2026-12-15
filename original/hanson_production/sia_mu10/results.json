@@ -332,7 +332,7 @@
     {
       "mu": 100.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.0003492108937058529,
       "q_aux": 0.8,
@@ -341,7 +341,7 @@
     {
       "mu": 100.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.0003492108937058529,
       "q_aux": 0.8,
@@ -350,7 +350,7 @@
     {
       "mu": 100.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.0003492108937058529,
       "q_aux": 0.8,
@@ -359,7 +359,7 @@
     {
       "mu": 100.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.0003492108937058529,
       "q_aux": 0.8,
@@ -432,7 +432,7 @@
     {
       "mu": 1000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 3.296881538739547e-07,
       "q_aux": 0.93,
@@ -441,7 +441,7 @@
     {
       "mu": 1000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 3.296881538739547e-07,
       "q_aux": 0.93,
@@ -450,7 +450,7 @@
     {
       "mu": 1000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 3.296881538739547e-07,
       "q_aux": 0.93,
@@ -459,7 +459,7 @@
     {
       "mu": 1000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 3.296881538739547e-07,
       "q_aux": 0.93,
@@ -468,7 +468,7 @@
     {
       "mu": 1000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 3.296881538739547e-07,
       "q_aux": 0.93,
@@ -533,7 +533,7 @@
     {
       "mu": 10000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.4492241168055972e-06,
       "q_aux": 0.98,
@@ -542,7 +542,7 @@
     {
       "mu": 10000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.4492241168055972e-06,
       "q_aux": 0.98,
@@ -551,7 +551,7 @@
     {
       "mu": 10000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.4492241168055972e-06,
       "q_aux": 0.98,
@@ -560,7 +560,7 @@
     {
       "mu": 10000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.4492241168055972e-06,
       "q_aux": 0.98,
@@ -569,7 +569,7 @@
     {
       "mu": 10000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.4492241168055972e-06,
       "q_aux": 0.98,
@@ -634,7 +634,7 @@
     {
       "mu": 100000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.00014912762638052466,
       "q_aux": 0.994,
@@ -643,7 +643,7 @@
     {
       "mu": 100000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.00014912762638052466,
       "q_aux": 0.994,
@@ -652,7 +652,7 @@
     {
       "mu": 100000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.00014912762638052466,
       "q_aux": 0.994,
@@ -661,7 +661,7 @@
     {
       "mu": 100000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.00014912762638052466,
       "q_aux": 0.994,
@@ -670,7 +670,7 @@
     {
       "mu": 100000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.00014912762638052466,
       "q_aux": 0.994,
@@ -679,7 +679,7 @@
     {
       "mu": 100000.0,
       "q": 0.99,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 0.00014912762638052466,
       "q_aux": 0.994,
@@ -736,7 +736,7 @@
     {
       "mu": 1000000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.0748349260907345e-06,
       "q_aux": 0.997,
@@ -745,7 +745,7 @@
     {
       "mu": 1000000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.0748349260907345e-06,
       "q_aux": 0.997,
@@ -754,7 +754,7 @@
     {
       "mu": 1000000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.0748349260907345e-06,
       "q_aux": 0.997,
@@ -763,7 +763,7 @@
     {
       "mu": 1000000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.0748349260907345e-06,
       "q_aux": 0.997,
@@ -772,7 +772,7 @@
     {
       "mu": 1000000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.0748349260907345e-06,
       "q_aux": 0.997,
@@ -781,7 +781,7 @@
     {
       "mu": 1000000.0,
       "q": 0.99,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.0748349260907345e-06,
       "q_aux": 0.997,
@@ -838,7 +838,7 @@
     {
       "mu": 10000000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 5.6204218786081926e-14,
       "q_aux": 0.998,
@@ -847,7 +847,7 @@
     {
       "mu": 10000000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 5.6204218786081926e-14,
       "q_aux": 0.998,
@@ -856,7 +856,7 @@
     {
       "mu": 10000000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 5.6204218786081926e-14,
       "q_aux": 0.998,
@@ -865,7 +865,7 @@
     {
       "mu": 10000000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 5.6204218786081926e-14,
       "q_aux": 0.998,
@@ -874,7 +874,7 @@
     {
       "mu": 10000000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 5.6204218786081926e-14,
       "q_aux": 0.998,
@@ -883,7 +883,7 @@
     {
       "mu": 10000000.0,
       "q": 0.99,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 5.6204218786081926e-14,
       "q_aux": 0.998,
@@ -940,7 +940,7 @@
     {
       "mu": 100000000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -949,7 +949,7 @@
     {
       "mu": 100000000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -958,7 +958,7 @@
     {
       "mu": 100000000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -967,7 +967,7 @@
     {
       "mu": 100000000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -976,7 +976,7 @@
     {
       "mu": 100000000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -985,7 +985,7 @@
     {
       "mu": 100000000.0,
       "q": 0.99,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -994,7 +994,7 @@
     {
       "mu": 100000000.0,
       "q": 0.999,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.6116720634199354e-17,
       "q_aux": 0.999,
@@ -1049,7 +1049,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1058,7 +1058,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1067,7 +1067,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1076,7 +1076,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1085,7 +1085,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1094,7 +1094,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.99,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1103,7 +1103,7 @@
     {
       "mu": 1000000000.0,
       "q": 0.999,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 4.213505376500339e-20,
       "q_aux": 0.9995,
@@ -1158,7 +1158,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.01,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,
@@ -1167,7 +1167,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.05,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,
@@ -1176,7 +1176,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.1,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,
@@ -1185,7 +1185,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.5,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,
@@ -1194,7 +1194,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.9,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,
@@ -1203,7 +1203,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.99,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,
@@ -1212,7 +1212,7 @@
     {
       "mu": 10000000000.0,
       "q": 0.999,
-      "status": "bounded below display threshold by higher q",
+      "status": "estimated below display threshold at equal or higher q",
       "relative_weight": null,
       "upper_estimate": 1.5019371120189196e-16,
       "q_aux": 0.9998,

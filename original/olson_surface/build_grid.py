@@ -93,6 +93,13 @@ def build(simulation, out):
 
     # The original renderer interpolates log[-log P(empty)/(1-q)] over log mu.
     # This quantity tends to log E[K] as q reaches 1.
+    # K cannot exceed the Poisson number of potential launches. Where a
+    # finite run misses this floor, show the floor and flag the unresolved cell.
+    floor = -mu[:, None] * residual
+    unresolved = log_s < floor - 1e-10
+    log_s = np.maximum(log_s, floor)
+    if np.any(np.diff(log_s, axis=1) < -1e-10):
+        raise ValueError("Nonmonotone Olson surface after applying the Poisson bound")
     log_t = np.empty_like(log_s)
     log_t[:, :-1] = np.log(-log_s[:, :-1] / residual[:-1])
     log_t[:, -1] = np.log(mean)
@@ -100,7 +107,7 @@ def build(simulation, out):
         raise ValueError("Nonfinite log weight")
     out.mkdir(parents=True, exist_ok=True)
     output = out / "continuous_weights.npz"
-    np.savez_compressed(output, mu=mu, residual=residual, logS=log_s, logT=log_t, EK=mean)
+    np.savez_compressed(output, mu=mu, residual=residual, logS=log_s, logT=log_t, EK=mean, unresolved=unresolved)
 
     # Check the actual rendered heights, including interpolation and its physical bound.
     sys.path.insert(0, str(HERE / "continuous_work"))

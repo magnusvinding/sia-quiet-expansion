@@ -43,7 +43,7 @@ python original/ssa/run.py
 python original/ssa/validate.py
 ```
 
-The commands write `fresh/ssa/results.csv` and `fresh/ssa/validation.json`. Both accept `--output PATH`. The full simulation uses 64 independently scrambled Sobol batches of 131,072 draws per shape and speed choice. To locate the same-date rows in the [224-row output](results.csv), use the same filters as above with `reference = our_date`. Probability columns are percentages and their `_se` columns give numerical standard errors in percentage points.
+The commands write `fresh/ssa/results.csv` and `fresh/ssa/validation.json`. Both accept `--output PATH`. The full simulation uses 64 independently scrambled Sobol batches of 131,072 draws per shape and speed choice. To locate the same-date rows in the [224-row output](results.csv), use the same filters as above with `reference = our_date`. Probability columns are percentages and their `_se` columns give estimated sampling errors in percentage points. Those errors exclude interpolation, quadrature and the choice of time horizon.
 
 ## Same-date SSA likelihood
 
@@ -67,5 +67,7 @@ In [run.py](run.py), `sample_batch` evaluates the positive-*q* integrals using t
 ## Independent checks and supplementary runs
 
 [validate.py](validate.py) integrates the all-grabby likelihood directly over the original abundance and speed priors. It also checks the spatial sampler against a [forward simulation](forward_check.cpp) that generates every potential origin and tests whether an earlier front blocked it. For the Hanson shape and μ ≤ 30, the two estimates agree within 1.2 estimated standard errors for the empty-sky evidence and the joint evidence of each event in the table. [Validation results](validation.json)
+
+For across-date runs we tabulate log survival against log₁₀(μv³) at 4,641 knots and use cubic splines. The same-date case uses its exact exponential. At every midpoint of the four across-date grids we compare the spline with direct integration using the original time mesh. The largest relative discrepancy in survival was 1.7 × 10⁻¹⁰. Doubling both integration orders for the all-grabby branch changed each component by less than 6 × 10⁻¹² of its evidence. These checks isolate different numerical effects. Extending the Olson and Cook horizon from 240 to 320 Gyr with a finer time mesh is a separate test.
 
 The full output also covers priors B and C, fixed *p* = 1 and fixed *v* = 0.5.

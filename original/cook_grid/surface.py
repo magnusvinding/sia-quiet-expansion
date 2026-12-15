@@ -27,7 +27,15 @@ def make_surface():
                 kt=first_tables[i];lp=np.logaddexp(-mu,np.log(-np.expm1(-mu))+logsumexp(kt.index.to_numpy()*np.log(q),b=kt.to_numpy()))
             else:lp=log_pgf(k,MEAN[i],q)[0]
             logs[i,j]=1+np.log(mu)+lp
-    np.savez_compressed(OUT/'relative_weight_surface.npz',mu=MUS,q=qgrid,log_relative_SIA_weight=logs)
+    # log W = 1 + log(mu) + log S. K <= N and N ~ Poisson(mu) imply
+    # log S >= -mu*(1-q). Keep a mask so a bound cannot pass for a measurement.
+    floor = 1 + np.log(MUS[:, None]) - MUS[:, None] * (1 - qgrid)
+    unresolved = logs < floor - 1e-10
+    logs = np.maximum(logs, floor)
+    if np.any(np.diff(logs, axis=1) < -1e-10):
+        raise ValueError("Nonmonotone Cook surface after applying the Poisson bound")
+    np.savez_compressed(OUT/'relative_weight_surface.npz', mu=MUS, q=qgrid,
+                        log_relative_SIA_weight=logs, unresolved=unresolved)
 
 if __name__ == '__main__':
     make_surface()

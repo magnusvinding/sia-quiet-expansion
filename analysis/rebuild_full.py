@@ -33,6 +33,19 @@ from .paths import output_directory
 ENGINE = ROOT / "original" / "full_posterior"
 DEFAULT_CACHE = ROOT / "data" / "full"
 CACHE_FILES = ("geometry.npz", "summary.npz", "quantile_jobs.csv", "spatial_draws.txt")
+PROXY_GROUPS = "proxy_groups.npz"
+OLSON_SUPPLEMENTS = {
+    "tail_draws.txt": "f10f6e30c5ee4e67383207f83f55316f2799658a9378787ea86c0f1e1486d828",
+    "broad_draws.txt": "f98b12e92823a2a6d6186de839077ea6d503794906bfce6d187408c6430f3b15",
+}
+
+
+def cache_files(directory: Path) -> tuple[str, ...]:
+    """Preserve additional diagnostics while accepting older four-file caches."""
+    extras = (PROXY_GROUPS, *OLSON_SUPPLEMENTS)
+    return CACHE_FILES + tuple(name for name in extras if (directory / name).is_file())
+
+
 # Padding above the maximum physical age for the two elapsed-time histograms.
 # These reproduce the bin edges used in the distributed runs.
 AGE_PADDING_GYR = {"hanson": 0.020, "olson": 0.020, "cook": 0.005}
@@ -56,11 +69,20 @@ def check_cache(directory: Path, shape: str, *, bundled: bool = False) -> None:
     """Check a staged copy, including all fingerprints for newly generated runs."""
     manifest = directory / MANIFEST
     budget = ARCHIVED_BUDGETS[shape] if bundled else None
+    present = {name for name in OLSON_SUPPLEMENTS if (directory / name).is_file()}
+    if present and (shape != "olson" or present != set(OLSON_SUPPLEMENTS)):
+        raise ValueError("The two Olson supplements belong together and require Olson geometry")
+    if bundled and not (directory / PROXY_GROUPS).is_file():
+        raise ValueError("Missing archived histogram groups")
+    if bundled and shape == "olson":
+        for name, fingerprint in OLSON_SUPPLEMENTS.items():
+            if name not in present or checksum(directory / name) != fingerprint:
+                raise ValueError(f"Missing or altered archived Olson supplement {name}")
     if manifest.is_file():
         saved = json.loads(manifest.read_text(encoding="utf-8"))
         if saved["format"] != 1 or saved["shape"] != shape:
             raise ValueError(f"Incompatible {shape} cache manifest")
-        if saved["sha256"] != {name: checksum(directory / name) for name in CACHE_FILES}:
+        if saved["sha256"] != {name: checksum(directory / name) for name in cache_files(directory)}:
             raise ValueError(f"{shape} cache files do not match {MANIFEST}")
         power = saved.get("direct_power")
         if type(power) is not int or not 1 <= power <= 30:
@@ -80,7 +102,7 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
     with tempfile.TemporaryDirectory(dir=cache.parent) as tmp:
         staged = Path(tmp) / args.shape
         staged.mkdir()
-        for name in CACHE_FILES:
+        for name in cache_files(work):
             if name.endswith(".npz"):
                 with np.load(work / name) as saved:
                     np.savez_compressed(
@@ -106,7 +128,7 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
             "proposal_seeds": json.loads((work / "proposal_seeds.json").read_text(encoding="utf-8")),
             "sampler_inputs": schedule["inputs"],
             "source_sha256": {p.name: checksum(p) for p in sorted(sources)},
-            "sha256": {name: checksum(staged / name) for name in CACHE_FILES},
+            "sha256": {name: checksum(staged / name) for name in cache_files(work)},
         }
         (staged / MANIFEST).write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         check_cache(staged, args.shape)
@@ -152,7 +174,7 @@ def setup(directory: Path, shape: str) -> None:
 def replay(directory: Path, shape: str, source: Path, *, quiet: bool = False) -> None:
     """Recompute the realized counts and dates from the selected run in isolation."""
     setup(directory, shape)
-    for name in CACHE_FILES:
+    for name in cache_files(source):
         shutil.copy(source / name, directory / name)
     if (source / MANIFEST).is_file():
         shutil.copyfile(source / MANIFEST, directory / MANIFEST)
@@ -197,6 +219,9 @@ def simulate(directory: Path, shape: str, args: argparse.Namespace) -> None:
         "--limit",
         args.direct_batches,
     )
+    if shape == "olson" and (args.direct_batches, args.direct_power) == (12, 3):
+        for stage in ("supplement", "broad"):
+            invoke(directory, "correct_quantiles.py", stage, "--workers", args.workers)
     invoke(directory, "correct_quantiles.py", "correct")
 
 
@@ -287,7 +312,7 @@ def main() -> None:
             "power 1-52 and direct power 1-30."
         )
     if args.simulate:
-        targets = (Path(args.shape) / name for name in CACHE_FILES)
+        targets = (Path(args.shape) / name for name in (*CACHE_FILES, PROXY_GROUPS, *OLSON_SUPPLEMENTS))
         args.cache = simulation_cache(p, args.cache, targets)
         cache = args.cache / args.shape
         if cache.exists() or cache.is_symlink():

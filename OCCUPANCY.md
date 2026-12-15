@@ -14,6 +14,18 @@ An empty sky has conditional weight qᴷ. Because 0 ≤ q ≤ 1, its average wei
 
 For v = 0.5, μ ≥ 100 and q ≥ 0.9, the lower bound is 1 − exp(−11.25), about 99.9987%. It applies to every intermediate μ in this range. The bound weakens for small q. For example, at μ = 100 and q = 0.0001 it is about 0.125%.
 
+## A stronger bound for the shifted Hanson shape
+
+At v = 0.5 an early quiet launch can block every potential launch in a large, later part of the expansion cone. Comparing this event with the event that the cone is empty gives a second bound. For every q ≥ 0.0001, the [geometric proof](OCCUPANCY_PROOF.md) gives these upper limits on the probability of being outside quiet territory given empty skies.
+
+| Abundance range | Outside probability |
+| --- | ---: |
+| μ ≥ 400 | < 10⁻⁵ |
+| μ ≥ 1,000 | < 10⁻²⁹ |
+| μ ≥ 10,000 | < 10⁻³⁸² |
+
+These limits apply between grid points. They do not measure how much posterior probability the parameters receive. Run `python analysis/occupancy_bound.py` to check the inequalities. At μ = 100 and very small q the conclusion still relies on numerical estimates.
+
 ## Low quiet fractions
 
 The 0.01% column uses two calculations. At μ = 0.1, 1 and 10, [recompute.py](original/hanson_tables/recompute.py) weights the saved launch counts by qᴷ at q = 0.0001. The resulting probabilities are 0.000125%, 0.00130% and 0.0218%, respectively.
@@ -48,6 +60,6 @@ At μ = 10,000 the steeper extrapolation gives only the trivial upper limit of 1
 
 ### Other checks
 
-At μ = 100, the [archived rare-event checks](replication_results/hanson_small_q_checks.csv) gave interval-by-interval numerical lower estimates above 99.995% across q from 0.0001 to 1. There are also checks at μ = 1,000 and 10,000. These estimates use finite simulation samples. An additional [change-of-measure bound](replication_results/hanson_high_abundance_occupancy_bound.csv) with numerical quadrature supports near-unit occupancy throughout μ ≥ 50,000 for q ≥ 0.0001. Neither result establishes the whole continuum down to μ = 100 at every small q.
+At μ = 100, the [archived rare-event checks](replication_results/hanson_small_q_checks.csv) gave interval-by-interval numerical lower estimates above 99.995% across q from 0.0001 to 1. There are also checks at μ = 1,000 and 10,000. These estimates use finite simulation samples. An additional [change-of-measure bound](replication_results/hanson_high_abundance_occupancy_bound.csv) with numerical quadrature supports near-unit occupancy throughout μ ≥ 50,000 for q ≥ 0.0001. The geometric bound covers μ ≥ 400 independently of these runs. The numerical estimates at μ = 100 do not certify every intermediate value from 100 to 400 at small q.
 
 The article’s headline probabilities come from integrating the matching and inside-territory weights over the parameter priors. This fixed-parameter statement is one way to interpret those calculations.

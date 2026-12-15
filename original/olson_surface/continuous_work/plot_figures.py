@@ -26,7 +26,8 @@ def quiet_grid(d=None):
             return quiet_grid(saved)
     mus=d['mu'];r=d['residual']
     y=np.unique(np.r_[np.linspace(-1,10,221),np.log10(mus)])
-    logT=PchipInterpolator(np.log10(mus),d['logT'],axis=0)(y)
+    bounded = np.minimum(d["logT"], np.log(mus[:, None]))
+    logT=PchipInterpolator(np.log10(mus),bounded,axis=0)(y)
     attenuation=np.minimum(np.exp(logT)*r[None,:],10.**y[:,None]*r[None,:])
     logS=-attenuation
     logS[:,r==1]=-10.**y[:,None]

@@ -15,7 +15,7 @@ for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import numpy as np
 from scipy.integrate import cumulative_simpson, solve_ivp
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.special import hyp1f1, ndtr, roots_legendre
 from scipy.stats import qmc
 
@@ -65,7 +65,7 @@ def horizons(key):
     return {"all_dates": 240.}
 
 
-def survival_table(key, end, today, node_count=None):
+def survival_table(key, end, today, node_count=None, *, logz=None):
     """Time-weighted unclaimed fraction B(z), z = mu v³, for equal comoving volumes."""
     shape = BY_KEY[key]
     start = shape.start
@@ -93,15 +93,17 @@ def survival_table(key, end, today, node_count=None):
     weights[2:-1:2] = 2.
     weights *= h
     weights /= weights.sum()
-    logz = np.linspace(-19., 10., 2321)
+    if logz is None:
+        logz = np.linspace(-19., 10., 4641)
     survival = np.concatenate([
-        np.exp(-10.**x[:, None] * clock) @ weights for x in np.array_split(logz, 200)
+        np.exp(-10.**x[:, None] * clock) @ weights for x in np.array_split(logz, 400)
     ])
     return logz, np.log(survival), float(integrated_h[-1]), geometry.FOUR_PI_3 * today_cone
 
 
 def prepare(work, key):
     """Prepare the common spatial geometry and the supplementary across-date integrals."""
+    lookup.cache_clear()
     folder = work / key
     info = geometry.prepare(BY_KEY[key], folder)
     for label, horizon in horizons(key).items():
@@ -117,14 +119,17 @@ def prepare(work, key):
 @lru_cache(maxsize=8)
 def lookup(folder, label):
     with np.load(folder / (label + ".npz")) as data:
-        return data["x"], data["logB"]
+        return CubicSpline(data["x"], data["logB"])
 
 
 def unclaimed(folder, label, z):
     if label == "our_date":
         return np.exp(-z)
-    x, log_b = lookup(folder, label)
-    return np.exp(np.interp(np.log10(np.maximum(1e-300, z)), x, log_b))
+    curve = lookup(folder, label)
+    # Interpolate log survival in log exposure. Clamp the negligible low-z
+    # tail to the first knot and guard roundoff when survival is one.
+    x = np.clip(np.log10(np.maximum(1e-300, z)), curve.x[0], curve.x[-1])
+    return np.exp(np.minimum(0., curve(x)))
 
 
 def mu_quadrature(order=20):
@@ -159,10 +164,10 @@ def atom_sky(folder, label, speed_mode, mu, speed_order=48):
     return bands[0] + bands[1], bands[1]
 
 
-def atom(folder, label, speed_mode, p_mode, prior, order=20):
+def atom(folder, label, speed_mode, p_mode, prior, order=20, speed_order=48):
     mu, weights = mu_quadrature(order)
     d, p, low_p, low_m, very_low_m = prior_factors(mu, prior == PRIORS[1], p_mode)
-    sky, high_v = atom_sky(folder, label, speed_mode, mu)
+    sky, high_v = atom_sky(folder, label, speed_mode, mu, speed_order)
     integrands = (sky*d, sky*0., sky*0., sky*p, sky*low_p, sky*low_m, sky*very_low_m, high_v*d)
     return np.stack(integrands) @ weights
 

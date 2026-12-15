@@ -264,6 +264,10 @@ def main():
         p_se=pb.std(axis=0, ddof=1) / np.sqrt(len(pb)),
         q_se=qb.std(axis=0, ddof=1) / np.sqrt(len(qb)),
     )
+    # Only equal-sized groups support the delete-one-group uncertainty estimate.
+    if len(draws) % len(bygroup) == 0:
+        from quantile_inversion import save_groups
+        save_groups(ROOT / "proxy_groups.npz", bygroup, stats, histogram_specs())
     for j, prior in enumerate(PRIORS):
         print(prior, "figures 1 and 2, q>=.9; rows Uniform,A,B,C")
         print(posterior[j].round(6))
