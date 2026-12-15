@@ -100,7 +100,7 @@ The joint-cell checks reconstruct 2,328 reported q–μ entries and 2,640 q–in
 
 Separately, 15,045 range checks require every reported probability in 46 percentage columns to lie between 0 and 100. A value can pass a range check and still be wrong. The verifier lists tables with only range checks and those with no numerical checks. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
-For a separate [forward simulation](original/ssa/README.md#independent-checks-and-supplementary-runs), run `python original/ssa/validate.py` with a C++17 compiler available. For Hanson, Olson and Cook it generates every potential launch in small light cones (μ ≤ 30) and compares the resulting SIA and same-date SSA estimates with the main spatial sampler.
+For a separate [forward simulation](original/ssa/README.md#independent-checks-and-supplementary-runs), run `python original/ssa/validate.py` with a C++17 compiler available. For Hanson, Olson and Cook it generates every potential launch and compares SIA and same-date SSA estimates with the main spatial sampler over μ ≤ 30. At μ = 1,000 and 100,000 it also checks the mean launch count and the empty-sky probability averaged over uniform *q* at speed 0.5*c*.
 
 Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 

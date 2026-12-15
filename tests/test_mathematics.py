@@ -25,10 +25,30 @@ from original.full_posterior.quantile_inversion import (
     positive_tail,
     project,
 )
-from original.ssa.validate import forward_integrals, paired_comparison
+from original.ssa.validate import compare_high_mu, forward_integrals, paired_comparison
 
 
 class TestForwardSimulation(unittest.TestCase):
+    def test_high_mu_compares_nonlinear_sky_and_combines_independent_errors(self):
+        counts = np.tile([900, 1100], 128)
+        sky = 1 / (counts + 1)
+        grid = sky.mean()
+        spatial = grid + np.array([-1, 1, -1, 1]) * 1e-5
+        report = compare_high_mu("test", counts, 1000, grid, spatial)
+        self.assertAlmostEqual(report["uniform_q_grid"]["forward"], (1 / 901 + 1 / 1101) / 2)
+        self.assertAlmostEqual(
+            report["uniform_q_spatial"]["difference_SE"],
+            np.hypot(sky.std(ddof=1) / 16, spatial.std(ddof=1) / 2),
+        )
+        for label, mean_k, target, draws in [
+            ("mean_K", 1100, grid, spatial),
+            ("uniform_q_grid", 1000, 0.9 * grid, spatial),
+            ("uniform_q_spatial", 1000, grid, 1.1 * spatial),
+            ("uniform_q_spatial", 1000, grid, spatial * np.nan),
+        ]:
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, label):
+                compare_high_mu("test", counts, mean_k, target, draws)
+
     def test_sia_integrates_empty_and_single_launch_histories(self):
         # With mu <= 0.1 all of the abundance prior is available. The two
         # histories have empty-sky likelihoods 1 and q, and only the latter is reached.

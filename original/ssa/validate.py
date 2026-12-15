@@ -1,4 +1,4 @@
-"""Check SSA prior integration and compare SSA and SIA to small-cone forward simulations."""
+"""Check SSA prior integration and compare SSA and SIA to forward simulations."""
 import argparse
 import json
 import os
@@ -24,6 +24,7 @@ else:
     from forward_geometry import light_cone
 
 from analysis.common import prior_tail
+from analysis.fixed import likelihood
 
 FORWARD_BATCHES = 24
 FORWARD_POWER = 16
@@ -92,6 +93,16 @@ def forward_integrals(mu, v, jacobian, k, reached):
     return direct_ssa, direct_sia
 
 
+def forward_counts(work, key, seed, mu, speed):
+    """Simulate every candidate, returning actual launch counts and reached flags."""
+    params = np.column_stack((mu, speed)).astype("<f8")
+    result = subprocess.run(
+        [str(s.executable_path(work, "forward_check")), "forward_radii.bin", str(seed)],
+        cwd=work / key, input=params.tobytes(), stdout=subprocess.PIPE, check=True,
+    )
+    return np.frombuffer(result.stdout, dtype="<i4").reshape(len(params), 2).T
+
+
 def forward_batch(work, key, idx):
     """Pair batches on the same abundance and speed draws, with separate simulation seeds."""
     sample = qmc.Sobol(7, scramble=True, bits=52, seed=510908 + 65537 * idx).random_base2(FORWARD_POWER)
@@ -101,12 +112,7 @@ def forward_batch(work, key, idx):
     mu = np.where(y < -1., .1 * (y + 2.), 10.**y)
     jacobian = width * np.where(y < -1., 1.2, 12. * np.log(10.) * mu)
     v = sample[:, 1]
-    result = subprocess.run(
-        [str(s.executable_path(work, "forward_check")), "forward_radii.bin", str(1421009 + 74131 * idx)],
-        cwd=work / key,
-        input=np.column_stack((mu, v)).astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
-    )
-    k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(len(sample), 2).T
+    k, reached = forward_counts(work, key, 1421009 + 74131 * idx, mu, v)
     direct_ssa, direct_sia = forward_integrals(mu, v, jacobian, k, reached)
 
     result = subprocess.run(
@@ -141,6 +147,72 @@ def paired_comparison(label, data):
         "difference_SE": se.tolist(),
         "z_scores": z.tolist(),
     }
+
+
+def compare_high_mu(label, k, mean_k, grid, spatial):
+    """Compare direct K and uniform-q sky estimates with three numerical targets."""
+
+    def compare(metric, draws, target, target_se=0.):
+        mean = draws.mean()
+        se = np.hypot(draws.std(ddof=1) / np.sqrt(len(draws)), target_se)
+        if not (np.isfinite(se) and se > 0 and abs(mean - target) < FORWARD_LIMIT * se):
+            raise ValueError(f"{label} {metric}: forward {mean}, target {target}, difference SE {se}")
+        return {
+            "forward": float(mean),
+            "target": float(target),
+            "difference_SE": float(se),
+            "z_score": float((mean - target) / se),
+        }
+
+    # Integrate q^K exactly for each forward history. The stored simulation
+    # grid is a fixed regression target, so its original MC error is excluded.
+    sky = 1. / (k + 1.)
+    return {
+        "histories": len(k),
+        "mean_K": compare("mean_K", k, mean_k),
+        "uniform_q_grid": compare("uniform_q_grid", sky, grid),
+        "uniform_q_spatial": compare(
+            "uniform_q_spatial", sky, spatial.mean(), spatial.std(ddof=1) / np.sqrt(len(spatial))
+        ),
+    }
+
+
+def spatial_batches(work, key, mu, proposal_seed, sampler_seed):
+    """Estimate the uniform-q likelihood at fixed abundance and half speed."""
+    batches, draws = 32, 8192
+    rng = np.random.default_rng(proposal_seed)
+    samples = np.zeros((batches, draws, 7), dtype="<f8")
+    samples[:, :, 0] = (np.log10(mu) + 2.) / 12.
+    samples[:, :, 2] = (np.arange(draws) + rng.random((batches, draws))) / draws
+    result = subprocess.run(
+        [str(s.executable_path(work, "spatial")), str(sampler_seed), "fixed"],
+        cwd=work / key, input=samples.tobytes(), stdout=subprocess.PIPE, check=True,
+    )
+    values = np.frombuffer(result.stdout, dtype="<f8").reshape(batches, draws, 3)
+    if not np.allclose(values[:, :, 0], mu, rtol=1e-12, atol=0):
+        raise ValueError(f"{key} spatial check sampled the wrong abundance for mu={mu}")
+    # The weights include the Jacobian for the stratified quiet-fraction
+    # proposal. Divide out just the abundance Jacobian dmu/du = 12 ln(10) mu.
+    return values[:, :, 1].mean(axis=1) / (12 * np.log(10.) * mu)
+
+
+def high_mu_checks(work, key):
+    """Generate full histories at v=0.5 and check two high-abundance points."""
+    grid = likelihood(key, for_integration=True)
+    index = s.MAIN.index(key)
+    with np.load(work / key / "geometry.npz") as geometry:
+        logz, logf = geometry["logz"], geometry["logf"]
+    speed = .5
+    report = {}
+    for power, count in ((3, 2048), (5, 128)):
+        mu = 10**power
+        seed = 71009 + index * 701 + power
+        k, _ = forward_counts(work, key, seed, np.full(count, mu), np.full(count, speed))
+        mean_k = mu * np.exp(np.interp(np.log10(mu * speed**3), logz, logf))
+        integrated = grid(np.array([power], dtype=float)).sum()
+        spatial = spatial_batches(work, key, mu, 95461 + index * 919 + power, 73119 + index * 557 + power)
+        report[str(mu)] = compare_high_mu(f"{key} mu={mu}", k, mean_k, integrated, spatial)
+    return report
 
 
 def check_between_knots(work, key, info):
@@ -208,6 +280,7 @@ def validate(work):
             data = np.asarray(list(pool.map(partial(forward_batch, work, key), range(FORWARD_BATCHES))))
             forward[f"forward_check_{key}_mu_le_30"] = paired_comparison(f"{key} SSA", data[:, 0])
             forward[f"sia_forward_check_{key}_mu_le_30"] = paired_comparison(f"{key} SIA", data[:, 1])
+            forward[f"high_mu_half_speed_{key}"] = high_mu_checks(work, key)
     return {
         "largest_absolute_atom_evidence_difference": max(atoms),
         "between_knots_and_doubled_atom_orders": interpolation,

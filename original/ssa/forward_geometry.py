@@ -1,4 +1,4 @@
-"""Independent light-cone calculation for the small forward simulation.
+"""Independent light-cone calculation for the forward simulation.
 
 Work in cosmic time and integrate the documented rates numerically. Keeping
 this separate from model/ lets the comparison catch errors in those rates.
@@ -50,5 +50,9 @@ def light_cone(key, points=131073):
     cone = 4 * np.pi * cumulative[-1] / 3
     # Exclude the zero-rate era and roundoff plateaus at the upper end.
     keep = np.r_[np.diff(cumulative) > 0, True]
-    quantiles = np.interp(np.linspace(0, 1, 131073), cumulative[keep] / cumulative[-1], radius[keep])
+    # At high mu the first few launches can block many others. Resolve both
+    # tails quadratically, with the inverse mapping in forward_check.cpp.
+    x = np.linspace(0, 1, 131073)
+    probabilities = np.where(x <= .5, 2 * x**2, 1 - 2 * (1 - x)**2)
+    quantiles = np.interp(probabilities, cumulative[keep] / cumulative[-1], radius[keep])
     return age[-1], cone, quantiles
