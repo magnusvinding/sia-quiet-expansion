@@ -12,6 +12,9 @@ H0 = 67.4 * (365.25 * 86400 * 1e9) / 3.0856775814913673e19
 OM, OR = 0.315, 9.2e-5
 OL = 1-OM-OR
 FOUR_PI_3 = 4*np.pi/3
+# Milky Way stellar masses per comoving Gly^3. Adopt 3e8 solar masses/Mpc^3
+# and 5e10 solar masses per Milky Way. See analysis/essay_examples.py for the
+# conversion (3e8 / 5e10) * (Mpc per Gly)^3 and CALCULATIONS.md for the sources.
 RHO = 172931.3073611864
 
 

@@ -26,6 +26,7 @@ The numerical checks and regression tests also passed on Python 3.13 with NumPy 
 | Run the calculations or see their order | [reproduce.py](reproduce.py) |
 | Inspect the emergence shapes, cosmology and C++ simulators | [model/](model/) |
 | Trace a reported result to its calculation | [Calculation index](CALCULATIONS.md) and [analysis/](analysis/) |
+| Check the SIA doomsday argument, conditional probabilities, odds multipliers and multiverse example | Run `python analysis/essay_examples.py` · [Worked examples](CALCULATIONS.md#worked-examples) |
 | Look up an essay table or figure and see how it was reproduced | [Exhibit index](EXHIBITS.md) and [results CSVs](replication_results/) |
 | Reproduce the cosmological constant figure | Run `python analysis/cosmological_constant_figure.py` · [Figure script](analysis/cosmological_constant_figure.py) |
 | Watch or render the three videos in the essay | [Video guide and source code](videos/) · [Dependencies](videos/requirements.txt) |

@@ -2,6 +2,8 @@
 
 Find each table, figure, video or worked example by section heading and description. The [video guide](videos/) gives the rendering commands and dependencies. The result links point to the numerical files used for the exhibits. Conceptual illustrations describe model assumptions. The [calculation index](CALCULATIONS.md) links the implementations.
 
+Run `python analysis/essay_examples.py` from the repository root to print the [worked examples](CALCULATIONS.md#worked-examples), including the SIA doomsday comparison and the probabilities in the SSA multiverse figure.
+
 ## Summary
 
 | Table, figure or example | Calculation | Result or interpretation |
@@ -54,10 +56,11 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Exhibit | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Relative SIA weights across μ and q | [Hanson plotting command](SIMULATIONS.md#weight-surfaces) | [Hanson grid](original/hanson_surface/continuous_weights.npz) and [weights at selected values](replication_results/hanson_point_weights.csv) |
+| Empty skies at μ = 10¹⁰ and *q* = 99.999% | [Divide the relative weight by *e*μ](analysis/essay_examples.py) | 4.86% of potential observers see empty skies. |
 | [Turning up the emergence rate](https://www.youtube.com/watch?v=Gg_oTp_cQf4) (video) | A slice through the 3D model today as μ rises from 0.1 to 10¹⁰ · [Script](videos/emergence_rate.py) | [How the animation estimates launch counts and relative SIA weights](videos/README.md#turning-up-the-emergence-rate) |
 | Quiet territory at fixed μ and q | Stratified calculation at low μ and rare-event estimates at high μ, including the [0.01% column](OCCUPANCY.md#low-quiet-fractions) | [hanson_fixed_occupancy.csv](replication_results/hanson_fixed_occupancy.csv) |
 | Launch counts, dates, claimed space and civilizations | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
-| Galactic scales at fixed μ | Recovered structural integrals | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
+| Galactic scales at fixed μ | Structural integrals and [conversion to Milky Way equivalents](CALCULATIONS.md#stellar-mass-density) | [hanson_launch_statistics.csv](replication_results/hanson_launch_statistics.csv) |
 
 ## Adding priors over μ and q
 
@@ -76,6 +79,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Quiet versus intrinsic weights at matched fractions (table and curve) | Historical integration | [matched_fraction_weights.csv](replication_results/matched_fraction_weights.csv) |
 | The same potential civilizations and grabby dispositions in both panels | Conceptual illustration | An earlier quiet expansionist can prevent a later grabby launch. An intrinsically non-expanding civilization cannot. |
 | [Two ways to be non-grabby](https://www.youtube.com/watch?v=6j2r7CJqd_g) (video) | Intrinsic non-expansion versus quiet expansion at μ₀ = 10,000, with 99.9% non-grabby in both panels · [Script](videos/same_universe.py) | [The 2D illustration and the corresponding 3D result](videos/README.md#two-ways-to-be-non-grabby) |
+| Corresponding 3D comparison at μ₀ = 10,000 | [Divide the two weights](analysis/essay_examples.py) at *q* = 99.9% with *p* = 1 and at 1 − *p* = 99.9% with *q* = 0 | Quiet expansion receives about 6,610 times as much SIA weight. |
 
 ## Evaluating the joint influence of q and p
 
@@ -86,6 +90,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | [Joint q and intrinsic non-expansion, uniform q](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Point masses of 0.1% at *p* = 0 and *q* = 1 | [Worked example](CALCULATIONS.md#point-masses-at-the-extremes) | The posterior probability of either extreme is 99.6% under the log-uniform prior over μ₀ and 98.7% under the soft-cutoff prior. |
 | Hanson path weights | Reintegration of recovered Hanson grid | [path_weights.csv](replication_results/path_weights.csv) |
+| Odds multiplier for uniform *q* versus *q* = 0 | [Ratio of the two uniform-*p* entries](analysis/essay_examples.py) at 0.5c | About 3,480 under the log-uniform prior and 192 under the soft cutoff |
 
 ## Varying v
 
@@ -101,6 +106,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | [Hanson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Reconstructed partition using historical Hanson evidence and exact void terms | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
 | [Hanson outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Recovered Hanson outcome integrator | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| Learning that we would expand if unimpeded | [Condition on the prevented and independent expansion categories](CALCULATIONS.md#expansion-probabilities) under prior A | The probability of quiet occupation rises from 70% to 94% under the soft cutoff and from 98% to 99.8% under the log-uniform prior. |
 | [Hanson medians and intervals](SIMULATIONS.md#full-sia-posterior-figures) | Weighted [Hanson histories](data/full/hanson/) with realized launch counts and dates | [hanson_conditional_full.csv](replication_results/hanson_conditional_full.csv) |
 
 ## Olson’s shape
@@ -168,6 +174,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
+| SIA doomsday argument | [Compare *q* = 0 with prior A](CALCULATIONS.md#expansion-probabilities) under log-uniform μ₀ and uniform *p* and *v*. | The probability of expanding if unimpeded rises from 4% to 33–46%. The probability of actually expanding falls from 4% to 0.03–0.14%. |
 | Quiet occupation across eight shapes | Integration of archived evidence components with a separate estimate from spatial histories | [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv) |
 | [Territory medians across eight shapes](SIMULATIONS.md#full-sia-posterior-figures) | Original seeded eight-shape calculation and archived quantiles | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
 
@@ -185,12 +192,14 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | SSA and SIA across the Hanson, Olson and Cook shapes, under uniform *q* and prior A | [Same-date SSA likelihood and independent simulation check](original/ssa/) | [Six-row comparison](replication_results/ssa_comparison.csv) |
 | Probability that μ₀ ≤ 10 under prior A | Same-date SSA with the soft-cutoff prior over μ₀ and uniform *p* and *v* | The `mu0_le_10` column in the [SSA output](original/ssa/results.csv) gives 93.29% for each shape at two decimal places. |
 | SSA across all cosmic dates for Olson and Cook, and through 20 or 50 Gyr for Hanson | [Reference classes and results](original/ssa/README.md#ssa-across-cosmic-dates) | [SSA output](original/ssa/results.csv), columns `q_ge_0.9` and `inside_quiet` |
+| One world with rival hypotheses versus one multiverse with equal volume shares | [Count matching observers in H₁ and H₂](CALCULATIONS.md#one-world-and-many-regions) | In one world, H₁ gets 50% under SSA restricted to matches, 33⅓% under SSA with all observers and 75% under SIA. With equal volume shares all three give 75%. |
+| Each region independently has a 50% chance of being H₁ | [Average over the possible region counts](analysis/essay_examples.py) | Both SSA probabilities approach 75% as the number of regions grows. SIA gives 75% for every positive number of regions. |
 
 ## What changes under FNC?
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Evidence for A (mostly quiet) over B (mostly grabby) | The figure shows 12 black dots in A and 4 in B. The SIA weight ratio is 12/4. The [FNC approximation](CALCULATIONS.md#what-changes-under-fnc) gives (12ε)/(4ε). | Both give a threefold increase in the odds of A over B. |
+| Evidence for A (mostly quiet) over B (mostly grabby) | The figure shows 12 black dots in A and 4 in B. The [SIA weight ratio](analysis/essay_examples.py) is 12/4. The [FNC approximation](CALCULATIONS.md#what-changes-under-fnc) gives (12ε)/(4ε). | Both give a threefold increase in the odds of A over B. |
 | Probability of being inside quiet territory | Of the black dots, 9 in A and 1 in B lie in the blue regions. | In A, 9/12 = (9ε)/(12ε) = 75%. In B, 1/4 = ε/(4ε) = 25%. |
 
 ## Could SIA reasoning itself help motivate quiet expansion?
