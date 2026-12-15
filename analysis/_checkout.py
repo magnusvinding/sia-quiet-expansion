@@ -1,7 +1,7 @@
 """Support running individual analysis scripts from an uninstalled checkout."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def source_package() -> str:

@@ -1,6 +1,7 @@
 """Check small-q occupancy from the retained first-origin and tempered histories."""
 
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from scipy.special import logsumexp
@@ -70,25 +71,24 @@ def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
         # line reduces the denominator, raising the outside estimate.
         secant = (np.interp(second, x, ls) - log1) / (second - first)
         slopes = np.array([tilted_mean, max(tilted_mean, secant)])
-        if mu == 1000:
-            bx, lb = normalizer_nodes([np.loadtxt(path / "shell1000.tsv", skiprows=1)])
         if mu == 100:
             # Direct unoccupied histories sampled under an unoccupied-cone proposal.
             # At small q, the zero-origin contribution is analytic.
-            def shell(logq):
+            def shell(logq, mu=mu):
                 k, _, _, n, w, _ = hist["shell100low" if logq < np.log(0.16) else "shell100half"].T
                 if logq >= np.log(0.65):
                     k, _, n = hist["shell100high"].T
                     return -mu / 8 + logsumexp(np.log(n) + k * logq) - np.log(n.sum())
                 return np.logaddexp(-mu, logsumexp(np.log(w) + k * logq) - np.log(n.sum()))
         elif mu == 1000:
+            bx, lb = normalizer_nodes([np.loadtxt(path / "shell1000.tsv", skiprows=1)])
 
-            def shell(logq):
+            def shell(logq, bx=bx, lb=lb):
                 i = min(len(bx) - 1, np.searchsorted(bx, logq))
                 return lb[i]
         else:
 
-            def shell(logq):
+            def shell(logq, mu=mu):
                 return -mu / 8
 
         for a, b in zip(intervals[:-1], intervals[1:], strict=True):
@@ -146,9 +146,10 @@ def high_abundance(output: Path) -> None:
     A negative log bound at mu=50,000 thus extends to every larger mu.
     Increasing q also improves the bound, since q^K increases there.
     """
-    from .common import cosmology
     from scipy.integrate import cumulative_trapezoid, simpson
     from scipy.interpolate import PchipInterpolator
+
+    from .common import cosmology
 
     _, time, eta = cosmology(65537)
     q = 0.0001

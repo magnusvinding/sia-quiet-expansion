@@ -4,15 +4,14 @@ import argparse
 import hashlib
 import json
 import runpy
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 
 if not __package__:  # Also support python analysis/rebuild_full.py
     from _checkout import source_package
@@ -28,6 +27,7 @@ from .common import (
     simulation_cache,
     simulation_compiler,
 )
+from .paths import output_directory
 
 ENGINE = ROOT / "original" / "full_posterior"
 DEFAULT_CACHE = ROOT / "data" / "full"
@@ -305,6 +305,12 @@ def main() -> None:
         except FileNotFoundError as error:
             p.error(str(error))
         print(f"Reading {args.shape} data from {source}", flush=True)
+    try:
+        args.out = output_directory(args.out)
+        if args.work:
+            args.work = output_directory(args.work)
+    except ValueError as error:
+        p.error(str(error))
     if args.work:
         args.work.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory() as tmp:

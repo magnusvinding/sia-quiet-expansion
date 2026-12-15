@@ -1,14 +1,14 @@
 """Small checks for the sample comparison and simulation-only cache guards."""
 
 import argparse
-from contextlib import redirect_stderr
-from io import StringIO
-from pathlib import Path
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -19,8 +19,8 @@ else:
     from native_support import compile_driver, require_compiler
 
 from analysis.common import BY_KEY, simulation_cache
-from model.geometry import prepare
 from analysis.spatial import arrays_match, save_sample
+from model.geometry import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,7 +57,11 @@ class SpatialReplayTests(unittest.TestCase):
             # Even a regression in the CLI guard must not start a simulation.
             env = dict(os.environ, CXX=str(Path(tmp) / "missing-compiler"))
             for entry in (["spatial.py"], ["eight_shapes.py"], ["rebuild_full.py", "hanson"]):
-                for args in ([], ["--cache", ROOT / "data" / "spatial"]):
+                for args in (
+                    [],
+                    ["--cache", ROOT / "data" / "spatial"],
+                    ["--cache", ROOT / "replication_results"],
+                ):
                     with self.subTest(script=entry[0], args=args):
                         cmd = [sys.executable, ROOT / "analysis" / entry[0], *entry[1:], "--simulate", *args]
                         run = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, env=env)

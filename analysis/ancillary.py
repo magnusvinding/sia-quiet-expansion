@@ -1,11 +1,13 @@
 """Model curves, unsuppressed planet frequencies, prior odds, and the simulation example."""
 
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from scipy.integrate import simpson, quad
+from scipy.integrate import quad, simpson
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq, minimize_scalar
+
 from .common import BY_KEY, MAIN, PRIORS, Q_PRIORS, RHO, ROOT, SHAPES, cosmology, prior_density, raw
 
 PLANETS_PER_MW = 1.0e11
@@ -44,7 +46,10 @@ def calculate(output: Path) -> None:
         peak = None
         if spec.family in ("cook", "olson"):
             peak = minimize_scalar(
-                lambda x: -raw(x, spec)[0] / h_today, bounds=(spec.start, 55), method="bounded"
+                lambda x, shape, rate: -raw(x, shape)[0] / rate,
+                args=(spec, h_today),
+                bounds=(spec.start, 55),
+                method="bounded",
             )
         scales.append(
             [shape, today, S, H, None if peak is None else peak.x, None if peak is None else -peak.fun]
@@ -111,13 +116,11 @@ def calculate(output: Path) -> None:
             "posterior_percent": 100 * weights / weights.sum(),
         }
     ).to_csv(output / "sia_example.csv", index=False)
-    priors = []
-    for prior in PRIORS:
 
-        def evidence(pmax):
-            return quad(lambda x: prior_density(x, prior) * (-np.expm1(-pmax * 10.0**x)), -1, 10)[0]
+    def evidence(prior, pmax):
+        return quad(lambda x: prior_density(x, prior) * (-np.expm1(-pmax * 10.0**x)), -1, 10)[0]
 
-        priors.append((prior, 100 * evidence(0.1) / evidence(1.0)))
+    priors = [(prior, 100 * evidence(prior, 0.1) / evidence(prior, 1.0)) for prior in PRIORS]
     pd.DataFrame(priors, columns=["mu0_prior", "p_at_most_0.1_given_q_zero_percent"]).to_csv(
         output / "intrinsic_only_posterior.csv", index=False
     )

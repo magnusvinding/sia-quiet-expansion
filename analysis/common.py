@@ -1,14 +1,17 @@
 """Shared units, emergence priors, bin definitions and simulation configuration."""
 
+import os
+import shutil
 from argparse import ArgumentParser
 from collections.abc import Iterable
-import os
 from pathlib import Path
-import shutil
 
 import numpy as np
 from scipy.integrate import quad
 from scipy.special import ndtr
+
+from .paths import ROOT as ROOT
+from .paths import is_published
 
 # Direct checkouts and installed distributions use the same analysis modules.
 if __package__ == "analysis":
@@ -16,7 +19,6 @@ if __package__ == "analysis":
 else:
     from ..model import geometry, shapes
 
-ROOT = Path(__file__).resolve().parent.parent
 BY_KEY = shapes.BY_KEY
 raw = shapes.raw
 cosmology = geometry.cosmology
@@ -41,8 +43,10 @@ def simulation_cache(parser: ArgumentParser, cache: Path | None, targets: Iterab
     cache = cache.resolve()
     protected = ((ROOT / "data").resolve(), (ROOT / "original" / "full_posterior").resolve())
     destinations = [cache] + [(cache / name).resolve() for name in targets]
-    if any(path.is_relative_to(root) for path in destinations for root in protected):
-        parser.error("Choose a --cache outside data/ and original/full_posterior/, for example fresh/run.")
+    if any(
+        is_published(path) or any(path.is_relative_to(root) for root in protected) for path in destinations
+    ):
+        parser.error("Choose a --cache outside data/, original/full_posterior/ and replication_results/.")
     return cache
 
 

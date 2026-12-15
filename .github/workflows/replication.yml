@@ -28,23 +28,30 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - name: Install pinned dependencies
-        run: python -m pip install -r requirements.txt
-      - name: Check Python source with Ruff
+      - name: Verify hashes and install pinned dependencies
+        run: >-
+          python -m pip install --only-binary=:all: --require-hashes
+          -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
+      - name: Verify binary inputs and test the release archive
+        if: matrix.python == '3.12'
+        run: bash scripts/package_data.sh
+      - name: Check Python types, lint and formatting
         if: matrix.python == '3.12'
         run: |
-          python -m pip install -r requirements-dev.txt
+          mypy model
           ruff check .
           ruff format --check analysis model tests reproduce.py
-          clang-format --dry-run --Werror model/*.cpp model/*.hpp
+          clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
       - name: Test editable installation outside the checkout
         if: matrix.python == '3.12'
         run: |
-          python -m pip install --no-deps -e .
+          python -m pip install --no-index --no-build-isolation --no-deps -e .
+          python -m pip check
           cd "$RUNNER_TEMP"
           python -c "from sia_quiet_expansion.model.geometry import stellar_density; print(stellar_density())"
-          cp -R "$GITHUB_WORKSPACE/replication_results" "$RUNNER_TEMP/published"
-          sia-reproduce --verify-only --out "$RUNNER_TEMP/published"
+          sia-reproduce --verify-only
+          test -s reproduced/published/verification_summary.csv
+          git -C "$GITHUB_WORKSPACE" diff --exit-code -- replication_results
       - name: Test replication, point masses, Appendix B and the cosmological constant
         run: python -m unittest discover -s tests -v
       - name: Reproduce and verify the calculations and all 19 figures
@@ -78,10 +85,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install pinned dependencies
-        run: python -m pip install -r requirements.txt
+      - name: Verify hashes and install pinned dependencies
+        run: >-
+          python -m pip install --only-binary=:all: --require-hashes
+          -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
       - name: Check binary sampler streams and replacement of sample files
         run: python -m unittest discover -s tests -p test_spatial_replay.py -k binary_stream -k archive_replacement -k repeated_eight_shape -v
+      - name: Check atomic sample replacement and launch-count limits
+        run: python -m unittest discover -s tests -p test_native_inputs.py -k grid -v
       - name: Run small native samples through the Windows wrappers
         shell: bash
         run: |
@@ -94,7 +105,9 @@ jobs:
       - name: Render a surface and check DLL cleanup
         run: python -m unittest discover -s tests -p test_standalone.py -k surface_renderer -v
       - name: Verify the bundled results
-        run: python reproduce.py --verify-only
+        run: |
+          python reproduce.py --verify-only
+          git diff --exit-code -- replication_results
       - name: Replay with Python UTF-8 mode off and a legacy output encoding
         env:
           PYTHONUTF8: "0"

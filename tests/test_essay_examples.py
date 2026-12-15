@@ -4,12 +4,12 @@ import ast
 import csv
 import io
 import math
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 from scipy.constants import light_year, parsec
@@ -22,8 +22,8 @@ from analysis.essay_examples import (
     h1_posteriors,
     hanson_examples,
 )
-from model.geometry import RHO, stellar_density
 from analysis.result_tables import read_table
+from model.geometry import RHO, stellar_density
 
 ROOT = Path(__file__).resolve().parents[1]
 

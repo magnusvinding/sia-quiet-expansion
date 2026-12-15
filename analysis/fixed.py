@@ -1,13 +1,14 @@
 """Integrate the 0.5c launch histories over q, p and the emergence priors."""
 
+import argparse
 from collections.abc import Callable
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from scipy.interpolate import PchipInterpolator
 from scipy.special import roots_legendre
 from scipy.stats import poisson
-
 
 if not __package__:  # Also support python analysis/fixed.py
     from _checkout import source_package
@@ -15,6 +16,7 @@ if not __package__:  # Also support python analysis/fixed.py
     __package__ = source_package()
 
 from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from .paths import output_directory
 
 if __package__ == "analysis":
     from original.hanson_grid.analysis import likelihood_core as hanson
@@ -306,4 +308,10 @@ def summarize(output: Path) -> None:
 
 
 if __name__ == "__main__":
-    summarize(ROOT / "replication_results")
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, default=Path.cwd() / "reproduced")
+    args = p.parse_args()
+    try:
+        summarize(output_directory(args.out))
+    except ValueError as error:
+        p.error(str(error))

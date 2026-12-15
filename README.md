@@ -1,12 +1,12 @@
 # SIA favors quiet expansion
 
-Replication code for *SIA favors quiet expansion*. See [CITATION.cff](CITATION.cff) for citation details. Include the commit or release you used.
+Replication code for *SIA favors quiet expansion*. See [CITATION.cff](CITATION.cff) for citation details. For a development checkout, cite the commit hash from `git rev-parse HEAD`. For a tagged release, cite its version.
 
 ## Quick start
 
 Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option.
 
-Use Python 3.12 or 3.13 with the package versions pinned in [requirements.txt](requirements.txt). Run these commands from the folder containing this README.
+The reference environment uses Python 3.12 or 3.13 and the versions pinned in [requirements.txt](requirements.txt). Both Python versions run in CI with these pins. Run these commands from the folder containing this README.
 
 ```sh
 python -m venv .venv
@@ -20,7 +20,7 @@ On Windows, use `.venv\Scripts\activate` to activate the environment from a comm
 
 To run the replay from outside the checkout, install the project with `python -m pip install -e .` from the repository root in an activated environment. This also installs the pinned dependencies. You can then use `sia-reproduce` with the same options as `python reproduce.py` and import modules such as `sia_quiet_expansion.model.geometry`.
 
-The numerical checks and regression tests also passed on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and Matplotlib 3.11.2. Some CSV values differed slightly due to rounding.
+An additional compatibility check on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and Matplotlib 3.11.2 passed the numerical checks and regression tests. Some CSV values differed slightly due to rounding. Use the reference environment for replication.
 
 ## Where to look
 
@@ -39,6 +39,8 @@ The numerical checks and regression tests also passed on Python 3.13 with NumPy 
 
 Five ZIPs inside `original/` are numerical inputs. The default run reads two archives of Cook simulation histories. The optional three-shape surface plot reads the other three archives. Keep all five alongside the code.
 
+All 43 binary inputs are included in an ordinary clone so the replay works offline. To check them on Linux, run `sha256sum --check SHA256SUMS` from the repository root. On macOS, use `shasum -a 256 -c SHA256SUMS`. The [manifest](SHA256SUMS) covers the NumPy files and ZIPs, including those used only by the optional figures and videos.
+
 ## Additional runs and figures
 
 To regenerate the fast spatial samples for Hanson et al., Olson and Cook, run
@@ -51,19 +53,32 @@ This option needs a C++17 compiler. The wrapper looks for `g++`, `clang++` or `c
 
 The fast run uses 32 scrambles of 32,768 samples at each of four speed choices per benchmark shape. It checks every array before integration and reports whether the arrays match bit for bit or within numerical tolerance. CPU settings, compilers and math libraries can affect floating-point rounding even with identical package versions. The [simulation guide](SIMULATIONS.md#eight-shape-estimates-and-independent-speed-calculations) gives the tolerances and commands for independent sampling. After a successful check, the replay integrates the fresh arrays for the three benchmark shapes and the saved arrays for the other five.
 
-Use `python reproduce.py --verify-only` to check the published results or `python reproduce.py --verify-only --out reproduced` to check your own run. Verification checks the [columns and data types](analysis/table_columns.json), row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
+### Checking results
+
+The replay treats [replication_results/](replication_results/) as read-only. It rejects that directory and its subdirectories as output destinations before clearing any reports. When checking your own tables, use `--report-dir` to leave existing reports untouched.
+
+| Command | Tables checked | Where reports go |
+| --- | --- | --- |
+| `python reproduce.py` | Fresh replay | `reproduced/` |
+| `python reproduce.py --verify-only` | Bundled tables | `reproduced/published/` |
+| `python reproduce.py --verify-only --out reproduced` | Your replay | `reproduced/` |
+| `python reproduce.py --verify-only --out fresh --report-dir checks` | Tables in `fresh/` | `checks/` |
+
+Verification checks the [columns and data types](analysis/table_columns.json), row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
 The separate command `python analysis/compare_results.py reproduced` compares every cell in all 51 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero.
 
 Of the [4,415 numerical comparisons](replication_results/verification_summary.csv), 3,291 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
-Verification clears earlier reports before checking the tables. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
+Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 
 To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The native sampler tests run when the required compilers are available. [GitHub Actions](.github/workflows/replication.yml) runs the tests and reproduces the results on Python 3.12 and 3.13 for pull requests to `main` and pushes to `main`.
 
 The tests cover the point-mass example, all five Appendix B rows and the cosmological-constant interval and figure. CI also renders and checks all 19 figures from `reproduce.py`. The Windows job runs the full replay with Python UTF-8 mode disabled and verifies the bundled results. It also checks native samplers on small inputs, tests replacement of spatial samples and renders a three-shape surface. The [small-q check](OCCUPANCY.md#extended-runs-at-high-abundance) compares two extrapolations with simulations extending to q = 0.0001 at μ = 10,000.
 
-Run `python reproduce.py --verify-only --figures` to verify the existing results and write 19 PNGs to `replication_results/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the decision-date curve. The ten full posterior figures include the eight-shape comparison with numerical labels.
+### Figures
+
+Add `--figures` to draw the 19 PNGs in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the decision-date curve. The ten full posterior figures include the eight-shape comparison with numerical labels.
 
 To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 19 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
@@ -85,14 +100,19 @@ The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra
 
 ### Maintaining the code
 
-The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. Run the following in a checkout to repeat the [CI](.github/workflows/replication.yml) style checks. The formatting checks cover the maintained code. Replication itself needs neither formatter.
+The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. To repeat the [CI](.github/workflows/replication.yml) checks on the maintained code, run the following in a fresh virtual environment.
 
 ```sh
-python -m pip install -r requirements-dev.txt
+python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
+mypy model
 ruff check .
 ruff format --check analysis model tests reproduce.py
-clang-format --dry-run --Werror model/*.cpp model/*.hpp
+clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 ```
+
+[requirements-ci.txt](requirements-ci.txt) pins the runtime and development tools and their transitive dependencies by version and SHA-256. After changing [requirements.txt](requirements.txt) or [requirements-dev.txt](requirements-dev.txt), regenerate the lock with the `uv pip compile` command at the top of the file. The runtime dependencies alone suffice for the replay.
+
+CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the checkout.
 
 On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization. [Dependabot](.github/dependabot.yml) checks monthly for Python dependency and GitHub Actions updates.
 

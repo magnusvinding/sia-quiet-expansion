@@ -5,7 +5,6 @@ import sys
 
 import numpy as np
 
-
 if not __package__:  # Also support python analysis/point_masses.py
     from _checkout import source_package
 

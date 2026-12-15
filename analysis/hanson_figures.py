@@ -8,19 +8,18 @@ prior has a point mass. The axis limits and panel layouts follow the essay.
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.axis import Axis
-from matplotlib.text import Text
-from mpl_toolkits.mplot3d import Axes3D
-from matplotlib.colors import Normalize
-from matplotlib.ticker import FuncFormatter
-from matplotlib.transforms import ScaledTranslation
 import numpy as np
 import pandas as pd
+from matplotlib.axis import Axis
+from matplotlib.colors import Normalize
+from matplotlib.text import Text
+from matplotlib.ticker import FuncFormatter
+from matplotlib.transforms import ScaledTranslation
+from mpl_toolkits.mplot3d import Axes3D
 
 from .common import PRIORS
 from .figure_style import style_axis
 from .joint_bins import INTERVAL_LABELS, Q_LABELS, SKEPTICAL, Y_EDGES, panel_heights
-
 
 Z_MAX = {"log10_mu": 60, "intrinsic": 25, "v": 20}
 STYLE = {

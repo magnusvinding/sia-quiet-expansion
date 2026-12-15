@@ -1,7 +1,7 @@
 """Cross-check benchmark rates against the source formulas in CALCULATIONS.md."""
 
-from math import exp, log, log10, sqrt
 import unittest
+from math import exp, log, log10, sqrt
 
 import numpy as np
 from scipy.integrate import quad
@@ -11,6 +11,13 @@ from model import shapes
 
 
 class ShapeTests(unittest.TestCase):
+    def test_cached_quadrature_is_read_only(self):
+        for values in shapes.legendre_unit(6):
+            with self.assertRaises(ValueError):
+                values[0] = 0.0
+        nodes, weights = shapes.legendre_unit(6)
+        self.assertAlmostEqual(float(nodes @ weights), 0.5)
+
     def test_hanson_rate_from_six_steps(self):
         dates = np.array([4.0, 5.0, 6.0, 7.0, 13.0])
         np.testing.assert_array_equal(
@@ -37,9 +44,9 @@ class ShapeTests(unittest.TestCase):
         early = sqrt(1e-10 * 0.99)
         hard_wait = sqrt(1e20)
         self.assertEqual(shapes.EXTRA_WAIT, delay)
-        self.assertEqual(shapes.EARLY_HABITABILITY, early)
+        self.assertEqual(shapes.EARLY_HABITABILITY_GEOMEAN, early)
         self.assertEqual(shapes.HARD_WAIT, hard_wait)
-        self.assertEqual(shapes.HABIT_TODAY, 13.787)
+        self.assertEqual(shapes.COOK_CALIBRATION_AGE_GYR, 13.787)
 
         def rate(t):
             # Directly integrate over formation date and exponential delay.

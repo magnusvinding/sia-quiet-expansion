@@ -1,6 +1,8 @@
 #pragma once
-#include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <fstream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -13,11 +15,13 @@ inline std::vector<double> read_binary(const std::string &path) {
     if (!in)
         throw std::runtime_error("Cannot open " + path);
     const std::streamoff bytes = in.tellg();
-    if (bytes <= 0 || bytes % sizeof(double) != 0)
+    if (bytes <= 0 || bytes > std::numeric_limits<std::streamsize>::max() ||
+        static_cast<std::uintmax_t>(bytes) > std::numeric_limits<std::size_t>::max() ||
+        bytes % static_cast<std::streamoff>(sizeof(double)) != 0)
         throw std::runtime_error("Invalid binary table size in " + path);
-    std::vector<double> values(bytes / sizeof(double));
+    std::vector<double> values(static_cast<std::size_t>(bytes) / sizeof(double));
     in.seekg(0);
-    if (!in.read(reinterpret_cast<char *>(values.data()), bytes))
+    if (!in.read(reinterpret_cast<char *>(values.data()), static_cast<std::streamsize>(bytes)))
         throw std::runtime_error("Incomplete read of " + path);
     return values;
 }

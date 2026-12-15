@@ -36,7 +36,7 @@ struct Cosmology {
         return (*a)[to]+(x-(*a)[from])/((*b)[from]-(*a)[from])*((*b)[to]-(*a)[to]);
     }
 };
-struct Result {int count;bool reached;double median;double birth=0., arrival=0., distance=0.;};
+struct Result {std::size_t count;bool reached;double median;double birth=0., arrival=0., distance=0.;};
 Result run(const Lookup& look,const Cosmology& g,double mu,double v,double m,double med_u, uint64_t seed){
     Random rng(seed);const double R=look.R,z=mu*v*v*v;
     double usplit=g.at(2./z,3,0),ustop=g.at(75./z,3,0);
@@ -76,7 +76,7 @@ Result run(const Lookup& look,const Cosmology& g,double mu,double v,double m,dou
     }
     std::sort(candidates.begin(),candidates.end(),[](const auto&a,const auto&b){return a.s<b.s;});
     for(const auto& e:candidates)if(!domain.blocked(e))domain.add(e);
-    const int n=domain.events.size();
+    const auto n=domain.events.size();
     const bool reached=domain.blocked({0,0,0,v*R});
     if(!n)return {n,reached,0.};
     double median=g.at(domain.events[n/2].e.s/v,0,4);

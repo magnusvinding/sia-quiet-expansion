@@ -77,9 +77,7 @@ if TYPE_CHECKING:
 
 import numpy as np
 
-trapz = getattr(np, "trapezoid", None) or np.trapz
-
-DEFAULT_OUT = Path(__file__).resolve().parents[1] / "replication_results" / "figures"
+DEFAULT_OUT = Path("reproduced") / "figures"
 FILTER_RADIUS = 1.0  # Mpc (comoving), Gaussian filter: Martel et al.'s main case
 SHAPE_S = 1.0  # core volume / shell volume: Martel et al.'s choice
 BAND = (0.025, 0.975)  # central 95% of all galactic matter
@@ -123,7 +121,7 @@ def fluctuation_scales() -> tuple[float, float, float]:
 
     def sigma_unnormalised(R, window):
         """rms linear fluctuation smoothed with the given window of radius R (Mpc)."""
-        return np.sqrt(trapz(k**3 * Pk * window(k * R) ** 2 / (2 * np.pi**2), lnk))
+        return np.sqrt(np.trapezoid(k**3 * Pk * window(k * R) ** 2 / (2 * np.pi**2), lnk))
 
     # normalised to sigma8 (top-hat, 8 Mpc/h); smoothed with Martel et al.'s Gaussian filter
     sigma_today = sigma8 / sigma_unnormalised(8 / h, tophat) * sigma_unnormalised(FILTER_RADIUS, gaussian)
@@ -132,7 +130,7 @@ def fluctuation_scales() -> tuple[float, float, float]:
     # constant (normalised so that growth equals the scale factor at early times).
     a = np.linspace(1e-6, 1, 400001)
     E = np.sqrt(Om * a**-3 + OL)
-    growth = 2.5 * Om * E[-1] * trapz(1 / (a * E) ** 3, a)
+    growth = 2.5 * Om * E[-1] * np.trapezoid(1 / (a * E) ** 3, a)
     sigma_E = sigma_today / growth  # extrapolated as if there were no constant
     return sigma_today, growth, sigma_E
 
@@ -149,7 +147,7 @@ def collapsed_share(delta_min: float | np.ndarray, sigma: float, s: float = SHAP
         with np.errstate(invalid="ignore", divide="ignore"):
             f = np.where(t > 0, s * t / (tm + s * t), 1.0)
         # half-Gaussian over delta > 0, normalised to one there (Martel et al., eqs. 9 and 21)
-        out[i : i + 1000] = trapz(f * np.exp(-t * t / 2), v, axis=1) * np.sqrt(2 / np.pi)
+        out[i : i + 1000] = np.trapezoid(f * np.exp(-t * t / 2), v, axis=1) * np.sqrt(2 / np.pi)
     return out
 
 
@@ -171,7 +169,7 @@ def check_against_paper() -> tuple[float, dict[float, float]]:
     rho = 500 / 729 * d_min**3  # rho_V / rho_bar
     w = collapsed_share(d_min, 1.0) * rho * 3 * np.log(10)  # per unit log10(delta_min)
     c = np.concatenate([[0], np.cumsum(0.5 * (w[1:] + w[:-1]) * np.diff(lg))])
-    mean = trapz(w * rho, lg) / c[-1]
+    mean = np.trapezoid(w * rho, lg) / c[-1]
     c /= c[-1]
     pct = {p: float(np.interp(p, c, rho)) / mean for p in (0.5, 0.05, 0.95)}
     return mean, pct
@@ -188,7 +186,7 @@ def distribution() -> tuple[float, float, float, float, float, float]:
     cdf /= total
     q_lo, q_med, q_hi = (float(np.interp(p, cdf, y_grid)) for p in (BAND[0], 0.5, BAND[1]))
     share_below_ours = float(np.interp(0.0, log_y, cdf))
-    mean_y = float(trapz(dP * y_grid, log_y) / total)
+    mean_y = float(np.trapezoid(dP * y_grid, log_y) / total)
     return q_lo, q_med, q_hi, total, share_below_ours, mean_y
 
 
@@ -453,10 +451,16 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Plot galactic matter versus the cosmological constant.")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="PNG output directory")
     args = parser.parse_args(argv)
-    output = args.out / "cosmological_constant_observers.png"
+    if __package__:
+        from .paths import output_directory
+    else:
+        from paths import output_directory
+
     try:
+        args.out = output_directory(args.out, "*.png")
         args.out.mkdir(parents=True, exist_ok=True)
-    except OSError as error:
+        output = args.out / "cosmological_constant_observers.png"
+    except (OSError, ValueError) as error:
         parser.error(str(error))
 
     import matplotlib

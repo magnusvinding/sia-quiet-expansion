@@ -16,6 +16,8 @@ The native samplers require a C++17 compiler. The fast spatial, full-posterior a
 
 Keep the directory structure intact when building from source. The active [analysis scripts](analysis/) reuse the [Hanson likelihood](original/hanson_grid/analysis/likelihood_core.py), conditional quantiles and several historical grid calculations under `original/`. The spatial and grid drivers include [probe.hpp](model/probe.hpp), [spatial.hpp](model/spatial.hpp) and [grid.hpp](model/grid.hpp) from the checkout. The [shared sampling header](model/sampling.hpp) defines the random number generator and squared-distance helper. The full-posterior wrappers compile the sources by path and stage inputs in the run directory. The probe, spatial and grid executables also accept an optional final input directory. By default they read inputs from the working directory. The Hanson production scripts also honor `CXX` and need an OpenMP-capable compiler.
 
+The grid simulator streams each run to a temporary file in the output directory and replaces the previous sample only after the new file closes successfully. Event indices use the native container size. The binary format retains signed 32-bit records, encoding a reached observer as K and an unreached one as −1 − K. A count above 2³¹ − 1 aborts the run before replacement.
+
 Some historical directories retain local copies of the Cook rate model or the Hanson sampler so their scripts can run in isolation. [Tests](tests/test_standalone.py) check the copies that are intended to match. The [source tree before this cleanup](https://github.com/magnusvinding/sia-quiet-expansion/tree/679b71073609602cbcdddbe65fe9a3d7382bffb7) preserves the earlier layout. The earlier inputs and numerical reference exports remain available alongside the [extended Hanson histories](data/hanson_small_q/).
 
 ## Self-Sampling Assumption
@@ -32,7 +34,7 @@ python tests/check_ssa.py fresh/ssa/results.csv
 
 For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. Array names, dimensions, data types and non-floating values must match exactly. Each floating-point value must be finite and differ from its reference by at most 10⁻⁹ times the absolute reference value plus 10⁻¹² times the largest absolute value in that reference array. The absolute allowance accommodates rounding in nearly empty bins. A failed comparison stops the run before integration.
 
-The three analysis scripts below require an explicit `--cache` outside `data/` and the original Cook archive in `original/full_posterior/` when using `--simulate`. Without `--simulate`, they read the bundled data by default.
+The three analysis scripts below require an explicit `--cache` outside `data/`, `replication_results/` and the original Cook archive in `original/full_posterior/` when using `--simulate`. Without `--simulate`, they read the bundled data by default. These scripts and `analysis/fixed.py` write replayed tables under `reproduced/` unless you specify `--out`.
 
 To generate and analyze the complete eight-shape caches on your own toolchain, run the following from the repository root. These commands write fresh samples to the specified directories and summarize them without comparing their bit patterns to the reference.
 
@@ -237,7 +239,7 @@ The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0
 
 ## Hanson joint posteriors
 
-Run `python reproduce.py --verify-only --figures` from the repository root to verify the existing results and render the figures. The [plotting code](analysis/hanson_figures.py) reads `posterior_percent` from the three tables below. The PNGs go in `replication_results/figures/`. With `--out`, the tables and the `figures/` subdirectory both come from the specified results directory.
+Run `python reproduce.py --verify-only --figures` from the repository root to verify the existing results and render the figures. The [plotting code](analysis/hanson_figures.py) reads `posterior_percent` from the three tables below. The PNGs go in `reproduced/published/figures/`. To verify your own run, use `--out DIRECTORY` to select the input tables. With `--verify-only`, use `--report-dir DIRECTORY` to choose where to save reports and the `figures/` subdirectory.
 
 | PNG | Prior over q | Abundance prior | Result table |
 | --- | --- | --- | --- |
@@ -271,7 +273,7 @@ The Olson layout follows the original plotting code. The Cook layout was reconst
 
 ## Full SIA posterior figures
 
-Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `replication_results/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) uses Inter when available. Other fonts and Matplotlib versions can change the spacing.
+Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `reproduced/published/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) uses Inter when available. Other fonts and Matplotlib versions can change the spacing.
 
 In the first three rows, replace `<shape>` with `hanson`, `olson` or `cook`.
 

@@ -19,7 +19,7 @@ struct Random {
         b ^= a;
         x = ((a << 24) | (a >> 40)) ^ b ^ (b << 16);
         y = (b << 37) | (b >> 27);
-        return ((out >> 12) + 0.5) * 0x1p-52;
+        return (static_cast<double>(out >> 12) + 0.5) * 0x1p-52;
     }
     double exponential() { return -std::log(uniform()); }
 };

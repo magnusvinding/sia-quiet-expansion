@@ -5,10 +5,10 @@ reproduced/
 /examples.csv
 fresh/
 resampled/
-/replication_results/figures/*.png
 /weights-by-shape.png
 /original/**/outputs/
 .ruff_cache/
+.mypy_cache/
 /build/
 /dist/
 *.egg-info/
