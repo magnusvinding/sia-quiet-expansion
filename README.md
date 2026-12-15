@@ -56,7 +56,7 @@ Verification clears earlier reports before checking the tables. A failed check g
 
 To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The native sampler tests run when the required compilers are available. [GitHub Actions](.github/workflows/replication.yml) runs the tests and reproduces the results on Python 3.12 and 3.13 for pull requests to `main` and pushes to `main`.
 
-The tests cover the point-mass example, all five Appendix B rows and the cosmological-constant interval and figure. CI also renders and checks all 19 figures from `reproduce.py`. A separate Windows test exercises replacement of spatial sample files. The [small-q check](OCCUPANCY.md#extended-runs-at-high-abundance) compares two extrapolations with simulations extending to q = 0.0001 at μ = 10,000.
+The tests cover the point-mass example, all five Appendix B rows and the cosmological-constant interval and figure. CI also renders and checks all 19 figures from `reproduce.py`. The Windows job verifies the bundled results, tests replacement of spatial samples and passes binary records through the spatial and SSA samplers. The [small-q check](OCCUPANCY.md#extended-runs-at-high-abundance) compares two extrapolations with simulations extending to q = 0.0001 at μ = 10,000.
 
 Run `python reproduce.py --verify-only --figures` to verify the existing results and write 19 PNGs to `replication_results/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the decision-date curve. The ten full posterior figures include the eight-shape comparison with numerical labels.
 
@@ -80,7 +80,7 @@ The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra
 
 ### Maintaining the code
 
-The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. Run `ruff check .` for the Python checks. [pyproject.toml](pyproject.toml) sets the Python style and [.clang-format](.clang-format) sets the C and C++ style. Neither formatter is needed for replication.
+The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. To repeat the Python lint check in CI, run `python -m pip install ruff==0.17.7` and `ruff check .`. [pyproject.toml](pyproject.toml) sets the Python style and [.clang-format](.clang-format) sets the C and C++ style. Neither formatter is needed for replication.
 
 ## License
 

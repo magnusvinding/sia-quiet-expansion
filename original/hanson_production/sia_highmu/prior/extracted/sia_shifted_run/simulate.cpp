@@ -77,6 +77,7 @@ int main(int argc,char** argv) {
         }
     }
     std::ofstream out(argv[3]);
+    if (!out) { std::cerr << "Cannot open output " << argv[3] << "\n"; return 5; }
     out<<"K\tJ\tlog_importance_weight";
     if(!compact)for(int k=0;k<nc;k++)out<<"\tN"<<k;
     out<<"\n";
@@ -135,5 +136,7 @@ int main(int argc,char** argv) {
         #pragma omp ordered
         {out<<buffer;}
     }
+    out.close();
+    if (!out) { std::cerr << "Cannot write output " << argv[3] << "\n"; return 5; }
     return 0;
 }

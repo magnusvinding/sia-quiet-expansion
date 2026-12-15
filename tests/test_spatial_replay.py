@@ -12,9 +12,14 @@ from unittest.mock import patch
 
 import numpy as np
 
+if __package__:
+    from .native_support import compile_driver
+else:
+    from native_support import compile_driver
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
-from common import BY_KEY, simulation_cache, simulation_compiler
+from common import BY_KEY, simulation_cache
 from geometry import prepare
 from spatial import arrays_match, save_sample
 
@@ -81,11 +86,28 @@ class SpatialReplayTests(unittest.TestCase):
             subprocess.run([*command, "--from-moments"], cwd=tmp, env=env, check=True)
             self.assertTrue((Path(tmp) / "results.csv").is_file())
 
-    def test_sampler_arguments_and_zero_quiet_exposure(self):
-        try:
-            compiler = simulation_compiler()
-        except SystemExit as exc:
-            self.skipTest(str(exc))
+    def test_ssa_binary_stream(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            exe = compile_driver(ROOT / "original/ssa/forward_check.cpp", work)
+            radii = work / "radii.bin"
+            np.ones(131073, dtype="<f8").tofile(radii)
+            command = [exe, radii, "19"]
+            # Valid speeds with LF, CRLF and Ctrl-Z in the low bytes.
+            speeds = np.frombuffer(bytes.fromhex("0a0d0a1a0000e03f" * 8), dtype="<f8")
+            data = np.column_stack((np.ones_like(speeds), speeds)).astype("<f8").tobytes()
+            result = subprocess.run(command, input=data, capture_output=True, check=True)
+            self.assertEqual(len(result.stdout), len(speeds) * 2 * 4)
+            incomplete = subprocess.run(command, input=data[:-1], capture_output=True)
+            self.assertNotEqual(incomplete.returncode, 0)
+            self.assertIn(b"Incomplete", incomplete.stderr)
+            if Path("/dev/full").exists():
+                with open("/dev/full", "wb") as disk:
+                    failed = subprocess.run(command, input=data, stdout=disk, stderr=subprocess.PIPE)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn(b"Cannot write", failed.stderr)
+
+    def test_spatial_binary_stream_and_zero_quiet_exposure(self):
         drivers = (("model/spatial.cpp", 12, ["uniform"]),
                    ("original/mixed_prior/model/spatial.cpp", 14, ["uniform"]),
                    ("original/full_posterior/full_history.cpp", 12, []))
@@ -94,8 +116,7 @@ class SpatialReplayTests(unittest.TestCase):
             prepare(BY_KEY["hanson"], work)
             for source, width, mode in drivers:
                 with self.subTest(source=source):
-                    exe = work / "sampler"
-                    subprocess.run([compiler, "-std=c++17", str(ROOT / source), "-o", str(exe)], check=True)
+                    exe = compile_driver(ROOT / source, work)
                     invalid_args = [[], ["17", "unifrom"]] if mode else [[]]
                     for args in invalid_args:
                         with self.subTest(args=args):
@@ -109,9 +130,13 @@ class SpatialReplayTests(unittest.TestCase):
                     inputs[1, 1] = 0  # v = 0
                     inputs[2, 2] = 1  # q = 0
                     inputs[3:, 3] = [0, 1]  # endpoints of the arrival quantile
+                    # Component 5 is copied into output component 2 unchanged.
+                    # Include characters subject to Windows text-mode translation.
+                    inputs[0, 5] = np.frombuffer(bytes.fromhex("0a0d0a1a0000e03f"), dtype="<f8")[0]
                     run = subprocess.run([str(exe), "17", *mode], cwd=work, input=inputs.tobytes(),
                                          stdout=subprocess.PIPE, check=True)
                     rows = np.frombuffer(run.stdout, dtype="<f8").reshape(5, 11)
+                    self.assertEqual(rows[:, 2].tobytes(), inputs[:, 5].tobytes())
                     self.assertTrue(np.isfinite(rows).all())
                     # Empty-sky, outside and analytic weights coincide. No host exists.
                     np.testing.assert_array_equal(rows[:3, 3], rows[:3, 4])

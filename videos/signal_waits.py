@@ -47,6 +47,8 @@ def main(argv=None):
     WORK = SCN / "signal_waits"
     WORK.mkdir(parents=True, exist_ok=True)
     OUT = args.output.resolve() if args.output else output_dir / "Two rules for going loud.mp4"
+    if not args.test:
+        OUT.parent.mkdir(parents=True, exist_ok=True)
     # ================= 1. cosmology: time in Gyr, comoving distance in Gly (c = 1) =================
     H0 = 67.4 / 977.79222
     Om, Orad = 0.315, 9.2e-5

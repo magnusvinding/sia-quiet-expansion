@@ -42,7 +42,10 @@ int main(int argc,char**argv){
    }
   }return ans/kap;
  };
- omp_set_num_threads(threads);std::ofstream out(argv[2]);out<<"K\tJ\tlog_importance_weight\tN\tu\ts\tM\n";
+ omp_set_num_threads(threads);
+ std::ofstream out(argv[2]);
+ if (!out) { std::cerr << "Cannot open output " << argv[2] << "\n"; return 3; }
+ out<<"K\tJ\tlog_importance_weight\tN\tu\ts\tM\n";
  const uint64_t blocksize=10000,blocks=(samples+blocksize-1)/blocksize;
  #pragma omp parallel for schedule(dynamic)
  for(uint64_t block=0;block<blocks;block++){
@@ -72,4 +75,6 @@ int main(int argc,char**argv){
   #pragma omp critical
   {out<<buf;}
  }
+ out.close();
+ if (!out) { std::cerr << "Cannot write output " << argv[2] << "\n"; return 3; }
 }

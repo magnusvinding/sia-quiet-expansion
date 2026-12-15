@@ -1,4 +1,5 @@
 #pragma once
+#include "binary_stdio.hpp"
 #include "probe.hpp"
 
 // Joint empty-sky and first-arrival sampling for an arbitrary emergence shape.
@@ -128,11 +129,11 @@ struct ConditionalProbe {
 };
 
 inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear_jacobian) {
+    prepare_binary_stdio();
     Cone cone;
     Sampler plain(cone, seed);
     ConditionalProbe inner(cone, seed + 111391), outer(cone, seed + 529043);
     std::array<double, 7> inputs;
-    std::ios::sync_with_stdio(false);
     while (std::cin.read(reinterpret_cast<char *>(inputs.data()), sizeof(inputs))) {
         const double y = log_span * inputs[0] - 2.;
         const double mu = y < -1. ? .1 * (y + 2) : std::pow(10., y);
@@ -172,8 +173,6 @@ inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear
             host.point.x, r, w * ref};
         std::cout.write(reinterpret_cast<const char *>(data.data()), sizeof(data));
     }
-    std::cout.flush();
-    if (std::cin.bad() || !std::cin.eof() || std::cin.gcount() != 0 || !std::cout)
-        throw std::runtime_error("Incomplete spatial sample stream");
+    check_binary_stdio();
     return 0;
 }

@@ -60,7 +60,7 @@ def forward_batch(work, radii, idx, power=16):
         [str(work / "forward_check"), str(radii), str(1421009 + 74131 * idx)],
         input=np.column_stack((mu, v)).astype("<f8").tobytes(), capture_output=True, check=True,
     )
-    k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(-1, 2).T
+    k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(len(sample), 2).T
     unclaimed = np.exp(-mu * v**3)
     claimed = -np.expm1(-mu * v**3)
     weights = jacobian * s.prior_factors(mu, False, "uniform")[0]
@@ -83,7 +83,7 @@ def forward_batch(work, radii, idx, power=16):
         [str(work / "spatial"), str(85629 + 89999 * idx), "uniform"], cwd=work / "hanson",
         input=sample.astype("<f8").tobytes(), capture_output=True, check=True,
     )
-    m, _, _, _, out, ins, _, _, _, loud, _ = np.frombuffer(result.stdout, dtype="<f8").reshape(-1, 11).T
+    m, _, _, _, out, ins, _, _, _, loud, _ = np.frombuffer(result.stdout, dtype="<f8").reshape(len(sample), 11).T
     assert np.allclose(mu, m)
     w = width * s.prior_factors(mu, False, "uniform")[0] / (1. - loud + loud * unclaimed)
     primary = np.array([np.mean(w * x) for x in (ins + out, (ins + out) * (loud <= .1), ins)])

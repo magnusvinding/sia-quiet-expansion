@@ -1,4 +1,5 @@
 // Small-cone SSA cross-check. Generate every potential origin and test earlier fronts directly.
+#include "../../model/binary_stdio.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -15,15 +16,15 @@ struct Event {
 
 double square(double x) { return x * x; }
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     if (argc != 3) return 1;
+    prepare_binary_stdio();
     std::ifstream source(argv[1], std::ios::binary);
     std::vector<double> radii(131073);
     if (!source.read(reinterpret_cast<char*>(radii.data()), radii.size() * sizeof(double))) return 2;
     std::mt19937_64 rng(std::strtoull(argv[2], nullptr, 10));
     std::uniform_real_distribution<double> unit(0., 1.);
     std::array<double, 2> params;
-    std::ios::sync_with_stdio(false);
     std::vector<Event> candidates, origins;
     while (std::cin.read(reinterpret_cast<char*>(params.data()), sizeof(params))) {
         const double mu = params[0], v = params[1];
@@ -63,4 +64,9 @@ int main(int argc, char** argv) {
         std::array<std::int32_t, 2> out{static_cast<std::int32_t>(origins.size()), reached ? 1 : 0};
         std::cout.write(reinterpret_cast<const char*>(out.data()), sizeof(out));
     }
+    check_binary_stdio();
+    return 0;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 2;
 }

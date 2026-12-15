@@ -8,6 +8,7 @@ int main(int argc, char** argv) try {
     Random rng(std::stoull(argv[1]));
     const int batch = std::stoi(argv[2]);
     std::ofstream out(argv[3]);
+    if (!out) { std::cerr << "Cannot open output " << argv[3] << "\n"; return 2; }
     out << "N,K,histories,batch\n";
     for (int n = 2; n <= 208; ++n) {
         int repeats = n <= 12 ? 30000 : n <= 32 ? 10000 : n <= 64 ? 4400 : n <= 110 ? 1600 : 400;

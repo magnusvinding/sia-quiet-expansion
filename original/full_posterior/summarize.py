@@ -203,7 +203,6 @@ def main():
     out.mkdir(exist_ok=True)
     mom = []
     bygroup = np.zeros((8, 2, 8, bins))
-    batchquant = []
 
     def load_batch(path):
         save = out / (path.stem + ".npz")
@@ -219,7 +218,6 @@ def main():
         m, h = load_batch(path)
         bygroup[k % 8] += h
         mom.append(m)
-        batchquant.append([[quantile(arr, i) for i, arr in enumerate(hj)] for hj in h])
     mom = np.array(mom)
     ms = mom.mean(axis=0)
     meansh = bygroup.sum(axis=0) / len(draws)

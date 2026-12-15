@@ -177,7 +177,7 @@ def sample_batch(work, key, speed_mode, power, batch):
     )
     mu, v, _, plain, outside, inside, _, _, _, loud, _ = np.frombuffer(
         result.stdout, dtype="<f8"
-    ).reshape(-1, 11).T
+    ).reshape(len(sample), 11).T
     q, z = 1. - loud, mu * v**3
     # The spatial estimator includes the proposal Jacobians. Individual coupled
     # control-variate draws may have either sign.

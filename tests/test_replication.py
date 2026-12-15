@@ -12,6 +12,11 @@ from unittest.mock import patch
 
 import numpy as np
 
+if __package__:
+    from .native_support import compile_driver
+else:
+    from native_support import compile_driver
+
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "replication_results"
 HANSON_RUN = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
@@ -185,23 +190,11 @@ class ReplicationTests(unittest.TestCase):
             run_task(task)
             simulator.assert_called_once()
 
-    def compile_openmp(self, source):
-        compiler = shutil.which("g++")
-        if not compiler:
-            self.skipTest("The optional Hanson sampler requires an OpenMP compiler")
-        exe = self.work / source.stem
-        probe = subprocess.run([compiler, "-fopenmp", "-x", "c++", "-", "-o", str(exe)],
-                               input=b"#include <omp.h>\nint main() { return 0; }", capture_output=True)
-        if probe.returncode:
-            self.skipTest("OpenMP is unavailable")
-        subprocess.run([compiler, "-std=c++17", "-fopenmp", str(source), "-o", str(exe)], check=True)
-        return exe
-
     def test_tempered_samplers_reject_missing_or_incomplete_cdf(self):
         low = HANSON_RUN
         cdf = self.work / "birth.tsv"
         for name in ("tempered", "tempered_v2"):
-            exe = self.compile_openmp(low / f"{name}.cpp")
+            exe = compile_driver(low / f"{name}.cpp", self.work, openmp=True)
             for contents in (None, "", "0 1\n", "0 1\n0.9 2\n", "0 1\n1 0\n"):
                 with self.subTest(sampler=name, contents=contents):
                     cdf.unlink(missing_ok=True)
@@ -240,7 +233,7 @@ class ReplicationTests(unittest.TestCase):
                 self.assertEqual(order, expected)
 
     def test_tempered_extension_keeps_original_stages(self):
-        exe = self.compile_openmp(HANSON_RUN / "tempered.cpp")
+        exe = compile_driver(HANSON_RUN / "tempered.cpp", self.work, openmp=True)
         cdf = self.work / "birth.tsv"
         cdf.write_text("0 1\n1 2\n")
         out = self.work / "trace.tsv"
@@ -255,7 +248,7 @@ class ReplicationTests(unittest.TestCase):
         self.assertAlmostEqual(float(extended.splitlines()[-1].split()[1]), 0.0001, places=14)
 
     def test_hanson_block_order_is_stable_and_preserves_every_draw(self):
-        exe = self.compile_openmp(HANSON_RUN / "simulate.cpp")
+        exe = compile_driver(HANSON_RUN / "simulate.cpp", self.work, openmp=True)
         cdf, job, output = (self.work / name for name in ("cdf", "job", "histories"))
         cdf.write_text("0 0\n1 1\n")
         spec = "1 .5 20003 71110 1 1\n0 1\n0 1\n1\n"
@@ -283,7 +276,7 @@ class ReplicationTests(unittest.TestCase):
                 self.assertEqual(output.read_bytes(), b"keep")
 
     def test_hanson_sampler_requires_complete_birth_lookup(self):
-        exe = self.compile_openmp(ROOT / "original/hanson_tables/stratify_radiation.cpp")
+        exe = compile_driver(ROOT / "original/hanson_tables/stratify_radiation.cpp", self.work, openmp=True)
         lookup = self.work / "birth_lookup.txt"
         args = [str(exe), str(lookup), "20", "2026111701", "3"]
         valid = "3 8\n0 2\n1 1\n2 0\n"
