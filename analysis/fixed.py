@@ -51,6 +51,32 @@ def positive_interpolator(x: np.ndarray, integrated_bins: np.ndarray, all_q: np.
     return evaluate
 
 
+def olson_launch_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Match the Olson histograms to unique diagnostics by mu, independent of file order."""
+    folder = ROOT / "original/olson_grid/results"
+    direct = pd.read_csv(folder / "launch_histories.csv")
+    diag = pd.read_csv(folder / "launch_diagnostics.csv").set_index("mu").sort_index()
+    if not diag.index.is_unique:
+        raise ValueError("Duplicate Olson diagnostic mu")
+    for mu_values in (direct.mu.to_numpy(), diag.index.to_numpy()):
+        if not len(mu_values) or not np.isfinite(mu_values).all() or (mu_values <= 0).any():
+            raise ValueError("Olson mu values must be finite and positive")
+    counts = direct.groupby("mu").histories.sum()
+    unmatched = counts.index.symmetric_difference(diag.index)
+    if len(unmatched):
+        raise ValueError(f"Olson history and diagnostic mu grids differ at {unmatched.tolist()}")
+    if not (counts == diag.histories).all():
+        raise ValueError("Olson history counts disagree with diagnostics by mu")
+    # Two groups can have the same sample budget. Their weighted means still
+    # have to reproduce the diagnostics recorded for their respective mu.
+    for column, statistic in (("actual_K", "simulated_mean_K"), ("reached_J", "simulated_reached")):
+        means = (direct[column] * direct.histories).groupby(direct.mu).sum() / counts
+        match = np.isclose(means, diag[statistic], rtol=1e-14, atol=1e-15)
+        if not match.all():
+            raise ValueError(f"Olson {statistic} disagrees with histories at mu={diag.index[~match][0]}")
+    return direct, diag
+
+
 def olson_kernel() -> Kernel:
     """Build the fixed-speed Olson likelihood from the archived launch-count samples."""
     folder = ROOT / "original" / "olson_grid" / "results"
@@ -61,19 +87,19 @@ def olson_kernel() -> Kernel:
     conditional[:2] = g[:2]
     for n, frame in strata.groupby("potential_N"):
         conditional[cast(int, n)] = np.average(g[frame.actual_K], weights=frame.histories, axis=0)
-    direct = pd.read_csv(folder / "launch_histories.csv")
-    diag = pd.read_csv(folder / "launch_diagnostics.csv")
+    direct, diag = olson_launch_tables()
     logs, values = [], []
-    for (_, frame), row in zip(direct.groupby("mu"), diag.sort_values("mu").itertuples(), strict=True):
-        m = cast(float, row.mu)
+    for mu, frame in direct.groupby("mu", sort=True):
+        m = cast(float, mu)
         logs.append(np.log10(m))
         if m <= 100:
             values.append(poisson.pmf(counts, m) @ conditional)
         else:
             actual = frame.actual_K.to_numpy()
-            b, db = history_bins(np.asarray(row.exact_mean_K))
+            mean_k = float(diag.at[m, "exact_mean_K"])
+            b, db = history_bins(np.asarray(mean_k))
             per_history, _ = history_bins(actual)
-            residual = per_history - b - (actual - row.exact_mean_K)[:, None] * db
+            residual = per_history - b - (actual - mean_k)[:, None] * db
             values.append(b + np.average(np.maximum(residual, 0.0), weights=frame.histories, axis=0))
     bins = np.array(values)
     curve = positive_interpolator(np.asarray(logs), bins, bins.sum(axis=1))
@@ -176,7 +202,7 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
             if node["mu"] <= 100:
                 histories.append((node["mu"], h[:, 0], h[:, 1], h[:, 2]))
     else:
-        frame = pd.read_csv(ROOT / "original/olson_grid/results/launch_histories.csv")
+        frame, _ = olson_launch_tables()
         histories = [
             (m, h.actual_K.to_numpy(), h.reached_J.to_numpy(), h.histories.to_numpy())
             for m, h in frame.groupby("mu")

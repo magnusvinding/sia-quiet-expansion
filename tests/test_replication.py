@@ -109,6 +109,21 @@ class ReplicationTests(unittest.TestCase):
         self.assertIn("olson_point_weights.csv: probability_empty", error)
         self.assertIn("speed_estimators.csv: difference_percentage_points at shape=olson", error)
 
+    def test_shifted_q_boundary_fails_both_checks(self):
+        self.copy_results()
+        # Move both sides together. The bins still meet and sum to the same
+        # interval, but the last bin is now 5% narrower.
+        panel = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="A", log10_mu_lower="9")
+        self.change("fixed_q_mu_joint", "q_upper", "0.999999905", q_lower="0.999999", **panel)
+        self.change("fixed_q_mu_joint", "q_lower", "0.999999905", q_upper="1.0", **panel)
+        for error in (
+            self.verify(False),
+            self.run_script("analysis/compare_results.py", self.out, succeeds=False),
+        ):
+            self.assertIn("fixed_q_mu_joint.csv", error)
+            self.assertIn("invalid bin", error)
+            self.assertIn("0.999999905", error)
+
     def test_included_results_pass(self):
         self.copy_results()
         self.verify(True)

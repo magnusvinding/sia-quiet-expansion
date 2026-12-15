@@ -14,7 +14,7 @@ if not TYPE_CHECKING and not __package__:  # Also support python analysis/compar
     __package__ = source_package()
 
 from .common import ROOT
-from .result_tables import LAYOUT, read_table
+from .result_tables import BIN_EDGES, LAYOUT, read_table
 
 
 def absolute_tolerance(column: str, published: pd.DataFrame) -> float | np.ndarray:
@@ -46,7 +46,7 @@ def compare_table(name: str, fresh: pd.DataFrame, published: pd.DataFrame) -> No
         got, expected = fresh[column], published[column]
         if got.dtype != expected.dtype:
             raise ValueError(f"{column} changed type from {expected.dtype} to {got.dtype}")
-        if expected.dtype.kind == "f":
+        if expected.dtype.kind == "f" and column not in BIN_EDGES:
             same = np.isclose(
                 got, expected, rtol=1e-8, atol=absolute_tolerance(column, published), equal_nan=True
             )

@@ -2,12 +2,25 @@
 
 import csv
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .common import MAIN, ROOT
+from .joint_bins import Q_BINS, Y_EDGES
+
+# These are prescribed intervals. Near q=1 even a small relative tolerance
+# on an endpoint can hide a substantial change in the width of the bin.
+BIN_GRIDS: dict[tuple[str, ...], set[tuple]] = {
+    ("q_atom", "q_lower", "q_upper"): set(Q_BINS),
+    ("q_bin", "q_lo", "q_hi"): {("zero_atom" if atom else "continuous", lo, hi) for atom, lo, hi in Q_BINS},
+    ("modal_q_low", "modal_q_high"): {(lo, hi) for _, lo, hi in Q_BINS},
+    ("intrinsic_lower", "intrinsic_upper"): set(pairwise(Y_EDGES["intrinsic"])),
+    ("v_lower", "v_upper"): set(pairwise(Y_EDGES["v"])),
+}
+BIN_EDGES = {column for columns in BIN_GRIDS for column in columns[-2:]}
 
 # Keep the schema independent of both regenerated and published CSVs.
 COLUMNS = json.loads(Path(__file__).with_name("table_columns.json").read_text(encoding="utf-8"))
@@ -116,7 +129,9 @@ def read_table(path: Path) -> pd.DataFrame:
         for line, row in enumerate(rows, 2):
             if len(row) != len(header):
                 raise ValueError(f"wrong number of fields on line {line}")
-    table = pd.read_csv(path)
+    # Preserve even one-ULP differences in bin labels without changing how
+    # pandas parses the numerical estimates.
+    table = pd.read_csv(path, converters={name: float for name in header if name in BIN_EDGES})
     if len(table) != count:
         raise ValueError(f"expected {count} rows, found {len(table)}")
     if table.duplicated(key.split()).any():
@@ -128,6 +143,12 @@ def read_table(path: Path) -> pd.DataFrame:
     for col, expected in schema.items():
         if not TYPES[expected](table[col].dtype):
             raise ValueError(f"expected {expected} values in {col}")
+    for columns, allowed in BIN_GRIDS.items():
+        if columns[0] in table:
+            bins = table[list(columns)].itertuples(index=False, name=None)
+            for line, interval in enumerate(bins, 2):
+                if interval not in allowed:
+                    raise ValueError(f"invalid bin for {', '.join(columns)} on line {line}: {interval}")
     for col in table.select_dtypes(include="number"):
         values = table[col].to_numpy()
         if path.stem == "cook_point_weights" and col in (

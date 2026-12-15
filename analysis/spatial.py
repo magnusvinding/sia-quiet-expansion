@@ -53,6 +53,11 @@ MODES = ("uniform", "0.1", "0.5", "0.9")
 SPEED_BINS = np.linspace(0.0, 1.0, 11)
 
 
+def speed_modes(shape: str) -> tuple[str, ...]:
+    """Only the three benchmark shapes have separate fixed-speed samples."""
+    return MODES if shape in MAIN else ("uniform",)
+
+
 def batch(
     work: Path, shape: str, mode: str, index: int, power: int, geometry: dict[str, np.ndarray]
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -140,8 +145,7 @@ def simulate(
             with np.load(work / shape / "geometry.npz") as d:
                 geometry = dict(d)
             saved: dict[str, int | np.ndarray] = {"batches": batches, "power": power}
-            modes = MODES if shape in MAIN else ("uniform",)
-            for mode in modes:
+            for mode in speed_modes(shape):
                 draw = partial(batch, work, shape, mode, power=power, geometry=geometry)
                 with ThreadPoolExecutor(workers) as pool:
                     rows = list(pool.map(draw, range(4400, 4400 + batches)))
@@ -200,9 +204,23 @@ def summarize(cache: Path, output: Path) -> None:
     speeds, occupancy, medians, qv, speed_tail = [], [], [], [], []
     for shape in SHAPES:
         with np.load(cache / (shape + ".npz")) as data:
+            modes = speed_modes(shape)
+            saved = {key.removeprefix("moments_") for key in data.files if key.startswith("moments_")}
+            if missing := set(modes) - saved:
+                raise ValueError(f"{shape}.npz: missing speed samples for {', '.join(sorted(missing))}")
+            if extra := saved - set(modes):
+                raise ValueError(f"{shape}.npz: unexpected speed samples for {', '.join(sorted(extra))}")
+            batches = int(data["batches"].item())
             hist = data["hist"]
-            for mode in (m for m in MODES if "moments_" + m in data):
-                mom = data["moments_" + mode].mean(axis=0)
+            for mode in modes:
+                moments = data["moments_" + mode]
+                if (
+                    batches < 1
+                    or moments.shape != (batches, len(PRIORS), 6)
+                    or not np.isfinite(moments).all()
+                ):
+                    raise ValueError(f"{shape}.npz: incomplete or invalid moments for speed {mode}")
+                mom = moments.mean(axis=0)
                 for j, prior in enumerate(PRIORS):
                     e, o, direct_inside, ep, op, high = mom[j]
                     z, zp, no_civ = exact_evidence(prior)
@@ -282,6 +300,6 @@ if __name__ == "__main__":
     else:
         try:
             ns.out = output_directory(ns.out)
-        except ValueError as error:
+            summarize(ns.cache or ROOT / "data" / "spatial", ns.out)
+        except (ValueError, KeyError, OSError) as error:
             p.error(str(error))
-        summarize(ns.cache or ROOT / "data" / "spatial", ns.out)
