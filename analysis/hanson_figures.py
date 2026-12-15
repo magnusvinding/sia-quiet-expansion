@@ -5,7 +5,12 @@ including separate columns for q = 0 and the first positive interval when the
 prior has a point mass. The axis limits and panel layouts follow the essay.
 """
 
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+from matplotlib.axis import Axis
+from matplotlib.text import Text
+from mpl_toolkits.mplot3d import Axes3D
 from matplotlib.colors import Normalize
 from matplotlib.ticker import FuncFormatter
 from matplotlib.transforms import ScaledTranslation
@@ -31,7 +36,10 @@ STYLE = {
 }
 
 
-def _axes(ax, variable, uniform):
+Panel = tuple[str, str, str, tuple[float, float, float, float], tuple[float, float]]
+
+
+def _axes(ax: Axes3D, variable: str, uniform: bool) -> None:
     """Set the orthographic view, bin labels and common scale within each figure."""
     ax.view_init(elev=26, azim=-135)
     ax.set_proj_type("ortho")
@@ -70,7 +78,8 @@ def _axes(ax, variable, uniform):
     ax.grid(True)
 
 
-def _bars(ax, heights, maximum):
+def _bars(ax: Axes3D, heights: np.ndarray, maximum: float) -> None:
+    """Draw the posterior percentages against the common scale for this variable."""
     # Draw the farthest cells first. The default 3D order can hide short bars.
     y, x = np.indices(heights.shape)
     x, y = x.ravel(), y.ravel()
@@ -98,7 +107,7 @@ def _bars(ax, heights, maximum):
             )
 
 
-def _projected_axis(axis):
+def _projected_axis(axis: Axis) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return the axis line, unit tangent and outward normal in display coordinates."""
     line = axis.line.get_transform().transform(axis.line.get_xydata())
     direction = line[-1] - line[0]
@@ -109,7 +118,7 @@ def _projected_axis(axis):
     return line, direction, normal
 
 
-def _q_labels(ax):
+def _q_labels(ax: Axes3D) -> list[Text]:
     """Place static labels after the 3D projection has established tick positions."""
     fig = ax.figure
     renderer = fig.canvas.get_renderer()
@@ -139,7 +148,7 @@ def _q_labels(ax):
     return labels
 
 
-def _label_axes(ax, q_labels):
+def _label_axes(ax: Axes3D, q_labels: list[Text]) -> None:
     """Right-align the second axis ticks and place captions beyond the labels."""
     fig = ax.figure
     renderer = fig.canvas.get_renderer()
@@ -189,7 +198,10 @@ def _label_axes(ax, q_labels):
         caption.set_position(ax.transAxes.inverted().transform(midpoint + normal * gap))
 
 
-def _draw(path, table, variable, panels, figsize):
+def _draw(
+    path: Path, table: pd.DataFrame, variable: str, panels: list[Panel], figsize: tuple[float, float]
+) -> None:
+    """Render one set of Hanson panels, positioning the final labels after projection."""
     fig = plt.figure(figsize=figsize, facecolor="white", dpi=100)
     try:
         for prior, q_prior, title, position, heading in panels:
@@ -225,7 +237,7 @@ def _draw(path, table, variable, panels, figsize):
         plt.close(fig)
 
 
-def render(out, figdir):
+def render(out: Path, figdir: Path) -> None:
     """Draw all six charts using the CSVs in the selected results directory."""
     mu = pd.read_csv(out / "fixed_q_mu_joint.csv", float_precision="round_trip")
     intrinsic = pd.read_csv(out / "fixed_q_intrinsic_joint.csv", float_precision="round_trip")

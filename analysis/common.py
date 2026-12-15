@@ -1,5 +1,7 @@
 """Shared units, emergence priors, bin definitions and simulation configuration."""
 
+from argparse import ArgumentParser
+from collections.abc import Iterable
 import os
 from pathlib import Path
 import shutil
@@ -32,7 +34,7 @@ def replay_environment() -> dict[str, str]:
     }
 
 
-def simulation_cache(parser, cache, targets):
+def simulation_cache(parser: ArgumentParser, cache: Path | None, targets: Iterable[str | Path]) -> Path:
     """Keep simulated files out of the bundled data, even through symlinks."""
     if cache is None:
         parser.error("--simulate requires --cache, for example --cache fresh/run.")
@@ -68,6 +70,7 @@ LN10 = np.log(10.0)
 
 
 def primitive(z: float | np.ndarray) -> float | np.ndarray:
+    """Antiderivative of the standard normal CDF for the soft-cutoff prior."""
     return z * ndtr(z) + np.exp(-z * z / 2) / np.sqrt(2 * np.pi)
 
 
@@ -75,6 +78,7 @@ SOFT_NORM = primitive(8.0) - primitive(-3.0)
 
 
 def prior_density(x: float | np.ndarray, prior: str) -> float | np.ndarray:
+    """Density with respect to log₁₀ μ₀ on the supported interval."""
     return np.ones_like(x) / 11 if prior == PRIORS[0] else ndtr(7 - x) / SOFT_NORM
 
 

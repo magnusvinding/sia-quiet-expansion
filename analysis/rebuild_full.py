@@ -127,6 +127,7 @@ def cache_source(shape: str, base: Path | None = None) -> Path:
 
 
 def invoke(directory: Path, *args: object, quiet: bool = False) -> None:
+    """Run a staged Python calculation, keeping its error stream visible."""
     subprocess.run(
         [sys.executable, *map(str, args)],
         cwd=directory,
@@ -137,6 +138,7 @@ def invoke(directory: Path, *args: object, quiet: bool = False) -> None:
 
 
 def setup(directory: Path, shape: str) -> None:
+    """Stage the historical scripts with the requested shape’s rate function."""
     for p in ENGINE.glob("*.py"):
         shutil.copy(p, directory / p.name)
     if shape == "olson":
@@ -158,6 +160,7 @@ def replay(directory: Path, shape: str, source: Path, *, quiet: bool = False) ->
 
 
 def simulate(directory: Path, shape: str, args: argparse.Namespace) -> None:
+    """Generate the geometry, first-stage batches and realized histories in a fresh directory."""
     setup(directory, shape)
     invoke(directory, "prepare_speed.py")
     invoke(directory, "geometry_tables.py", "--age-padding-gyr", AGE_PADDING_GYR[shape])
@@ -197,6 +200,7 @@ def simulate(directory: Path, shape: str, args: argparse.Namespace) -> None:
 
 
 def export(directory: Path, shape: str, out: Path) -> None:
+    """Check the second-stage targets against the saved percentiles and write both posterior tables."""
     # Resolve the selected engine without mutating the caller's import path.
     engine = runpy.run_path(str(directory / "summarize.py"))
     labels, units = engine["labels"], engine["units"]
@@ -249,6 +253,7 @@ def export(directory: Path, shape: str, out: Path) -> None:
 
 
 def main() -> None:
+    """Replay a validated cache or sample a new one for a single emergence shape."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("shape", choices=MAIN)
     p.add_argument(

@@ -5,6 +5,7 @@ import csv
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 
 if not __package__:  # Also support python analysis/compare_results.py
@@ -16,7 +17,8 @@ from .common import ROOT
 from .result_tables import LAYOUT, read_table
 
 
-def absolute_tolerance(column, published):
+def absolute_tolerance(column: str, published: pd.DataFrame) -> float | np.ndarray:
+    """Allow absolute roundoff only in diagnostics that subtract nearly equal values."""
     # Subtracting nearly equal results leaves roundoff on the scale of the
     # operands. Only these diagnostics need an absolute tolerance.
     if column == "absolute_quadrature_change":
@@ -30,7 +32,8 @@ def absolute_tolerance(column, published):
     return 0.0
 
 
-def compare_table(name, fresh, published):
+def compare_table(name: str, fresh: pd.DataFrame, published: pd.DataFrame) -> None:
+    """Align parameter keys and report the first differing cell in the table."""
     keys = LAYOUT[name][1].split()
     if not fresh.columns.equals(published.columns):
         raise ValueError("column names or order differ")

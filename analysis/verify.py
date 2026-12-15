@@ -17,6 +17,8 @@ from .rebuild_full import cache_source, replay
 from .result_tables import check_result_files
 
 REF = ROOT / "reference"
+Result = Callable[[str], pd.DataFrame]
+Check = Callable[..., None]
 
 
 def clear_reports(out: Path) -> None:
@@ -25,7 +27,7 @@ def clear_reports(out: Path) -> None:
         (out / name).unlink(missing_ok=True)
 
 
-def check_fixed(result, check):
+def check_fixed(result: Result, check: Check) -> None:
     """Check all four headline columns and the paths without binning in 1-p."""
     from .fixed import likelihood, outside_q_integrals, quadrature
 
@@ -101,7 +103,8 @@ def check_fixed(result, check):
     )
 
 
-def check_speeds(result, check):
+def check_speeds(result: Result, check: Check) -> None:
+    """Check the speed table against the estimates used for each cell."""
     keys = ["shape", "mu0_prior", "q_prior"]
     grid = pd.MultiIndex.from_product(
         [MAIN, PRIORS, list(Q_PRIORS), ["0.1", "0.5", "0.9", "uniform"]], names=keys + ["speed"]
@@ -160,7 +163,7 @@ def check_speeds(result, check):
         )
 
 
-def check_examples(tables, check, archived_weights):
+def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weights: list[dict]) -> None:
     """Check the unrounded worked examples against other tables or separate calculations."""
     examples = calculate_examples(tables)
     diagnostic = tables["model_diagnostics"].set_index("statistic").at["stellar_mass_density", "value"]
@@ -264,7 +267,7 @@ def check_examples(tables, check, archived_weights):
     check("Worked example / FNC inside", [inside_a, inside_b], [0.75, 0.25], 1e-12, "probability", "analytic")
 
 
-def check_extended_histories(estimate, check):
+def check_extended_histories(estimate: pd.Series, check: Check) -> None:
     """Check both archived endpoints and reconstruct the outside estimate separately."""
     endpoints = []
     for i in range(2):
@@ -292,15 +295,15 @@ def check_extended_histories(estimate, check):
 
 
 PRIOR_NAMES = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff"}
-Result = Callable[[str], pd.DataFrame]
-Check = Callable[..., None]
 
 
 def reference(name: str) -> pd.DataFrame:
+    """Load an archived numerical export by its table name."""
     return pd.read_csv(REF / (name + ".csv"))
 
 
 def pair(left: pd.DataFrame, right: pd.DataFrame, keys: list[str], n: int) -> pd.DataFrame:
+    """Join two tables on unique parameter keys and require the expected number of matches."""
     joint = left.merge(right, on=keys, validate="one_to_one")
     if len(joint) != n:
         raise ValueError(f"Joined {len(joint)} rows on {keys}; expected {n}")

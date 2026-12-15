@@ -69,7 +69,9 @@ def formation_grid(
     return u, t, h, extent, formation
 
 
-def cell_moments(u: np.ndarray, extent: float, formation: PchipInterpolator):
+def cell_moments(
+    u: np.ndarray, extent: float, formation: PchipInterpolator
+) -> tuple[np.ndarray, np.ndarray, float, float, float, PchipInterpolator]:
     """Integrate the first four backward-cone moments with positive cell weights."""
     n = len(u)
     spacing = extent / (n - 1)
@@ -97,7 +99,7 @@ def cell_moments(u: np.ndarray, extent: float, formation: PchipInterpolator):
 
 def exposure_table(
     extent: float, formation: PchipInterpolator, exposure: PchipInterpolator, light_mass: float, H: float
-):
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Tabulate the claimed, surviving and light-cone measures on a log grid."""
     # Continuous velocity and intensity lookups are smooth in log10(mu*v^3).
     panels = 256

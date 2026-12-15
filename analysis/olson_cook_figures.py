@@ -12,7 +12,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.axes import Axes
 from matplotlib.collections import PolyCollection
+from matplotlib.figure import Figure
 from matplotlib.colors import Normalize
 from matplotlib.patches import Polygon
 from matplotlib.ticker import FuncFormatter
@@ -49,7 +51,8 @@ COLOR_SCALE = Normalize(0, 25, clip=True)
 Z_MAX = {"olson": 25, "cook": 26}
 
 
-def _olson_panel(fig, left, bottom, title, heights):
+def _olson_panel(fig: Figure, left: float, bottom: float, title: str, heights: np.ndarray) -> None:
+    """Draw one Olson joint posterior with the original 3D viewing angle."""
     ax = fig.add_axes(
         [left + 0.012, bottom + 0.044, 0.476, 0.419],
         projection="3d",
@@ -117,12 +120,13 @@ SLOPE = np.sin(np.deg2rad(26))
 ANGLE = np.degrees(np.arctan(SLOPE))
 
 
-def _project(x, y, z=0):
+def _project(x: float, y: float, z: float = 0) -> tuple[float, float]:
     """Orthographic view at elevation 26 degrees and azimuth −135 degrees."""
     return 956.2 + DX * x - DY * y, 1650.14 - SLOPE * (DX * x + DY * y) - DZ * z
 
 
-def _cook_axes(ax, title):
+def _cook_axes(ax: Axes, title: str) -> None:
+    """Project the grid, tick marks and captions into the Cook figure’s coordinates."""
     top = Z_MAX["cook"]
     x0, x1, y0, y1 = -0.52, 10.52, -0.52, 9.52
     a, b, c, d = (x0, y0), (x1, y0), (x1, y1), (x0, y1)
@@ -175,7 +179,8 @@ def _cook_axes(ax, title):
     label(478, 1688, P_TITLE, 14.1, color=TEXT, rotation=-ANGLE)
 
 
-def _cook_panel(fig, left, bottom, title, heights):
+def _cook_panel(fig: Figure, left: float, bottom: float, title: str, heights: np.ndarray) -> None:
+    """Build the projected faces for one Cook posterior panel."""
     ax = fig.add_axes((left, bottom, 0.5, 0.5))
     ax.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0))
     ax.set_axis_off()
@@ -203,7 +208,7 @@ def _cook_panel(fig, left, bottom, title, heights):
     )
 
 
-def render(out, figdir):
+def render(out: Path, figdir: Path) -> None:
     """Draw four q priors per shape using the CSV in the selected results directory."""
     figdir.mkdir(parents=True, exist_ok=True)
     table = pd.read_csv(out / "fixed_q_intrinsic_joint.csv", float_precision="round_trip")

@@ -1,5 +1,6 @@
 """Integrate the 0.5c launch histories over q, p and the emergence priors."""
 
+from collections.abc import Callable
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -24,6 +25,9 @@ INTERVALS = list(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True))
 WIDTH = np.diff(Q_EDGES)
 
 
+Kernel = Callable[[np.ndarray], np.ndarray]
+
+
 def history_bins(k: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """For each K, integral of q**K over each bin and derivative with respect to K."""
     k = np.asarray(k, dtype=float)
@@ -32,7 +36,8 @@ def history_bins(k: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return bins, slopes
 
 
-def positive_interpolator(x, integrated_bins, all_q):
+def positive_interpolator(x: np.ndarray, integrated_bins: np.ndarray, all_q: np.ndarray) -> Kernel:
+    """Interpolate positive bin weights while preserving the separately fitted total."""
     total = PchipInterpolator(x, np.log(all_q))
     fractions = PchipInterpolator(x, np.log(np.maximum(integrated_bins / all_q[:, None], 1e-300)), axis=0)
 
@@ -43,7 +48,8 @@ def positive_interpolator(x, integrated_bins, all_q):
     return evaluate
 
 
-def olson_kernel():
+def olson_kernel() -> Kernel:
+    """Build the fixed-speed Olson likelihood from the archived launch-count samples."""
     folder = ROOT / "original" / "olson_grid" / "results"
     strata = pd.read_csv(folder / "fixed_count_histories.csv")
     counts = np.arange(int(strata.potential_N.max()) + 1)
@@ -79,7 +85,8 @@ def olson_kernel():
     return evaluate
 
 
-def likelihood(shape: str):
+def likelihood(shape: str) -> Kernel:
+    """Return the q-bin integrals at each requested log₁₀ μ, including the low-rate continuation."""
     if shape == "hanson":
         orig = hanson.Integrands()
 
@@ -110,6 +117,7 @@ def likelihood(shape: str):
 
 
 def quadrature() -> tuple[np.ndarray, np.ndarray]:
+    """Return nodes and weights for integration over log₁₀ μ."""
     # At fixed mu, each 1-p bin introduces two kinks in the prior mass.
     pec = 1 - Q_EDGES[:-1]
     shifted = (np.log10(pec)[:, None] + np.array([-1.0, 10.0])).ravel()
@@ -181,6 +189,7 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
 
 
 def summarize(output: Path) -> None:
+    """Integrate the fixed-speed results for each shape and write the posterior tables."""
     y, dy = quadrature()
     mu = 10.0**y
     fixed = y >= -1

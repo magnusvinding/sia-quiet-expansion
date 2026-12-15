@@ -7,6 +7,7 @@ from scipy.special import logsumexp
 
 
 def normalizer_nodes(series: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """Pool normalizing constants on a common schedule before taking logarithms."""
     # Pilots used adaptive schedules at mu=100. Combine at common log-q via
     # interpolation, taking the arithmetic mean of the normalizers.
     grid = np.unique(np.concatenate([np.log(s[:, 1]) for s in series]))
@@ -43,7 +44,8 @@ def extended_log_normalizer(directory: Path, originals: list[np.ndarray]) -> flo
     return logsumexp(log_s) - np.log(len(log_s))
 
 
-def checks(path, output, extended_path):
+def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
+    """Compare low-q occupancy estimates with direct histories and slope extrapolations."""
     with np.load(path / "history_summaries.npz") as archive:
         hist = dict(archive)
     intervals = [0.0001, 0.01, 0.05, 0.1, 0.5, 0.9, 0.99, 1.0]

@@ -103,6 +103,7 @@ OPTIONAL = {
 
 
 def read_table(path: Path) -> pd.DataFrame:
+    """Check the complete schema, row count and key constraints for a scientific CSV."""
     count, key = LAYOUT[path.stem]
     with path.open(encoding="utf-8", newline="") as handle:
         rows = csv.reader(handle, strict=True)
@@ -150,6 +151,7 @@ def read_table(path: Path) -> pd.DataFrame:
 
 
 def check_result_files(out: Path) -> dict[str, pd.DataFrame]:
+    """Load all expected tables and report any validation failures together."""
     inventory = ROOT / "analysis" / "scientific_outputs.txt"
     names = inventory.read_text(encoding="utf-8").splitlines()
     if COLUMNS.keys() != LAYOUT.keys() or sorted(names) != sorted(name + ".csv" for name in LAYOUT):

@@ -7,6 +7,7 @@ from .common import MAIN, PRIORS
 
 
 def render(out: Path) -> None:
+    """Render the 19 replay figures from a validated result directory."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -21,6 +22,7 @@ def render(out: Path) -> None:
 
 
 def decision_dates(out: Path, figdir: Path) -> None:
+    """Draw the decision-date comparison without changing the caller’s plot settings."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
 

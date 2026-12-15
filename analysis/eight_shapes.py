@@ -37,6 +37,7 @@ from .common import geometry
 def simulate(
     out: Path, keys: list[str] | tuple[str, ...], workers: int, *, batches: int = 64, power: int = 17
 ) -> None:
+    """Run independent Sobol batches and publish each completed shape as a single archive."""
     if __package__ == "analysis":
         from original.eight_shapes import estimate
     else:
@@ -101,6 +102,7 @@ def simulate(
 
 
 def summarize(cache: Path, output: Path) -> None:
+    """Estimate occupancy and conditional territory percentiles for the eight emergence curves."""
     from .spatial import FIELDS, RANGES
 
     medians = []

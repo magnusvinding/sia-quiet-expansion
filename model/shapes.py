@@ -48,6 +48,7 @@ BY_KEY = {s.key: s for s in SHAPES}
 
 @lru_cache(None)
 def legendre_unit(order: int) -> tuple[np.ndarray, np.ndarray]:
+    """Map Gauss–Legendre nodes and weights to the unit interval."""
     x, w = roots_legendre(order)
     return (1 + x) / 2, w / 2
 
@@ -70,6 +71,7 @@ def evolutionary_density(age: np.ndarray, steps: int) -> np.ndarray:
 
 
 def cook_raw(time: np.ndarray, shape: Shape, order: int = 40) -> np.ndarray:
+    """Integrate the evolutionary delay density over formation times and apply habitability."""
     time = np.asarray(time, dtype=float)
     nodes, weights = legendre_unit(order)
     upper = np.sqrt(np.minimum(np.maximum(time, 0), MAX_LIFETIME))[..., None]
@@ -108,6 +110,7 @@ def star_mass(time: np.ndarray) -> np.ndarray:
 
 
 def raw(time: float | np.ndarray, shape: Shape) -> np.ndarray:
+    """Evaluate an unnormalized emergence curve with zero weight before its onset."""
     time = np.atleast_1d(np.asarray(time, dtype=float))
     if shape.family == "cook":
         value = np.concatenate(

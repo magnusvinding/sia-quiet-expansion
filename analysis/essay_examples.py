@@ -1,14 +1,16 @@
 """Reproduce the worked examples in the essay from the numerical tables and dot counts."""
 
 import argparse
+from collections.abc import Iterator
 import csv
 from math import e, isclose, isfinite
 from numbers import Integral
 from pathlib import Path
 import sys
-from typing import NamedTuple
+from typing import NamedTuple, TextIO
 
 import numpy as np
+import pandas as pd
 from scipy.stats import binom
 
 
@@ -43,22 +45,26 @@ class HansonResults(NamedTuple):
     odds_multipliers: dict[str, float]
 
 
+Results = Path | dict[str, pd.DataFrame]
+ExpansionRow = tuple[str, str, str, float, float, float, float]
+
+
 class Examples(NamedTuple):
     density: float
     hanson: HansonResults
-    expansion: list[tuple[str, str, str, float, float, float, float]]
+    expansion: list[ExpansionRow]
     regions: list[tuple[str, tuple[float, float, float]]]
     fnc: tuple[float, float, float]
 
 
-def input_table(results, name):
+def input_table(results: Results, name: str) -> pd.DataFrame:
     """Use the verifier's validated tables or read a standalone results directory."""
     if isinstance(results, dict):
         return results[name]
     return read_table(results / f"{name}.csv")
 
 
-def positive_weight(table, key: tuple) -> float:
+def positive_weight(table: pd.DataFrame, key: tuple) -> float:
     """Some rows allow only an upper bound. These examples need positive point estimates."""
     weight = float(table.at[key, "relative_weight"])
     if not isfinite(weight) or weight <= 0:
@@ -67,7 +73,7 @@ def positive_weight(table, key: tuple) -> float:
     return weight
 
 
-def hanson_examples(results) -> HansonResults:
+def hanson_examples(results: Results) -> HansonResults:
     """Fixed speed v = 0.5. Each ratio uses weights with the same normalization."""
     quiet = input_table(results, "hanson_point_weights").set_index(["mu", "q"])
     intrinsic = input_table(results, "intrinsic_surface").set_index(["mu0", "intrinsic_nonexpansion"])
@@ -84,7 +90,7 @@ def hanson_examples(results) -> HansonResults:
     return HansonResults(empty, ratio, odds)
 
 
-def expansion_outcomes(results):
+def expansion_outcomes(results: Results) -> Iterator[ExpansionRow]:
     """SIA posteriors in percent, with uniform priors on p and v."""
     table = input_table(results, "benchmark_outcomes")
     own = table[(table.figure == 2) & (table.q_prior == "A")]
@@ -143,7 +149,7 @@ def fnc_example(
     return weight_a / weight_b, epsilon * a.inside / weight_a, epsilon * b.inside / weight_b
 
 
-def calculate(results) -> Examples:
+def calculate(results: Results) -> Examples:
     """Finish all calculations before writing either output format."""
     regions = [
         ("One world, rival hypotheses", h1_posteriors(1)),
@@ -159,7 +165,7 @@ def calculate(results) -> Examples:
     )
 
 
-def write_csv(examples, stream):
+def write_csv(examples: Examples, stream: TextIO) -> None:
     """One unrounded number per row. All probabilities use the same scale."""
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(["example", "case", "quantity", "unit", "value"])
@@ -184,7 +190,8 @@ def write_csv(examples, stream):
     writer.writerow(["SIA_FNC", "B", "inside", "percent", 100 * inside_b])
 
 
-def print_examples(examples):
+def print_examples(examples: Examples) -> None:
+    """Print the worked examples at the precision used for readers."""
     print(f"Milky Way stellar masses per comoving Gly^3 = {examples.density:,.4f}")
     h = examples.hanson
     print("\nHanson, v = 0.5")
@@ -216,6 +223,7 @@ def print_examples(examples):
 
 
 def main() -> None:
+    """Calculate the examples and choose between formatted text and unrounded CSV."""
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
         "results",

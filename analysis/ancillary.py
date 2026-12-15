@@ -12,6 +12,7 @@ PLANETS_PER_MW = 1.0e11
 
 
 def calculate(output: Path) -> None:
+    """Write the distance, emergence, planet-frequency, prior and simulation-example tables."""
     output.mkdir(parents=True, exist_ok=True)
     a, t, eta = cosmology(65537)
     today = t[-1]

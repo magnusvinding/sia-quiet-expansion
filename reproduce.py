@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
+    """Replay the tables or verify an existing set, optionally regenerating the figures."""
     # Redirected progress messages may contain paths outside a legacy code page.
     if not sys.stdout.isatty():
         sys.stdout.reconfigure(errors="backslashreplace")

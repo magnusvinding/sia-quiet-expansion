@@ -50,7 +50,10 @@ MODES = ("uniform", "0.1", "0.5", "0.9")
 SPEED_BINS = np.linspace(0.0, 1.0, 11)
 
 
-def batch(work, shape, mode, index, power, geometry):
+def batch(
+    work: Path, shape: str, mode: str, index: int, power: int, geometry: dict[str, np.ndarray]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Collect the moments, joint bins and quantile histograms for one scrambled Sobol sample."""
     seed = 335987 + 104729 * index
     samples = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=seed).random_base2(power)
     if mode != "uniform":
@@ -122,6 +125,7 @@ def save_sample(target: Path, saved: dict) -> None:
 def simulate(
     cache: Path, shapes: list[str] | tuple[str, ...], batches: int, power: int, workers: int
 ) -> None:
+    """Run the requested shapes and speed choices and save their per-batch statistics."""
     cache.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -201,6 +205,7 @@ def replay_main(reference: Path, scratch: Path) -> tuple[Path, int]:
 
 
 def summarize(cache: Path, output: Path) -> None:
+    """Combine independent batches into the speed comparisons and spatial posterior estimates."""
     speeds, occupancy, outcomes, medians, qv, speed_tail = [], [], [], [], [], []
     for shape in SHAPES:
         with np.load(cache / (shape + ".npz")) as data:

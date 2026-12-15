@@ -16,6 +16,7 @@ from .fixed import likelihood, quadrature
 
 
 def main() -> None:
+    """Print the endpoint and continuous-prior weights as a CSV table."""
     mass = 0.001
     either = 2 * mass - mass**2  # Count the intersection only once.
     y, dy = quadrature()  # y = log10(mu), where mu = p * mu0

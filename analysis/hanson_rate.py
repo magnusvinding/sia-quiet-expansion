@@ -9,15 +9,22 @@ OM, OR, V = 0.315, 9.2e-5, 0.5
 OL = 1 - OM - OR
 
 
-def raw_shape(t):
+def raw_shape(t: float | np.ndarray) -> float | np.ndarray:
+    """Unnormalized six-step rate starting at cosmic age five Gyr."""
     return np.maximum(np.asarray(t) - 5.0, 0.0) ** 5
 
 
-def cumulative(y, x):
+def cumulative(y: np.ndarray, x: np.ndarray) -> np.ndarray:
+    """Integrate from the first grid point, keeping the initial zero."""
     return cumulative_simpson(y, x=x, initial=0)
 
 
-def load_rate(n=65537):
+def load_rate(
+    n: int = 65537,
+) -> tuple[
+    np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, np.ndarray
+]:
+    """Build the time, expansion and launch distributions for the full-posterior driver."""
     # Independent variable a in Friedmann integrals, a(t0)=1.
     a_grid = np.linspace(0, 1, n)
     den = H0 * np.sqrt(OR + OM * a_grid + OL * a_grid**4)

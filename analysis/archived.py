@@ -47,11 +47,13 @@ def stage(work: Path, name: str, unpack: bool = False) -> Path:
     return target
 
 
-def read(path: Path):
+def read(path: Path) -> dict | list:
+    """Read a JSON export from a staged run."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def write(frame: pd.DataFrame, out: Path, name: str) -> None:
+    """Write one named scientific table without a pandas row index."""
     frame.to_csv(out / (name + ".csv"), index=False)
 
 

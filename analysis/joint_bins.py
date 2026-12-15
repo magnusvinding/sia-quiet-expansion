@@ -16,7 +16,9 @@ INTERVAL_LABELS = [f"{100 * lo:.7g}%" for lo in Q_EDGES[:-1]]
 Q_LABELS = ["0 (atom)", "0+", *INTERVAL_LABELS[1:]]
 
 
-def panel_heights(table, shape, variable, prior, q_prior, maximum):
+def panel_heights(
+    table: pd.DataFrame, shape: str, variable: str, prior: str, q_prior: str, maximum: float
+) -> np.ndarray:
     """Match both edges of each bin so CSV row order cannot alter the figure."""
     rows = table.loc[(table.mu0_prior == prior) & (table.q_prior == q_prior)]
     if variable != "v":  # The speed table contains Hanson only.

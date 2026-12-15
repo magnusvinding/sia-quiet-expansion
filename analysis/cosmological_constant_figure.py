@@ -70,6 +70,10 @@ Use --out DIRECTORY to choose the figure directory.
 import argparse
 from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 import numpy as np
 
@@ -91,7 +95,8 @@ s_h = 44.5 * np.log(9.83 / om) / np.sqrt(1 + 10 * ob**0.75)
 aG = 1 - 0.328 * np.log(431 * om) * fb + 0.38 * np.log(22.3 * om) * fb**2
 
 
-def transfer(k):
+def transfer(k: np.ndarray) -> np.ndarray:
+    """Evaluate the smooth matter transfer function for wavenumbers in inverse Mpc."""
     gamma_eff = Om * h * (aG + (1 - aG) / (1 + (0.43 * k * s_h) ** 4))
     q = (k / h) * (Tcmb / 2.7) ** 2 / gamma_eff
     L0 = np.log(2 * np.e + 1.8 * q)
@@ -99,16 +104,18 @@ def transfer(k):
     return L0 / (L0 + C0 * q * q)
 
 
-def tophat(x):
+def tophat(x: np.ndarray) -> np.ndarray:
+    """Fourier transform of a unit spherical top-hat for positive arguments."""
     return 3 * (np.sin(x) - x * np.cos(x)) / x**3
 
 
-def gaussian(x):
+def gaussian(x: np.ndarray) -> np.ndarray:
+    """Gaussian smoothing window as a function of wavenumber times radius."""
     return np.exp(-x * x / 2)
 
 
 @cache
-def fluctuation_scales():
+def fluctuation_scales() -> tuple[float, float, float]:
     """Calculate the spectrum and growth factor only when requested."""
     lnk = np.linspace(np.log(1e-5), np.log(1e3), 40001)
     k = np.exp(lnk)
@@ -130,7 +137,7 @@ def fluctuation_scales():
     return sigma_today, growth, sigma_E
 
 
-def collapsed_share(delta_min, sigma, s=SHAPE_S):
+def collapsed_share(delta_min: float | np.ndarray, sigma: float, s: float = SHAPE_S) -> np.ndarray:
     """Martel et al.'s share of matter that collapses: the mean of
     F = s*delta / (delta_min + s*delta) over Gaussian delta >= delta_min."""
     delta_min = np.atleast_1d(np.asarray(delta_min, dtype=float))
@@ -146,7 +153,7 @@ def collapsed_share(delta_min, sigma, s=SHAPE_S):
     return out
 
 
-def galaxy_share(y):
+def galaxy_share(y: float | np.ndarray) -> np.ndarray:
     """Share of a region's matter that ever forms galaxies, when the
     cosmological constant is y times ours. It only falls as y grows."""
     y = np.asarray(y, dtype=float)
@@ -155,7 +162,7 @@ def galaxy_share(y):
     return collapsed_share(delta_min.ravel(), sigma_E).reshape(y.shape)
 
 
-def check_against_paper():
+def check_against_paper() -> tuple[float, dict[float, float]]:
     """With sigma = 1, recompute the constants Martel et al. publish for s = 1:
     the mean of rho_V in units of sigma^3 rho_bar, and the median, 5th and
     95th percentiles in units of that mean."""
@@ -171,7 +178,7 @@ def check_against_paper():
 
 
 @cache
-def distribution():
+def distribution() -> tuple[float, float, float, float, float, float]:
     """Integrate the flat-prior distribution of galactic matter on a logarithmic grid."""
     log_y = np.linspace(-9, 6, 15001)
     y_grid = 10.0**log_y
@@ -205,7 +212,8 @@ RISE_NOTE = (
 )
 
 
-def make_figure():
+def make_figure() -> "Figure":
+    """Draw the observer-weighted distribution and its close-up on a single canvas."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import ConnectionPatch, Rectangle
 
@@ -440,7 +448,8 @@ def make_figure():
     return fig
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
+    """Print the model checks and save the cosmological constant figure."""
     parser = argparse.ArgumentParser(description="Plot galactic matter versus the cosmological constant.")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="PNG output directory")
     args = parser.parse_args(argv)
