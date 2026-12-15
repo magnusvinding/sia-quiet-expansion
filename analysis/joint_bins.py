@@ -11,6 +11,7 @@ from .common import Q_EDGES
 
 SKEPTICAL = {"A": "Skeptical", "B": "Very skeptical", "C": "Extremely skeptical"}
 Y_EDGES = {"log10_mu": np.arange(-1, 11), "intrinsic": Q_EDGES, "v": np.arange(11) / 10}
+Q_BINS = [(True, 0.0, 0.0)] + [(False, lo, hi) for lo, hi in zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True)]
 INTERVAL_LABELS = [f"{100 * lo:.7g}%" for lo in Q_EDGES[:-1]]
 Q_LABELS = ["0 (atom)", "0+", *INTERVAL_LABELS[1:]]
 
@@ -23,16 +24,15 @@ def panel_heights(
     if variable != "v":  # The speed table contains Hanson only.
         rows = rows.loc[rows["shape"] == shape]
     y = Y_EDGES[variable]
-    q_bins = [(True, 0.0, 0.0)] + [(False, lo, hi) for lo, hi in zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True)]
     keys = [variable + "_lower", variable + "_upper", "q_atom", "q_lower", "q_upper"]
     expected = pd.MultiIndex.from_tuples(
-        [(lo, hi, *q) for lo, hi in zip(y[:-1], y[1:], strict=True) for q in q_bins], names=keys
+        [(lo, hi, *q) for lo, hi in zip(y[:-1], y[1:], strict=True) for q in Q_BINS], names=keys
     )
     values = rows.set_index(keys, verify_integrity=True).posterior_percent
     panel = f"{shape.title()} {variable}, {prior}, q prior {q_prior}"
     if len(values) != len(expected) or not expected.isin(values.index).all():
         raise ValueError(f"{panel}: missing or unexpected bins")
-    heights = values.loc[expected].to_numpy(dtype=float).reshape(len(y) - 1, len(q_bins))
+    heights = values.loc[expected].to_numpy(dtype=float).reshape(len(y) - 1, len(Q_BINS))
     if (
         not np.isfinite(heights).all()
         or heights.min() < 0

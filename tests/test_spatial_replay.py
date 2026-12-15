@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ else:
     from native_support import compile_driver, require_compiler
 
 from analysis.common import BY_KEY, MAIN, SHAPES, simulation_cache
-from analysis.spatial import arrays_match, replay_main, save_sample
+from analysis.spatial import arrays_match, replay_main, save_sample, summarize
 from model.geometry import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +40,37 @@ class SpatialReplayTests(unittest.TestCase):
             save_sample(target, {"samples": np.arange(3)})
             with np.load(target) as saved:
                 np.testing.assert_array_equal(saved["samples"], np.arange(3))
+
+    def test_spatial_summary_requires_complete_speed_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = shutil.copytree(ROOT / "data/spatial", Path(tmp) / "cache")
+            out = Path(tmp) / "out"
+            sample = cache / "hanson.npz"
+            with np.load(sample) as data:
+                saved = dict(data)
+            half_speed = saved.pop("moments_0.5")
+            save_sample(sample, saved)
+            run = subprocess.run(
+                [sys.executable, ROOT / "analysis/spatial.py", "--cache", cache, "--out", out],
+                capture_output=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn("hanson.npz: missing speed samples for 0.5", run.stderr)
+            self.assertNotIn("Traceback", run.stderr)
+            self.assertFalse(out.exists())
+
+            saved["moments_0.5"] = half_speed
+            save_sample(sample, saved)
+            summarize(cache, out)
+            table = out / "speed_comparison.csv"
+            before = table.read_bytes()
+            self.assertEqual(len(before.splitlines()) - 1, 136)
+            saved["moments_0.5"] = half_speed[:-1]
+            save_sample(sample, saved)
+            with self.assertRaisesRegex(ValueError, "hanson.npz: .*invalid moments for speed 0.5"):
+                summarize(cache, out)
+            self.assertEqual(table.read_bytes(), before)
 
     def test_replay_main_validates_before_copying_other_shapes(self):
         with tempfile.TemporaryDirectory() as tmp:

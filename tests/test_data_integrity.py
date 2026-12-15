@@ -16,7 +16,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from analysis import archived, hanson_rate, rebuild_full
+from analysis import archived, fixed, hanson_rate, rebuild_full
 from analysis.compare_results import compare_results
 from analysis.result_tables import read_table
 from model import geometry, shapes
@@ -245,6 +245,63 @@ class DataIntegrityTests(unittest.TestCase):
             csv.writer(stream).writerows([header, *rows])
         with self.assertRaisesRegex(ValueError, "age_Gyr"):
             read_table(path)
+
+    def test_prescribed_intervals_require_exact_endpoints(self):
+        for name, column in (
+            ("quiet_prior_bins", "q_upper"),
+            ("cook_p1_joint", "q_hi"),
+            ("cook_fixed_p1", "modal_q_high"),
+            ("fixed_q_intrinsic_joint", "intrinsic_upper"),
+            ("hanson_q_speed_joint", "v_upper"),
+        ):
+            with self.subTest(table=name):
+                path = self.work / f"{name}.csv"
+                with (PUBLISHED / path.name).open(encoding="utf-8") as stream:
+                    header, *rows = csv.reader(stream)
+                index = header.index(column)
+                row = next(r for r in rows if float(r[index]) > 0)
+                row[index] = str(np.nextafter(float(row[index]), np.inf))
+                with path.open("w", newline="", encoding="utf-8") as stream:
+                    csv.writer(stream).writerows([header, *rows])
+                with self.assertRaisesRegex(ValueError, f"invalid bin.*{column}"):
+                    read_table(path)
+
+    def test_olson_histories_match_diagnostics_by_mu(self):
+        folder = Path("original/olson_grid/results")
+        staged = shutil.copytree(ROOT / folder, self.work / folder)
+        diagnostics = staged / "launch_diagnostics.csv"
+        header, *rows = diagnostics.read_text(encoding="utf-8").splitlines()
+        histories = staged / "launch_histories.csv"
+        original = histories.read_text(encoding="utf-8")
+        nodes = np.array([3.0, 3.25, 4.0])
+        expected = fixed.olson_kernel()(nodes)
+        with patch.object(fixed, "ROOT", self.work):
+            diagnostics.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
+            np.testing.assert_array_equal(fixed.olson_kernel()(nodes), expected)
+            histories.write_text(original.replace("\n1000.0,", "\n2000.0,"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Olson.*mu grids differ.*1000"):
+                fixed.olson_kernel()
+            histories.write_text(original, encoding="utf-8")
+            diagnostics.write_text("\n".join([header, *rows, rows[0]]) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate Olson diagnostic mu"):
+                fixed.olson_kernel()
+
+    def test_olson_detects_swapped_groups_with_equal_counts(self):
+        folder = Path("original/olson_grid/results")
+        staged = shutil.copytree(ROOT / folder, self.work / folder)
+        path = staged / "launch_diagnostics.csv"
+        with path.open(encoding="utf-8") as stream:
+            header, *rows = csv.reader(stream)
+        self.assertEqual(rows[1][header.index("histories")], rows[2][header.index("histories")])
+        mu = header.index("mu")
+        rows[1][mu], rows[2][mu] = rows[2][mu], rows[1][mu]
+        with path.open("w", newline="", encoding="utf-8") as stream:
+            csv.writer(stream).writerows([header, *rows])
+        with (
+            patch.object(fixed, "ROOT", self.work),
+            self.assertRaisesRegex(ValueError, "Olson simulated_mean_K"),
+        ):
+            fixed.olson_kernel()
 
     def test_comparison_requires_independent_results(self):
         with self.assertRaisesRegex(ValueError, "itself"):
