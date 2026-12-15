@@ -14,7 +14,35 @@ def normalizer_nodes(series):
     return grid, logsumexp(logs, axis=0) - np.log(len(series))
 
 
-def checks(path, output):
+def extended_log_normalizer(directory, originals):
+    """Pool the two fixed-schedule estimates of S(0.0001) on the linear scale."""
+    if len(originals) != 2:
+        raise ValueError("Expected two original mu=10000 histories")
+    log_s = []
+    for i, original in enumerate(originals):
+        path = directory / f"extended10000_{i}.tsv"
+        with path.open(encoding="utf-8") as stream:
+            if stream.readline().split() != ["beta", "q", "logS", "meanK", "meanN", "P_J", "ESS"]:
+                raise ValueError(f"{path.name}: unexpected sampler columns")
+            run = np.loadtxt(stream, ndmin=2)
+        if run.shape != (len(original) + 48, 7) or not np.isfinite(run).all():
+            raise ValueError(f"{path.name}: incomplete or nonfinite history")
+        # These are continuations of the original seeds, not two extra replicates.
+        if not np.array_equal(run[: len(original)], original):
+            raise ValueError(f"{path.name}: history differs from the original through q=0.01")
+        tail = run[len(original) :]
+        beta = np.linspace(-np.log(0.01), -np.log(0.0001), 49)[1:]
+        if not (
+            np.allclose(tail[:, 0], beta, rtol=1e-12, atol=0)
+            and np.allclose(tail[:, 1], np.exp(-beta), rtol=1e-12, atol=0)
+            and (np.diff(run[:, 2]) <= 0).all()
+        ):
+            raise ValueError(f"{path.name}: invalid schedule or logS through q=0.0001")
+        log_s.append(run[-1, 2])
+    return logsumexp(log_s) - np.log(len(log_s))
+
+
+def checks(path, output, extended_path):
     with np.load(path / "history_summaries.npz") as archive:
         hist = dict(archive)
     intervals = [0.0001, 0.01, 0.05, 0.1, 0.5, 0.9, 0.99, 1.0]
@@ -72,7 +100,16 @@ def checks(path, output):
                 )
                 upper = np.maximum(upper, np.minimum(0.0, shell(hi) - lower))
             tangent, conservative = upper
-            records.append([label, a, b, tangent, -np.expm1(tangent), conservative])
+            estimate = tangent
+            method = "tangent extrapolation" if a < 0.01 else "tempered histories"
+            if mu == 10000 and a == 0.0001:
+                # S(q) increases with q. The void numerator is at most
+                # exp(-mu*v^3) throughout this interval, so its left endpoint
+                # suffices for the denominator. Keep both extrapolations for comparison.
+                log_s = extended_log_normalizer(extended_path, series)
+                estimate = min(0.0, -mu / 8 - log_s)
+                method = "extended tempered histories"
+            records.append([label, a, b, estimate, -np.expm1(estimate), conservative, tangent, method])
     estimates = pd.DataFrame(
         records,
         columns=[
@@ -82,6 +119,8 @@ def checks(path, output):
             "ln_outside_probability_upper_estimate",
             "inside_probability_lower_estimate",
             "ln_outside_upper_steeper_slope",
+            "ln_outside_upper_tangent",
+            "method",
         ],
     )
     estimates.to_csv(output / "hanson_small_q_checks.csv", index=False)

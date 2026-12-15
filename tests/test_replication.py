@@ -10,8 +10,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "replication_results"
+HANSON_RUN = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
 
 
 def read_rows(path):
@@ -65,6 +68,31 @@ class ReplicationTests(unittest.TestCase):
         self.change("hanson_high_abundance_occupancy_bound", "ln_outside_probability_upper",
                     "-0.01", mu="50000.0")
         self.assertIn("P(outside) < 1e-9", self.verify(False))
+
+    def test_verify_rejects_extrapolation_in_place_of_extended_run(self):
+        self.copy_results()
+        # Both round to one inside. The log estimate must come from the simulations.
+        self.change("hanson_small_q_checks", "ln_outside_probability_upper_estimate",
+                    "-45.19779362428585", mu="10000", q_min="0.0001")
+        self.assertIn("Hanson extended outside upper estimate", self.verify(False))
+
+    def test_extended_histories_require_both_seeds_and_the_full_schedule(self):
+        pooled = runpy.run_path(str(ROOT / "analysis/rare.py"))["extended_log_normalizer"]
+        originals = [np.loadtxt(HANSON_RUN / f"fixed10000_{i}.tsv", skiprows=1) for i in range(2)]
+        shutil.copytree(ROOT / "data/hanson_small_q", self.out)
+        first, second = sorted(self.out.glob("extended10000_*.tsv"))
+        ends = [float(p.read_text().splitlines()[-1].split()[2]) for p in (first, second)]
+        expected = np.logaddexp(*ends) - np.log(2)
+        self.assertAlmostEqual(pooled(self.out, originals), expected, places=10)
+        rows = second.read_text().splitlines(keepends=True)
+        for defect, data in [
+            ("truncated", "".join(rows[:-1])),
+            ("same seed twice", first.read_text()),
+            ("skipped stage", "".join(rows[:-2] + [rows[-1]] * 2)),
+        ]:
+            with self.subTest(defect=defect), self.assertRaises(ValueError):
+                second.write_text(data)
+                pooled(self.out, originals)
 
     def test_corrupted_probabilities_paths_and_realized_percentiles_fail(self):
         self.copy_results()
@@ -170,7 +198,7 @@ class ReplicationTests(unittest.TestCase):
         return exe
 
     def test_tempered_samplers_reject_missing_or_incomplete_cdf(self):
-        low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
+        low = HANSON_RUN
         cdf = self.work / "birth.tsv"
         for name in ("tempered", "tempered_v2"):
             exe = self.compile_openmp(low / f"{name}.cpp")
@@ -198,8 +226,7 @@ class ReplicationTests(unittest.TestCase):
             (self.work / "out.tsv").unlink()
 
     def test_hanson_jobs_preserve_archived_cross_fit_assignments(self):
-        low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
-        shutil.copyfile(low / "run_all.py", self.work / "run_all.py")
+        shutil.copyfile(HANSON_RUN / "run_all.py", self.work / "run_all.py")
         run_ordinary = runpy.run_path(str(self.work / "run_all.py"))["run_ordinary"]
         # These are the two historical splits that differ from block-index order.
         for name, mu, samples, seed, boundary in (("base0.1", .1, 1000000, 71110, 49),
@@ -212,9 +239,23 @@ class ReplicationTests(unittest.TestCase):
                 expected[boundary:boundary+2] = [boundary+1, boundary]
                 self.assertEqual(order, expected)
 
+    def test_tempered_extension_keeps_original_stages(self):
+        exe = self.compile_openmp(HANSON_RUN / "tempered.cpp")
+        cdf = self.work / "birth.tsv"
+        cdf.write_text("0 1\n1 2\n")
+        out = self.work / "trace.tsv"
+        command = [exe, cdf, out, "3", ".5", "0", "4", "1", "19", "1", HANSON_RUN / "schedule10000_fixed.txt"]
+        subprocess.run(command, capture_output=True, check=True, timeout=15)
+        original = out.read_bytes()
+        self.assertAlmostEqual(float(original.splitlines()[-1].split()[1]), 0.01)
+        subprocess.run([*command, "--extend-small-q"], capture_output=True, check=True, timeout=15)
+        extended = out.read_bytes()
+        self.assertTrue(extended.startswith(original))
+        self.assertEqual(len(extended.splitlines()) - len(original.splitlines()), 48)
+        self.assertAlmostEqual(float(extended.splitlines()[-1].split()[1]), 0.0001, places=14)
+
     def test_hanson_block_order_is_stable_and_preserves_every_draw(self):
-        low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
-        exe = self.compile_openmp(low / "simulate.cpp")
+        exe = self.compile_openmp(HANSON_RUN / "simulate.cpp")
         cdf, job, output = (self.work / name for name in ("cdf", "job", "histories"))
         cdf.write_text("0 0\n1 1\n")
         spec = "1 .5 20003 71110 1 1\n0 1\n0 1\n1\n"

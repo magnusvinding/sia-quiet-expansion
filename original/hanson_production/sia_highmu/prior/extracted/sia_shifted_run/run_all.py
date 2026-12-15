@@ -1,11 +1,14 @@
 """Regenerate the production calculations and tables.
 
-Usage: python run_all.py [threads]
+Usage: python run_all.py [threads] [--extend-small-q]
+Use --extend-small-q in a fresh working copy to run only the two extended
+mu=10,000 histories. The default command keeps the historical schedules.
 The fixed temperature schedules in the archive were chosen in independent
 pilot runs; do not adapt them to the production populations when reproducing
 the stated unbiased-estimator lower bounds. Full reproduction is expensive.
 """
 
+import argparse
 import os
 from pathlib import Path
 import subprocess
@@ -14,7 +17,12 @@ import numpy as np
 from numpy.polynomial.legendre import leggauss
 
 ROOT = Path(__file__).resolve().parent
-THREADS = sys.argv[1] if len(sys.argv) > 1 else "4"
+THREADS = "4"
+# particles, moves per stage, replicates, initial seed, seed increment
+FIXED_JOBS = {
+    1000: (512, 1500, 4, 7259671, 135173),
+    10000: (64, 750, 2, 8249671, 295173),
+}
 
 
 def run(args, log=None):
@@ -43,16 +51,27 @@ def run_ordinary(name, mu, samples, seed):
     run(["./simulate", "birth_cdf.tsv", job.name, f"{name}.tsv", THREADS, "compact"])
 
 
-def main():
+def run_fixed(mu, *, extend=False):
+    particles, moves, reps, seed, jump = FIXED_JOBS[mu]
+    prefix = "extended" if extend else "fixed"
+    for j in range(reps):
+        name = f"{prefix}{mu}_{j}"
+        args = [
+            "./tempered", "first_birth_cdf.tsv", f"{name}.tsv", str(mu), ".5", "0",
+            str(particles), str(moves), str(seed + j * jump), THREADS, f"schedule{mu}_fixed.txt",
+        ]
+        if extend:
+            args.append("--extend-small-q")
+        run(args, f"{name}.log")
+
+
+def compile_sampler(name):
+    run([os.environ.get("CXX") or "c++", "-std=c++17", "-O3", "-fopenmp", f"{name}.cpp", "-o", name])
+
+
+def main(*, extend=False):
     run([sys.executable, "prepare_cosmology.py"])
-    run([sys.executable, "geometry.py"])
-    for src, out in [
-        ("simulate.cpp", "simulate"),
-        ("first_origin.cpp", "first_origin"),
-        ("tempered_v2.cpp", "tempered_v2"),
-        ("tempered.cpp", "tempered"),
-    ]:
-        run([os.environ.get("CXX") or "c++", "-std=c++17", "-O3", "-fopenmp", src, "-o", out])
+    compile_sampler("tempered")
     import first_origin as f
 
     u = np.unique(np.r_[0, np.geomspace(1e-24, 1e-5, 20001), (1 - np.cos(np.linspace(0, np.pi, 200001))) / 2])
@@ -60,6 +79,13 @@ def main():
     eta[0] = f.eta5
     eta[-1] = f.eta0
     np.savetxt(ROOT / "first_birth_cdf.tsv", np.c_[u, eta], fmt="%.17g")
+    if extend:
+        run_fixed(10000, extend=True)
+        return
+
+    run([sys.executable, "geometry.py"])
+    for name in ("simulate", "first_origin", "tempered_v2"):
+        compile_sampler(name)
     eg = np.linspace(f.eta5, f.eta0, 100001)
     np.savetxt(ROOT / "first_ha.tsv", np.c_[eg, f.ha(eg)], fmt="%.17g")
     x, w = leggauss(32)
@@ -143,31 +169,19 @@ def main():
         ],
         "check_v0.log",
     )
-    for mu, N, moves, reps, seed, jump in [
-        (1000, 512, 1500, 4, 7259671, 135173),
-        (10000, 64, 750, 2, 8249671, 295173),
-    ]:
-        for j in range(reps):
-            run(
-                [
-                    "./tempered",
-                    "first_birth_cdf.tsv",
-                    f"fixed{mu}_{j}.tsv",
-                    str(mu),
-                    ".5",
-                    "0",
-                    str(N),
-                    str(moves),
-                    str(seed + j * jump),
-                    THREADS,
-                    f"schedule{mu}_fixed.txt",
-                ],
-                f"fixed{mu}_{j}.log",
-            )
+    for mu in FIXED_JOBS:
+        run_fixed(mu)
     run([sys.executable, "assemble.py"])
     run([sys.executable, "validate.py"])
     run([sys.executable, "make_report.py"])
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("threads", type=int, nargs="?", default=4)
+    parser.add_argument("--extend-small-q", action="store_true", help="only run the two extensions to q=0.0001")
+    args = parser.parse_args()
+    if args.threads < 1:
+        parser.error("threads must be positive")
+    THREADS = str(args.threads)
+    main(extend=args.extend_small_q)

@@ -16,7 +16,7 @@ The native samplers require a C++17 compiler. The fast spatial, full-posterior a
 
 Keep the directory structure intact when building from source. The active [analysis scripts](analysis/) reuse the [Hanson likelihood](original/hanson_grid/analysis/likelihood_core.py), conditional quantiles and several historical grid calculations under `original/`. The spatial and grid drivers include [probe.hpp](model/probe.hpp), [spatial.hpp](model/spatial.hpp) and [grid.hpp](model/grid.hpp) from the checkout. The full-posterior wrappers compile those sources by path and stage inputs in the run directory. The Hanson production scripts also honor `CXX` and need an OpenMP-capable compiler.
 
-Some historical directories retain local copies of the Cook rate model or the Hanson sampler so their scripts can run in isolation. [Tests](tests/test_standalone.py) check the copies that are intended to match. The [source tree before this cleanup](https://github.com/magnusvinding/sia-quiet-expansion/tree/679b71073609602cbcdddbe65fe9a3d7382bffb7) preserves the earlier layout. The bundled simulation inputs and numerical reference exports are unchanged.
+Some historical directories retain local copies of the Cook rate model or the Hanson sampler so their scripts can run in isolation. [Tests](tests/test_standalone.py) check the copies that are intended to match. The [source tree before this cleanup](https://github.com/magnusvinding/sia-quiet-expansion/tree/679b71073609602cbcdddbe65fe9a3d7382bffb7) preserves the earlier layout. The earlier inputs and numerical reference exports remain available alongside the [extended Hanson histories](data/hanson_small_q/).
 
 ## Self-Sampling Assumption
 
@@ -91,6 +91,29 @@ The [job schedule](original/decision_dates/inputs/jobs.csv) contains 55 whitespa
 The mixed-prior command writes `batch_moments.npz` and `results.csv` in `original/mixed_prior/outputs/`. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file.
 
 The date calculation is conditional on the location remaining unreached and the civilization independently launching. The published rows use a uniform speed and a uniform quiet fraction. The alternative-q table instead conditions on the ordinary observer evidence at today’s date. The two scripts retain separate inputs and apply those different conditions explicitly.
+
+## Extending the Hanson runs to small q
+
+The [two runs at μ = 10,000](data/hanson_small_q/) use the same seeds (8249671 and 8544844), 64 particles, 750 moves per stage and v = 0.5 as the original runs. The [sampler](original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run/tempered.cpp) follows the [original schedule](original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run/schedule10000_fixed.txt) through q = 0.01 and then takes 48 equal steps in −ln q to reach q = 0.0001. The extra steps were fixed before running either simulation.
+
+To regenerate just these two histories, run the following from the repository root in Bash. Choose an unused directory for `work`. The last argument to Python selects the extension. Without it, the historical driver runs the full production jobs.
+
+```bash
+(
+  set -e
+  src=original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run
+  work=fresh/hanson-small-q
+  mkdir -p fresh
+  mkdir "$work"
+  cp "$src"/{run_all.py,prepare_cosmology.py,first_origin.py,tempered.cpp,schedule10000_fixed.txt} "$work/"
+  python "$work/run_all.py" 8 --extend-small-q
+  for i in 0 1; do
+    cmp "$work/extended10000_$i.tsv" "data/hanson_small_q/extended10000_$i.tsv"
+  done
+)
+```
+
+The commands use eight OpenMP threads. The archived results were generated with GNU C++ 14.2.0 on Linux. Other standard libraries or compilers may produce different random draws or rounding. The default `python reproduce.py` checks the saved histories against the original stages, validates both extensions and uses each seed once in the [occupancy estimate](OCCUPANCY.md#extended-runs-at-high-abundance).
 
 ## Benchmark grids at fixed speed
 

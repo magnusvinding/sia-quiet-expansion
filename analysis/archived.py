@@ -74,7 +74,8 @@ def hanson_tables(work, out):
     for row in read(tables / "quiet_probabilities.json")["rows"]:
         for cell in row["cells"]:
             rows.append([row["mu"], cell["q"], cell["quiet_probability"], np.nan, "stratified counts and exact controls"])
-    intervals = small_q_checks(low, out).set_index(["mu", "q_min", "q_max"], verify_integrity=True)
+    intervals = small_q_checks(low, out, ROOT / "data/hanson_small_q")
+    intervals = intervals.set_index(["mu", "q_min", "q_max"], verify_integrity=True)
     previous = pd.DataFrame(read(low / "results.json")["results"])
     for mu in (100, 1000):
         cells = previous[previous.mu == mu].set_index("q")

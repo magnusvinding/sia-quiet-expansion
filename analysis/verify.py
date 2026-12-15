@@ -263,6 +263,33 @@ def check_examples(tables, check, archived_weights):
     check("Worked example / FNC inside", [inside_a, inside_b], [0.75, 0.25], 1e-12, "probability", "analytic")
 
 
+def check_extended_histories(estimate, check):
+    """Check both archived endpoints and reconstruct the outside estimate separately."""
+    endpoints = []
+    for i in range(2):
+        path = ROOT / f"data/hanson_small_q/extended10000_{i}.tsv"
+        last = pd.read_csv(path, sep="\t").iloc[-1]
+        if not np.isclose(last.q, 0.0001, rtol=1e-12, atol=0):
+            raise AssertionError(f"{path.name} did not reach q=0.0001")
+        endpoints.append(last.logS)
+    check(
+        "Hanson extended log S at mu = 10000 and q = 0.01%",
+        endpoints,
+        [-1150.0188134479013, -1144.2780733852662],
+        1e-9,
+        "log probability",
+        "archived extended histories",
+    )
+    check(
+        "Hanson extended outside upper estimate at mu = 10000",
+        estimate,
+        -10000 * 0.5**3 - (np.logaddexp(*endpoints) - np.log(2)),
+        1e-9,
+        "log probability",
+        "table consistency",
+    )
+
+
 def numerical_checks(out):
     tables = check_result_files(out)
 
@@ -769,25 +796,44 @@ def numerical_checks(out):
         "original geometry",
     )
     occ = result("hanson_small_q_checks")
-    if len(occ) != 21 or not (occ.inside_probability_lower_estimate > 0.999).all():
+    if not {"ln_outside_upper_tangent", "method"}.issubset(occ):
+        raise AssertionError("Rebuild hanson_small_q_checks.csv with the extended histories")
+    inside = occ.inside_probability_lower_estimate
+    primary = occ.ln_outside_probability_upper_estimate
+    if len(occ) != 21 or not (inside > 0.999).all() or not np.allclose(
+        inside, -np.expm1(primary), rtol=0, atol=1e-15
+    ):
         raise AssertionError("Unexpected low-q occupancy diagnostic")
-    # The steeper extrapolation can only weaken the estimate below q=.01.
-    # At mu=10,000 it is uninformative. Preserve that finding explicitly.
+    # The extrapolations remain diagnostics even where a direct run is available.
     stress = occ.ln_outside_upper_steeper_slope
-    tangent = occ.ln_outside_probability_upper_estimate
+    tangent = occ.ln_outside_upper_tangent
     low = occ.q_min == 0.0001
+    extended = low & (occ.mu == 10000)
+    if not (
+        (occ.loc[low, "q_max"] == 0.01).all()
+        and (occ.loc[extended, "method"] == "extended tempered histories").all()
+        and (occ.loc[low & ~extended, "method"] == "tangent extrapolation").all()
+        and (occ.loc[~low, "method"] == "tempered histories").all()
+        and np.array_equal(primary[~extended], tangent[~extended])
+    ):
+        raise AssertionError("Unexpected small-q estimation method or interval")
     if not (
         (stress >= tangent).all() and (stress <= 0).all() and np.array_equal(stress[~low], tangent[~low])
     ):
         raise AssertionError("Inconsistent small-q slope sensitivity")
     by_mu = occ[low].set_index("mu", verify_integrity=True).loc[[100, 1000, 10000]]
     if not np.allclose(
-        by_mu.ln_outside_upper_steeper_slope,
-        [-33.37211991065931, -212.88085930853725, 0.0],
+        by_mu[["ln_outside_upper_tangent", "ln_outside_upper_steeper_slope"]],
+        [
+            [-36.2769519859169, -33.37211991065931],
+            [-226.4317975705547, -212.88085930853725],
+            [-45.19779362428585, 0.0],
+        ],
         rtol=0,
         atol=1e-9,
     ):
         raise AssertionError("Unexpected small-q slope sensitivity")
+    check_extended_histories(primary[extended], check)
     # Both high-rate cells round to 100%. The archived log estimates distinguish them.
     high = small_q.loc[[100, 1000]]
     interval = occ.loc[(occ.q_min == 0.0001) & (occ.q_max == 0.01)]

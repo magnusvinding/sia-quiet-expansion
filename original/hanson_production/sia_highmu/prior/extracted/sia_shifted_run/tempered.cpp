@@ -65,7 +65,12 @@ void refresh(State&s,RNG&g,double frac){
 }
 
 int main(int argc,char**argv){
- if(argc<9){std::cerr<<"tempered CDF output mu v smin particles moves seed [threads] [schedule]\n";return 1;}
+ const bool extend = argc == 12 && std::string(argv[11]) == "--extend-small-q";
+ if (argc < 9 || (argc > 11 && !extend)) {
+     std::cerr << "tempered CDF output mu v smin particles moves seed [threads] "
+                  "[schedule [--extend-small-q]]\n";
+     return 1;
+ }
  std::ifstream cf(argv[1]);
  if (!cf) { std::cerr << "Cannot open CDF " << argv[1] << "\n"; return 2; }
  double x, y;
@@ -101,6 +106,15 @@ int main(int argc,char**argv){
          std::cerr << "Incomplete temperature schedule " << argv[10] << "\n";
          return 2;
      }
+     if (extend) {
+         // Retain every original stage, then take 48 fixed steps in -log(q).
+         // No adaptation to the production particles.
+         constexpr int steps = 48;
+         const double start = fixed.back(), end = -std::log(0.0001);
+         for (int i = 1; i <= steps; ++i) {
+             fixed.push_back(start + (end - start) * i / steps);
+         }
+     }
  }
  std::vector<RNG> rng;for(int i=0;i<P;i++)rng.emplace_back(seed+0x9e3779b97f4a7c15ULL*(i+1));RNG resrng(seed^0xDABACAAULL);
  std::vector<State> states(P);double beta=0,logZ=0;int stage=0;std::ofstream out(argv[2]);
@@ -109,14 +123,14 @@ int main(int argc,char**argv){
  #pragma omp parallel for schedule(dynamic)
  for(int i=0;i<P;i++)states[i]=init(rng[i]);
  auto record=[&](double ess){double mk=0,mn=0,mj=0;for(auto&s:states){mk+=s.K;mn+=s.e.size();mj+=s.loc>0;}out<<beta<<'\t'<<std::exp(-beta)<<'\t'<<logZ-totalmu*smin<<'\t'<<mk/P<<'\t'<<mn/P<<'\t'<<mj/P<<'\t'<<ess<<'\n';out.flush();std::cerr<<"stage "<<stage<<" q="<<std::exp(-beta)<<" logS="<<logZ-totalmu*smin<<" K="<<mk/P<<'\n';};record(P);
- std::vector<double> targets={-std::log(.9999),-std::log(.999),-std::log(.99),-std::log(.9),-std::log(.5),-std::log(.05),-std::log(.01)};int ti=0,fi=0;
- while(beta<targets.back()-1e-12){
+ std::vector<double> targets={-std::log(.9999),-std::log(.999),-std::log(.99),-std::log(.9),-std::log(.5),-std::log(.05),-std::log(.01)};size_t ti=0,fi=0;
+ while (fixed.empty() ? beta < targets.back() - 1e-12 : fi < fixed.size()) {
   double next=targets[ti];if(!fixed.empty()){next=fixed.at(fi++);}else{double mk=0,var=0;for(auto&s:states)mk+=s.K;mk/=P;for(auto&s:states)var+=(s.K-mk)*(s.K-mk);var/=P;next=std::min(next,beta+.35/std::sqrt(std::max(1.,var)));}
   double delta=next-beta,maxlw=-1e300;std::vector<double>w(P);for(int i=0;i<P;i++){w[i]=-delta*states[i].K;maxlw=std::max(maxlw,w[i]);}double sw=0,sw2=0;for(auto&z:w){z=std::exp(z-maxlw);sw+=z;sw2+=z*z;}logZ+=maxlw+std::log(sw/P);double ess=sw*sw/sw2;
   std::vector<State> ns;ns.reserve(P);double U=unif(resrng)/P,cum=w[0]/sw;int k=0;for(int i=0;i<P;i++){double z=U+double(i)/P;while(z>cum&&k<P-1)cum+=w[++k]/sw;ns.push_back(states[k]);}states.swap(ns);beta=next;stage++;
   #pragma omp parallel for schedule(dynamic)
   for(int i=0;i<P;i++){for(int j=0;j<moves;j++){double u=unif(rng[i]);if(u<.25)birth(states[i],rng[i],beta);else if(u<.5)death(states[i],rng[i],beta);else move(states[i],rng[i],beta);}refresh(states[i],rng[i],.1);}
-  if(stage%20==0)check(states[0]);record(ess);if(std::abs(beta-targets[ti])<1e-12&&ti<int(targets.size())-1)ti++;
+  if(stage%20==0)check(states[0]);record(ess);if(std::abs(beta-targets[ti])<1e-12&&ti+1<targets.size())ti++;
  }
  check(states[0]);
  out.close();
