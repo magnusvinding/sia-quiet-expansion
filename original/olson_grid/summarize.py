@@ -153,4 +153,10 @@ def main():
             print('    rel SE', ' '.join(f"{i['rel']:.2g}" if i['show'] else '-' for i in row['vals']))
     good=[(v['rel'],r['mu'],v['q']) for r in spreadsheet if r['lg'].is_integer() for v in r['vals'] if v['show']]
     print('largest relative SE displayed',sorted(good,reverse=True)[:6])
-if __name__=='__main__':main()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as error:
+        raise SystemExit(str(error)) from None
