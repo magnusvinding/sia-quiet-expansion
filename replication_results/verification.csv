@@ -48,6 +48,27 @@ calculation,comparison,values_checked,passed,max_absolute_difference,unit,catego
 inside_by_shape vs component probabilities,table consistency,64,64,0.0,percentage points,cross-table and integration checks
 speed_above_half vs component probabilities,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
 hanson_launch_statistics.expected_K vs geometry,analytic,12,12,2.6336732794618456e-10,relative,analytic and normalization checks
+Quiet odds vs Jensen lower bound / hanson / Log-uniform / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / hanson / Log-uniform / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / hanson / Soft cutoff / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / hanson / Soft cutoff / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / olson / Log-uniform / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / olson / Log-uniform / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / olson / Soft cutoff / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / olson / Soft cutoff / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / cook / Log-uniform / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / cook / Log-uniform / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / cook / Soft cutoff / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+Quiet odds vs Jensen lower bound / cook / Soft cutoff / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
+planet_frequencies.civs_per_MW vs geometry,analytic,30,30,1.097533175453691e-11,relative,analytic and normalization checks
+planet_frequencies.civs_per_planet vs geometry,analytic,30,30,1.0931033855854366e-11,relative,analytic and normalization checks
+planet_frequencies.planets_per_civilization vs geometry,analytic,30,30,1.0931033855854366e-11,relative,analytic and normalization checks
+intrinsic_only_posterior via launch abundance,unbinned prior integration,2,2,1.5631940186722204e-13,percentage points,cross-table and integration checks
+matched_fraction_weights.intrinsic_weight,unbinned prior integration,10,10,8.881784197001252e-16,relative,cross-table and integration checks
+matched_fraction_weights.quiet_weight,original histories,10,10,2.220446049250313e-16,relative,archive and original-seed comparisons
+matched_fraction_weights.ratio,table consistency,10,10,7.771561172376096e-16,relative,cross-table and integration checks
+Matched fraction quadrature convergence,analytic,10,10,1.2894130207996568e-12,relative,analytic and normalization checks
+conditional_territories percentiles vs spatial histograms,original seeds,192,192,9.020562075079397e-16,cumulative probability,archive and original-seed comparisons
 fixed_q_mu_joint vs q_ge_90_percent,normalization,24,24,5.684341886080802e-14,percentage points,analytic and normalization checks
 fixed_q_mu_joint vs q_zero_percent,normalization,24,24,1.4210854715202004e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks

@@ -12,8 +12,9 @@ import pandas as pd
 from scipy.integrate import quad
 from scipy.special import gammainc
 
-from .common import BY_KEY, LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, geometry, prior_density, prior_tail
+from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, SHAPES, prior_density, prior_tail
 from .essay_examples import calculate as calculate_examples
+from .evidence_checks import check_evidence, check_matched_fractions
 from .joint_bins import Q_BINS, cook_panel
 from .paths import output_directory, report_directory
 from .rebuild_full import cache_source, replay
@@ -482,22 +483,37 @@ def check_marginals(result: Result, check: Check) -> None:
         )
 
 
-def check_launch_counts(result: Result, check: Check) -> None:
-    """Integrate the unclaimed fraction over candidate births to recover E[K] at v=1/2."""
-    table = result("hanson_launch_statistics")
-    mu = table.mu.to_numpy()
-    u, _, _, extent, formation = geometry.formation_grid(BY_KEY["hanson"], geometry.TIME_POINTS)
-    _, _, mass, _, h, exposure = geometry.cell_moments(u, extent, formation)
-    _, _, _, _, depth, weights = geometry.exposure_table(extent, formation, exposure, mass, h)
-    expected = mu * (np.exp(-(mu[:, None] / 8) * depth) @ weights)
+def check_spatial_quantiles(result: Result, check: Check) -> None:
+    """Evaluate the archived spatial CDFs at the reported conditional territory quantiles."""
+    from .spatial import BINS, FIELDS, RANGES
+
+    table = result("conditional_territories").set_index(["shape", "mu0_prior", "metric"])
+    targets = ("p05", "median", "p95")
+    levels = []
+    labels: list[tuple[str, str, str, str]] = []
+    for shape in SHAPES:
+        with np.load(ROOT / "data/spatial" / (shape + ".npz")) as samples:
+            histograms = samples["hist"]
+        for prior, panel in zip(PRIORS, histograms, strict=True):
+            for name, (lo, hi), hist in zip(FIELDS, RANGES, panel, strict=True):
+                key = (shape, prior, name)
+                if key not in table.index:
+                    raise ValueError(f"Missing conditional_territories row for {key}")
+                values = table.loc[key, list(targets)].to_numpy(float)
+                if (values <= 0).any() or (np.diff(values) < 0).any():
+                    raise ValueError(f"Invalid conditional_territories percentiles for {key}")
+                # As in the exporter, use the running maximum for signed correction bins.
+                cdf = np.maximum.accumulate(np.r_[0.0, np.cumsum(hist) / hist.sum()])
+                levels.append(np.interp(np.log10(values), np.linspace(lo, hi, BINS + 1), cdf))
+                labels.extend((*key, target) for target in targets)
     check(
-        "hanson_launch_statistics.expected_K vs geometry",
-        table.expected_K / expected - 1,
-        0,
+        "conditional_territories percentiles vs spatial histograms",
+        levels,
+        [0.05, 0.5, 0.95],
         1e-8,
-        "relative",
-        "analytic",
-        mu,
+        "cumulative probability",
+        "original seeds",
+        labels,
     )
 
 
@@ -543,7 +559,9 @@ def numerical_checks(out: Path) -> pd.DataFrame:
 
     ranged = check_probability_ranges(tables, check)
     check_marginals(result, check)
-    check_launch_counts(result, check)
+    check_evidence(result, check)
+    check_matched_fractions(result, check)
+    check_spatial_quantiles(result, check)
     check_fixed(result, check)
     check_cook_joint(result, check)
     check_speeds(result, check)
@@ -640,11 +658,6 @@ def check_frequencies_and_territories(result: Result, check: Check) -> None:
     """Check planet counts, prior-B allocations and the eight-shape quantiles."""
     # Unsuppressed frequencies are proportional to abundance at fixed shape.
     planets = result("planet_frequencies")
-    expected_grid = pd.MultiIndex.from_product(
-        [["hanson", "olson", "cook"], (10.0 ** np.arange(4, 14)).tolist()], names=["shape", "mu0"]
-    )
-    if not planets.set_index(["shape", "mu0"]).index.sort_values().equals(expected_grid.sort_values()):
-        raise ValueError("Missing or repeated shape and abundance in the planet frequencies")
     scaled = planets.planets_per_civilization * planets.mu0
     check(
         "Inverse scaling of planets per civilization with abundance",

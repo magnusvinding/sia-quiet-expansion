@@ -193,6 +193,52 @@ class ReplicationTests(unittest.TestCase):
         worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
         self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
 
+    def test_verifier_detects_rescaling_even_when_ratios_and_order_survive(self):
+        self.copy_results()
+        for name in (
+            "intrinsic_only_posterior",
+            "planet_frequencies",
+            "matched_fraction_weights",
+            "conditional_territories",
+        ):
+            path = self.out / (name + ".csv")
+            rows = read_rows(path)
+            for row in rows:
+                if name == "intrinsic_only_posterior":
+                    row["p_at_most_0.1_given_q_zero_percent"] = "50"
+                elif name == "planet_frequencies":
+                    for field in ("civs_per_MW", "civs_per_planet"):
+                        row[field] = str(10 * float(row[field]))
+                    row["planets_per_civilization"] = str(float(row["planets_per_civilization"]) / 10)
+                elif name == "matched_fraction_weights" and row["fraction"] == "0.999":
+                    for field in ("quiet_weight", "ratio"):
+                        row[field] = str(10 * float(row[field]))
+                elif name == "conditional_territories" and row["metric"] == "civs_per_quiet_territory":
+                    for field in ("p05", "median", "p95"):
+                        row[field] = str(10 * float(row[field]))
+            with path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(reversed(rows))
+        self.verify(False)
+        failures = {
+            r["calculation"]: int(r["values_checked"]) - int(r["passed"])
+            for r in read_rows(self.out / "verification.csv")
+            if r["values_checked"] != r["passed"]
+        }
+        self.assertEqual(
+            failures,
+            {
+                "intrinsic_only_posterior via launch abundance": 2,
+                "planet_frequencies.civs_per_MW vs geometry": 30,
+                "planet_frequencies.civs_per_planet vs geometry": 30,
+                "planet_frequencies.planets_per_civilization vs geometry": 30,
+                "matched_fraction_weights.quiet_weight": 1,
+                "matched_fraction_weights.ratio": 1,
+                "conditional_territories percentiles vs spatial histograms": 48,
+            },
+        )
+
     def test_verifier_rejects_bad_percentages_partitions_and_launch_counts(self):
         self.copy_results()
         prior = dict(mu0_prior="Soft cutoff", q_prior="A")
@@ -315,6 +361,7 @@ class ReplicationTests(unittest.TestCase):
             "Full posterior high_q_and_inside_given_evidence_pct",
             "Olson speed 0.5",
             "Relative weights of all four paths",
+            "Quiet odds vs Jensen lower bound / cook / Soft cutoff / p=uniform",
             "Worked example / 3D weight ratio",
         ):
             self.assertEqual(failures[section], 1)
