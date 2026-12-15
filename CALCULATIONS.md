@@ -99,17 +99,41 @@ The [regression tests](tests/test_essay_examples.py) compare the three archived 
 | Additional delay | The mean is √(0.1 × 4.5) ≈ 0.671 Gyr, the median of [the log-uniform prior](https://colab.research.google.com/drive/1MVyf_Ljkc8OLWTBcHPtke2Qcveg1TSjB#scrollTo=VMBZBHjzPYSR). The model uses the article’s full convolution of the two hard steps and an exponential delay at all ages. [The notebook](https://colab.research.google.com/drive/1MVyf_Ljkc8OLWTBcHPtke2Qcveg1TSjB#scrollTo=zyHbFlptx-dW) approximates the delay by its mean once the elapsed time reaches that mean. |
 | Early habitability | The parameter u = √(10⁻¹⁰ × 0.99) is the median of [Cook’s log-uniform prior](https://colab.research.google.com/drive/1MVyf_Ljkc8OLWTBcHPtke2Qcveg1TSjB#scrollTo=VEga8CXiN807). [The logistic factor](https://colab.research.google.com/drive/1MVyf_Ljkc8OLWTBcHPtke2Qcveg1TSjB#scrollTo=bmtrlMVHMCkU) applies at emergence. After division by 0.99 it reaches one at [Cook’s reference age of 13.787 Gyr](https://colab.research.google.com/drive/1MVyf_Ljkc8OLWTBcHPtke2Qcveg1TSjB#scrollTo=H5T3fQHckqk7) and it stays at one thereafter. |
 
+## Fixed-speed integration
+
+Let $N$ be the Poisson number of would-be launches with mean $\mu$, and $K$ the actual count. Blocking can only remove launches, so $q^N \le q^K \le 1$ for $0\le q\le 1$. For each positive interval $(a,b]$ this gives
+
+$$
+e^{-\mu(1-b)}\frac{1-e^{-\mu(b-a)}}{\mu}
+\le \int_a^b E[q^K]\,dq \le b-a .
+$$
+
+Between sampled abundances, interpolation can cross either bound. The [fixed-speed calculation](analysis/fixed.py) and [separate Cook analysis](original/cook_grid/analyze.py) move any offending value to the nearest bound before integrating over abundance. They then sum the constrained bins. Renormalizing to the original fitted sum could reintroduce a violation. This correction limits the interpolation error without recovering missed rare histories. The largest change to a fixed-speed headline was less than 0.000075 percentage points.
+
+Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The same conservative reporting limits apply across shapes and priors.
+
+| Positive q interval | First unresolved μ decade starts at | Reason |
+| --- | ---: | --- |
+| (0, 0.1] | 10 | Rare low launch counts |
+| (0.1, 0.5] | 1,000 | Numerical resolution |
+| (0.5, 0.9] | 10,000 | Numerical resolution |
+| (0.9, 0.99] | 100,000,000 | Numerical resolution |
+
+The log interpolation of bin fractions uses a positive floor of 10⁻³⁰⁰. For each of the last three rows the cutoff starts at the earliest decade in which changing the floor to 10⁻²⁵⁰ or 10⁻²⁰⁰ affected a reported cell in any shape at relative tolerance 10⁻⁸. This rule also hides numerical underflows in those tails. For Hanson, the correction to the launch-count approximation is held at its last fitted value once its baseline becomes too small to estimate the correction. The point mass at q = 0 always uses the analytic likelihood exp(−μ), which can round to zero.
+
+The [tests](tests/test_mathematics.py) vary the floor and check both bounds between nodes. The [verifier](analysis/verify.py) reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook cross-check uses a relative tolerance of 2 × 10⁻⁶ between different quadrature orders. The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) predate the constraints. For these historical comparisons only, the tolerances are 10⁻⁷ in probability for the two summary quantities and 3 × 10⁻⁶ percentage points for the top q bin of the Cook intrinsic plot. Its other bins retain the 10⁻⁶ percentage point tolerance.
+
 ## Rare-launch bounds
 
 In [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv), the continuous bin 0 < *q* ≤ 0.1 is marked `unresolved=True` from μ = 10 onward. Its blank percentages represent missing estimates. The *q* = 0 atom has a separate, analytic likelihood. The same reporting rule applies to all three shapes as a precaution. The bounds below are specific to Hanson’s shape at *p* = 1 and *v* = 0.5.
 
 For one successful launch, every other candidate must be reachable from that launch. Let ν be the normalized intensity of potential origins and B(x) the fraction reachable from x. The Poisson process gives P(K = 1) = μ ∫ exp[−μ(1 − B(x))] dν(x). These histories alone contribute 0.005 P(K = 1) to the integral over the first positive *q* bin. At μ = 100 the lowest count among the 100,000 retained histories was 31. Controlling the mean launch count cannot recover this missing tail.
 
-The internal [quadrature weights](analysis/fixed.py) still enter the aggregate calculations. The total over *q* is fitted separately. In each panel the omitted weights sum to less than 0.000001 percentage points. This measures the contribution in the numerical integration, not an upper bound on the true probability. The verification step recomputes that contribution before checking normalization. The plots skip unresolved bars.
+The internal [quadrature weights](analysis/fixed.py) still enter the aggregate calculations. In each panel the omitted weights sum to less than 0.000001 percentage points. This describes the numerical integration. A bound on the true probability requires a separate argument. The verification step recomputes that contribution before checking normalization. The plots skip unresolved bars.
 
 Run `python -m analysis.rare_bin_bound` for [bounds using integer and rational arithmetic](analysis/rare_bin_bound.py). With prior A and log-uniform abundance, the posterior mass of **100 ≤ μ < 1,000 and 0 < q ≤ 0.1 exceeds 1.5 × 10⁻³⁸%**. The posterior mass of **100 ≤ μ ≤ 10¹⁰ and 0 < q ≤ 0.1 is below 0.00024%**.
 
-Including the preceding decade, **all unresolved Hanson cells together** carry less than 0.033% under prior A, 0.0033% under B and 0.00033% under C. These limits apply separately to each panel under either abundance prior. Holding the relative weights of the other cells fixed, [varying the omitted mass from zero to these limits](tests/test_mathematics.py) leaves all six probabilities of *q* ≥ 90% unchanged at one decimal place. This check isolates the uncertainty from the omitted cells.
+Including the preceding decade, **all unresolved Hanson cells in 0 < q ≤ 0.1 together** carry less than 0.033% under prior A, 0.0033% under B and 0.00033% under C. These limits apply separately to each panel under either abundance prior. Holding the relative weights of the other cells fixed, [varying this first-bin mass from zero to these limits](tests/test_mathematics.py) leaves all six probabilities of *q* ≥ 90% unchanged at one decimal place. This check isolates the uncertainty in the first positive q bin. The separate numerical-resolution flags in other q bins carry no such guarantee.
 
 - **Lower bound.** Restrict μ to [100, 101]. Until scale factor 0.4665, a central ball of radius 0.3 comoving Gly contains more than 3 × 10⁻¹² of the total intensity. A later region reachable from every such launch contains more than 0.59. Requiring exactly one candidate in the ball and all others in that region gives a probability of at least μ × 3 × 10⁻¹² × exp(−0.41μ). Integrate its *q* weight. In dμ units the total evidence is at most 1 + 0.01 × 10¹⁰ since every likelihood is at most one and the atom integrates to less than one.
 - **Upper bounds.** Empty skies require every loud candidate in an early time interval to lie in the union of quiet candidates’ forward cones. Let F be the interval’s intensity fraction and B an upper bound on the fraction covered there by one quiet candidate. For each of N quiet candidates, adding B overestimates the union. With β = μ(1 − q) and λ = μq, averaging exp[−β(F − NB)] over N distributed as Poisson(λF) gives exp{F[−β + λ(exp(βB) − 1)]}. The true likelihood increases with *q*, so use *q* = 0.1. On each abundance interval choose an early interval with βB ≤ 1 and use exp(1) − 1 < 2.

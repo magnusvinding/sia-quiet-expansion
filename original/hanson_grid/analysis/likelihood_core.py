@@ -128,7 +128,7 @@ class Integrands:
         self.curves = []
         for j in range(len(FUNCTIONS)):
             good = mask & np.array([r["conditional_base"][j] > 1e-250 for r in rows])
-            self.curves.append(PchipInterpolator(nodes[good], np.log(ratio[good, j]), extrapolate=True))
+            self.curves.append(PchipInterpolator(nodes[good], np.log(ratio[good, j]), extrapolate=False))
 
     def __call__(self, y):
         yy = np.atleast_1d(y)
@@ -136,7 +136,10 @@ class Integrands:
         p0 = np.exp(-mu)
         plus = -np.expm1(-mu)
         m = expected_K(yy) / plus
-        logcorr = np.column_stack([np.clip(c(yy), 0, 300) for c in self.curves])
+        # A ratio stops being measurable when its baseline underflows.
+        # Hold its last fitted value instead of extrapolating a cubic in log space.
+        logcorr = np.column_stack([c(np.clip(yy, c.x[0], c.x[-1])) for c in self.curves])
+        logcorr = np.clip(logcorr, 0, 300)
         base = np.column_stack([log_g(m, a, b) for a, b in FUNCTIONS])
         cond = np.exp(np.clip(base + logcorr, -745, 700))
         cond[base + logcorr < -745] = 0.0

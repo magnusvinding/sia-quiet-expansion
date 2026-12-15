@@ -135,6 +135,49 @@ class ReplicationTests(unittest.TestCase):
         ):
             self.assertIn("Invalid unresolved", error)
 
+    def test_swapping_high_q_bars_preserves_totals_but_fails_verification(self):
+        self.copy_results()
+        for table, field, value in (
+            ("fixed_q_mu_joint", "log10_mu_lower", "9"),
+            ("fixed_q_intrinsic_joint", "intrinsic_lower", "0.5"),
+        ):
+            path = self.out / (table + ".csv")
+            rows = read_rows(path)
+            a, b = [
+                r
+                for r in rows
+                if r["shape"] == "hanson"
+                and r["q_prior"] == "A"
+                and r["mu0_prior"] == "Log-uniform"
+                and r[field] == value
+                and r["q_lower"] in {"0.9999", "0.99999"}
+            ]
+            if table == "fixed_q_mu_joint":
+                self.assertEqual([round(float(r["posterior_percent"]), 2) for r in (a, b)], [8.93, 52.29])
+            a["posterior_percent"], b["posterior_percent"] = b["posterior_percent"], a["posterior_percent"]
+            with path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(reversed(rows))
+        error = self.verify(False)
+        for table in ("fixed_q_mu_joint", "fixed_q_intrinsic_joint"):
+            self.assertIn(table + " cells / hanson / Log-uniform / A", error)
+        self.assertIn("4 checks failed", error)
+
+    def test_tiny_resolved_cell_cannot_be_zeroed(self):
+        self.copy_results()
+        self.change(
+            "fixed_q_mu_joint",
+            "posterior_percent",
+            "0",
+            shape="hanson",
+            q_prior="A",
+            mu0_prior="Log-uniform",
+            log10_mu_lower="2",
+            q_lower="0.1",
+        )
+        self.assertIn("fixed_q_mu_joint cells / hanson", self.verify(False))
+
     def test_included_results_pass(self):
         self.copy_results()
         output = self.verify(True)
@@ -144,7 +187,9 @@ class ReplicationTests(unittest.TestCase):
         report = read_rows(self.out / "verification.csv")
         ranges = [r for r in report if r["comparison"] == "probability range"]
         self.assertEqual(len(ranges), 46)
-        self.assertEqual(sum(int(r["passed"]) for r in ranges), 15405)
+        self.assertEqual(sum(int(r["passed"]) for r in ranges), 15045)
+        cells = [r for r in report if r["comparison"] == "joint cell integration"]
+        self.assertEqual(sum(int(r["passed"]) for r in cells), 5744)
         worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
         self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
 

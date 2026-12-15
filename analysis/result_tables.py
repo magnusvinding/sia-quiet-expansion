@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .common import MAIN, ROOT
-from .joint_bins import Q_BINS, Y_EDGES, check_mu_resolution
+from .joint_bins import Q_BINS, Y_EDGES, check_mu_resolution, cook_panel
 
 # These are prescribed intervals. Near q=1 even a small relative tolerance
 # on an endpoint can hide a substantial change in the width of the bin.
@@ -18,9 +18,11 @@ BIN_GRIDS: dict[tuple[str, ...], set[tuple[object, ...]]] = {
     ("q_bin", "q_lo", "q_hi"): {("zero_atom" if atom else "continuous", lo, hi) for atom, lo, hi in Q_BINS},
     ("modal_q_low", "modal_q_high"): {(lo, hi) for _, lo, hi in Q_BINS},
     ("intrinsic_lower", "intrinsic_upper"): set(pairwise(Y_EDGES["intrinsic"])),
+    ("log10_mu_lower", "log10_mu_upper"): set(pairwise(Y_EDGES["log10_mu"])),
+    ("log10_mu_lo", "log10_mu_hi"): set(pairwise(Y_EDGES["log10_mu"])),
     ("v_lower", "v_upper"): set(pairwise(Y_EDGES["v"])),
 }
-BIN_EDGES = {column for columns in BIN_GRIDS for column in columns[-2:]}
+BIN_EDGES = {column for columns in BIN_GRIDS for column in columns[-2:] if not column.startswith("log10_mu_")}
 
 # Keep the schema independent of both regenerated and published CSVs.
 COLUMNS = json.loads(Path(__file__).with_name("table_columns.json").read_text(encoding="utf-8"))
@@ -91,6 +93,7 @@ for shape in MAIN:
 # estimate and standard error. Power-law shapes have no finite peak.
 OPTIONAL = {
     "fixed_q_mu_joint": {"posterior_percent"},
+    "cook_p1_joint": {"posterior_probability"},
     "shape_constants": {"peak_Gyr", "peak_over_today"},
     "hanson_fixed_occupancy": {"ln_outside_probability_or_upper"},
     "hanson_point_weights": {
@@ -162,6 +165,8 @@ def read_table(path: Path) -> pd.DataFrame:
             raise ValueError(f"infinite value in {col}")
     if path.stem == "fixed_q_mu_joint":
         check_mu_resolution(table)
+    if path.stem == "cook_p1_joint":
+        check_mu_resolution(cook_panel(table))
     if path.stem == "cook_point_weights":
         se = table["relative_MC_SE"]
         bounds = table["weight_status"] == "bounded below reporting threshold"

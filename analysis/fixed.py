@@ -17,15 +17,20 @@ if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/fixed
     __spec__ = source_spec(__file__)
 
 from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from .joint_bins import UNRESOLVED_FROM, unresolved_mu_bins
 from .paths import output_directory
 
 if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
+    from original.grid_batches import OLSON_STRATA, check_olson_strata
     from original.hanson_grid.analysis import likelihood_core as hanson
 else:
+    from ..original.grid_batches import OLSON_STRATA, check_olson_strata
     from ..original.hanson_grid.analysis import likelihood_core as hanson
 
 INTERVALS = list(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True))
 WIDTH = np.diff(Q_EDGES)
+# Keeps log interpolation finite. Floor-sensitive tails are never reported as estimates.
+INTERPOLATION_FLOOR = 1e-300
 
 
 Kernel = Callable[[np.ndarray], np.ndarray]
@@ -42,7 +47,9 @@ def history_bins(k: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def positive_interpolator(x: np.ndarray, integrated_bins: np.ndarray, all_q: np.ndarray) -> Kernel:
     """Interpolate positive bin weights while preserving the separately fitted total."""
     total = PchipInterpolator(x, np.log(all_q))
-    fractions = PchipInterpolator(x, np.log(np.maximum(integrated_bins / all_q[:, None], 1e-300)), axis=0)
+    fractions = PchipInterpolator(
+        x, np.log(np.maximum(integrated_bins / all_q[:, None], INTERPOLATION_FLOOR)), axis=0
+    )
 
     def evaluate(y: np.ndarray) -> np.ndarray:
         f = np.exp(fractions(y))
@@ -81,7 +88,10 @@ def olson_kernel() -> Kernel:
     """Build the fixed-speed Olson likelihood from the archived launch-count samples."""
     folder = ROOT / "original" / "olson_grid" / "results"
     strata = pd.read_csv(folder / "fixed_count_histories.csv")
-    counts = np.arange(int(strata.potential_N.max()) + 1)
+    check_olson_strata(
+        strata[["potential_N", "actual_K", "reached_J", "histories"]].itertuples(index=False, name=None)
+    )
+    counts = np.arange(max(OLSON_STRATA) + 1)
     g, _ = history_bins(counts)
     conditional = np.zeros_like(g)
     conditional[:2] = g[:2]
@@ -115,10 +125,10 @@ def olson_kernel() -> Kernel:
 
 
 def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
-    """Return q-bin integrals, marking the unresolved low-q tail as NaN.
+    """Bound each q integral before combining bins. Hide unresolved estimates by default.
 
-    Only aggregate integration uses the raw weights, whose sum is fitted
-    separately. Individual estimates there can miss rare launch histories.
+    Aggregate integration retains small internal weights even when launch
+    histories are sparse or a positive numerical floor affects the result.
     """
     if shape == "hanson":
         orig = hanson.Integrands()
@@ -146,8 +156,13 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
         mu = 10.0 ** y[low]
         result[low] = poisson_bins(mu) + mu[:, None] ** 2 * correction
         result[~low] = regular(y[~low])
+        # For N ~ Poisson(mu), K <= N implies exp(-mu*(1-q)) <= E[q**K] <= 1.
+        # Interpolation can violate either bound, even for the separate all-q fit.
+        np.clip(result, poisson_bins(10.0**y), WIDTH, out=result)
         if not for_integration:
-            result[y >= 1, 0] = np.nan
+            for j, upper in enumerate(Q_EDGES[1:]):
+                if upper in UNRESOLVED_FROM:
+                    result[y >= UNRESOLVED_FROM[upper], j] = np.nan
         return result
 
     return evaluate
@@ -340,11 +355,8 @@ def summarize(output: Path) -> None:
     ):
         table = pd.DataFrame(rows, columns=columns)
         if name == "fixed_q_mu_joint":
-            # Ordinary histories can miss even the single-launch contribution.
-            # Suppress the affected decade estimates, leaving the q=0 atom intact.
-            rare = (~table.q_atom) & (table.q_upper == 0.1) & (table.log10_mu_lower >= 1)
-            table["unresolved"] = rare
-            table.loc[rare, "posterior_percent"] = np.nan
+            table["unresolved"] = unresolved_mu_bins(table)
+            table.loc[table.unresolved, "posterior_percent"] = np.nan
         table.to_csv(output / (name + ".csv"), index=False)
     qprior = []
     for qp, eps in Q_PRIORS.items():

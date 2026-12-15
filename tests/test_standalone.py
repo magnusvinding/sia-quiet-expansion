@@ -60,7 +60,7 @@ class StandaloneTests(unittest.TestCase):
         stdout = self.invoke("analysis/point_masses.py")
         rows = list(csv.DictReader(io.StringIO(stdout)))
         self.assertEqual([row["mu0_prior"] for row in rows], ["Log-uniform", "Soft cutoff"])
-        for row, expected in zip(rows, [99.59344893659201, 98.69801102826564], strict=True):
+        for row, expected in zip(rows, [99.59344892959724, 98.6980106409877], strict=True):
             self.assertAlmostEqual(float(row["prior_either_pct"]), 0.1999)
             self.assertAlmostEqual(float(row["posterior_either_pct"]), expected, places=8)
 

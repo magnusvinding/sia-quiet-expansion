@@ -10,6 +10,35 @@ from pathlib import Path
 import numpy as np
 
 
+# The fixed-count mixture treats N=0,1 analytically and simulates N=2,...,207.
+OLSON_STRATA = {
+    n: count
+    for start, stop, count in (
+        (2, 13, 240000), (13, 31, 90000), (31, 61, 25000),
+        (61, 91, 10000), (91, 147, 6000), (147, 208, 1000),
+    )
+    for n in range(start, stop)
+}
+
+
+def check_olson_strata(rows):
+    """Require the scheduled number of histories at every potential count."""
+    totals = dict.fromkeys(OLSON_STRATA, 0)
+    seen = set()
+    for n, k, reached, count in rows:
+        key = (n, k, reached)
+        if not all(type(x) is int for x in (*key, count)):
+            raise ValueError("Expected integer values in Olson fixed-count histories")
+        if (n not in totals or not 1 <= k <= n or reached not in (0, 1)
+                or count <= 0 or key in seen):
+            raise ValueError(f"Invalid or duplicate Olson fixed-count history {key}")
+        seen.add(key)
+        totals[n] += count
+    for n, expected in OLSON_STRATA.items():
+        if totals[n] != expected:
+            raise ValueError(f"Olson stratum N={n}: expected {expected} histories, found {totals[n]}")
+
+
 def read_grid(folder):
     """IDs in run filenames and C++ row offsets must describe the same abundance."""
     rows = np.loadtxt(folder / "grid.txt", ndmin=2, encoding="utf-8")

@@ -4,13 +4,13 @@ import sys
 import numpy as np
 
 if __package__:
-    from ..grid_batches import read_grid, run_batch
+    from ..grid_batches import OLSON_STRATA, check_olson_strata as check_olson_strata, read_grid, run_batch
 else:
     # Standalone commands run from the historical driver directory.
     here = Path(__file__).resolve().parent
     sys.path.insert(0, str(here if (here / "grid_batches.py").is_file() else here.parent))
     try:
-        from grid_batches import read_grid, run_batch
+        from grid_batches import OLSON_STRATA, check_olson_strata as check_olson_strata, read_grid, run_batch
     finally:
         sys.path.pop(0)
 
@@ -31,8 +31,7 @@ def jobs():
         blocks=8 if lg>=3 else 2
         for b,n in enumerate([len(a) for a in np.array_split(np.arange(amount),blocks)]):
             tasks.append(('grid',i,n,16042601+11031*i+1381023*b,b))
-    for n in range(2,208):
-        N=240000 if n<=12 else 90000 if n<=30 else 25000 if n<=60 else 10000 if n<=90 else 6000 if n<=146 else 1000
+    for n, N in OLSON_STRATA.items():
         tasks.append(('fixed',n,N,908241115+71097*n,0))
     return tasks
 

@@ -18,7 +18,7 @@ calculation,comparison,values_checked,passed,max_absolute_difference,unit,catego
 "fixed_headlines.inside_percent in [0, 100]",probability range,48,48,0.0,percentage points,probability range checks
 "fixed_headlines.q_ge_90_and_inside_percent in [0, 100]",probability range,48,48,0.0,percentage points,probability range checks
 "fixed_q_intrinsic_joint.posterior_percent in [0, 100]",probability range,2640,2640,0.0,percentage points,probability range checks
-"fixed_q_mu_joint.posterior_percent in [0, 100]",probability range,2688,2688,0.0,percentage points,probability range checks
+"fixed_q_mu_joint.posterior_percent in [0, 100]",probability range,2328,2328,0.0,percentage points,probability range checks
 "full_headlines.high_q_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
 "full_headlines.inside_quiet_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
 "full_headlines.launch_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
@@ -48,16 +48,65 @@ calculation,comparison,values_checked,passed,max_absolute_difference,unit,catego
 inside_by_shape vs component probabilities,table consistency,64,64,0.0,percentage points,cross-table and integration checks
 speed_above_half vs component probabilities,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
 hanson_launch_statistics.expected_K vs geometry,analytic,12,12,2.6336732794618456e-10,relative,analytic and normalization checks
-fixed_q_mu_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
+fixed_q_mu_joint vs q_ge_90_percent,normalization,24,24,5.684341886080802e-14,percentage points,analytic and normalization checks
 fixed_q_mu_joint vs q_zero_percent,normalization,24,24,1.4210854715202004e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint vs q_zero_percent,normalization,24,24,2.842170943040401e-14,percentage points,analytic and normalization checks
+fixed_q_mu_joint cells / hanson / Log-uniform / Uniform,joint cell integration,97,97,2.1316282072803006e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Log-uniform / A,joint cell integration,97,97,2.1316282072803006e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Log-uniform / B,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Log-uniform / C,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Log-uniform / Uniform,joint cell integration,110,110,2.842170943040401e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Log-uniform / A,joint cell integration,110,110,2.842170943040401e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Log-uniform / B,joint cell integration,110,110,2.1316282072803006e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Log-uniform / C,joint cell integration,110,110,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Soft cutoff / Uniform,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Soft cutoff / A,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Soft cutoff / B,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / hanson / Soft cutoff / C,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Soft cutoff / Uniform,joint cell integration,110,110,8.881784197001252e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Soft cutoff / A,joint cell integration,110,110,4.440892098500626e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Soft cutoff / B,joint cell integration,110,110,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / hanson / Soft cutoff / C,joint cell integration,110,110,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Log-uniform / Uniform,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Log-uniform / A,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Log-uniform / B,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Log-uniform / C,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Log-uniform / Uniform,joint cell integration,110,110,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Log-uniform / A,joint cell integration,110,110,8.881784197001252e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Log-uniform / B,joint cell integration,110,110,8.881784197001252e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Log-uniform / C,joint cell integration,110,110,6.217248937900877e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Soft cutoff / Uniform,joint cell integration,97,97,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Soft cutoff / A,joint cell integration,97,97,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Soft cutoff / B,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / olson / Soft cutoff / C,joint cell integration,97,97,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Soft cutoff / Uniform,joint cell integration,110,110,2.1316282072803006e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Soft cutoff / A,joint cell integration,110,110,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Soft cutoff / B,joint cell integration,110,110,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / olson / Soft cutoff / C,joint cell integration,110,110,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Log-uniform / Uniform,joint cell integration,97,97,4.973799150320701e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Log-uniform / A,joint cell integration,97,97,3.552713678800501e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Log-uniform / B,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Log-uniform / C,joint cell integration,97,97,2.1316282072803006e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Log-uniform / Uniform,joint cell integration,110,110,8.881784197001252e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Log-uniform / A,joint cell integration,110,110,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Log-uniform / B,joint cell integration,110,110,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Log-uniform / C,joint cell integration,110,110,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Soft cutoff / Uniform,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Soft cutoff / A,joint cell integration,97,97,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Soft cutoff / B,joint cell integration,97,97,7.105427357601002e-15,percentage points,fixed-speed joint cell comparisons
+fixed_q_mu_joint cells / cook / Soft cutoff / C,joint cell integration,97,97,1.4210854715202004e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Soft cutoff / Uniform,joint cell integration,110,110,1.7763568394002505e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Soft cutoff / A,joint cell integration,110,110,1.0658141036401503e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Soft cutoff / B,joint cell integration,110,110,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
+fixed_q_intrinsic_joint cells / cook / Soft cutoff / C,joint cell integration,110,110,1.2434497875801753e-14,percentage points,fixed-speed joint cell comparisons
 fixed_q_mu_joint sums,normalization,24,24,5.684341886080802e-14,percentage points,analytic and normalization checks
 Fixed speed q_ge_90_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
 Fixed speed q_zero_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
-Fixed speed inside_percent,unbinned prior integration,48,48,4.263256414560601e-14,percentage points,cross-table and integration checks
-Fixed speed q_ge_90_and_inside_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
-Relative weights of all four paths,unbinned prior integration,24,24,6.661338147750939e-16,relative,cross-table and integration checks
+Fixed speed inside_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
+Fixed speed q_ge_90_and_inside_percent,unbinned prior integration,48,48,4.263256414560601e-14,percentage points,cross-table and integration checks
+Relative weights of all four paths,unbinned prior integration,24,24,9.992007221626409e-16,relative,cross-table and integration checks
+Cook fixed q and mu cells,joint cell integration,776,776,1.4123970798474161e-08,percentage points,fixed-speed joint cell comparisons
 Benchmark speeds vs primary estimates,table consistency,96,96,0.0,percentage points,cross-table and integration checks
 Spatial speed estimates,table consistency,96,96,3.552713678800501e-15,percentage points,cross-table and integration checks
 Speed differences,table consistency,96,96,1.4210856409267898e-14,percentage points,cross-table and integration checks
@@ -66,8 +115,8 @@ Olson speed 0.5,table consistency,8,8,0.0,percentage points,cross-table and inte
 Olson speed 0.9,table consistency,8,8,0.0,percentage points,cross-table and integration checks
 Olson speed uniform,table consistency,8,8,0.0,percentage points,cross-table and integration checks
 Decision-date posterior from original histograms,original histories,30,30,0.0,percentage points,archive and original-seed comparisons
-Cook fixed-p posterior Pr_q_ge_90,original histories,8,8,0.0,probability,archive and original-seed comparisons
-Cook fixed-p posterior Pr_inside_quiet,original histories,8,8,0.0,probability,archive and original-seed comparisons
+Cook fixed-p posterior Pr_q_ge_90,archived pre-bound integration,8,8,9.131561062858395e-08,probability,archive and original-seed comparisons
+Cook fixed-p posterior Pr_inside_quiet,archived pre-bound integration,8,8,2.329524217969947e-08,probability,archive and original-seed comparisons
 Hanson stratified quiet occupation,original histories,18,18,8.326672684688674e-17,probability,archive and original-seed comparisons
 Hanson quiet occupation at q = 0.01%,pooled stratified histories,3,3,2.01574867908505e-15,percentage points,archive and original-seed comparisons
 Inverse scaling of planets per civilization with abundance,analytic,30,30,3.3306690738754696e-16,ratio,analytic and normalization checks
@@ -79,7 +128,7 @@ olson positive point weights,original histories,311,311,0.0,relative,archive and
 Worked example / stellar mass density,table consistency,1,1,0.0,MW per Gly^3,cross-table and integration checks
 Worked example / empty skies,original histories,1,1,6.938893903907228e-18,probability,archive and original-seed comparisons
 Worked example / 3D weight ratio,original histories,1,1,5.275069270282984e-11,ratio,archive and original-seed comparisons
-Worked example / odds multiplier / Log-uniform,table consistency,1,1,9.094947017729282e-13,ratio,cross-table and integration checks
+Worked example / odds multiplier / Log-uniform,table consistency,1,1,1.3642420526593924e-12,ratio,cross-table and integration checks
 Worked example / odds multiplier / Soft cutoff,table consistency,1,1,2.842170943040401e-14,ratio,cross-table and integration checks
 Worked example / expansion / all / Log-uniform / q = 0,analytic,4,4,0.0,percentage points,analytic and normalization checks
 Worked example / expansion / hanson / Log-uniform / A,table consistency,4,4,4.263256414560601e-14,percentage points,cross-table and integration checks
@@ -100,9 +149,9 @@ Worked example / FNC inside,analytic,2,2,0.0,probability,analytic and normalizat
 Hanson weight at mu=10 and q=0.1,pooled stratified histories,1,1,9.325873406851315e-15,relative,archive and original-seed comparisons
 Hanson positive point weights,original histories,82,82,7.749356711883593e-14,relative,archive and original-seed comparisons
 Hanson quoted upper estimates,original histories,53,53,1.6553425297161084e-13,relative,archive and original-seed comparisons
-olson fixed q and intrinsic joint bars,archived numerical plot data,440,440,2.1077916825262832e-06,percentage points,archive and original-seed comparisons
-cook fixed q and intrinsic joint bars,archived numerical plot data,440,440,1.890048118013965e-09,percentage points,archive and original-seed comparisons
-Hanson speed table,archived numerical table,32,32,0.00013847740883932147,percentage points,archive and original-seed comparisons
+olson fixed q and intrinsic joint bars,archived numerical plot data,440,440,2.105456651690929e-06,percentage points,archive and original-seed comparisons
+cook fixed q and intrinsic joint bars,archived numerical plot data,440,440,2.870001848703785e-06,percentage points,archive and original-seed comparisons
+Hanson speed table,archived numerical table,32,32,0.00013616059162302463,percentage points,archive and original-seed comparisons
 Cook speed table,original histories,32,32,0.0,percentage points,archive and original-seed comparisons
 Hanson joint q and v bars,original speed nodes,660,660,5.329070518200751e-15,percentage points,archive and original-seed comparisons
 Hanson posterior v above 0.5,original speed nodes,8,8,0.0,percentage points,archive and original-seed comparisons
@@ -126,7 +175,7 @@ benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage poi
 hanson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
 olson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
 cook_full_outcomes sums,normalization,16,16,1.4210854715202004e-14,percentage points,analytic and normalization checks
-fixed_q_intrinsic_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
+fixed_q_intrinsic_joint sums,normalization,24,24,1.4210854715202004e-14,percentage points,analytic and normalization checks
 hanson_q_speed_joint sums,normalization,8,8,2.842170943040401e-14,percentage points,analytic and normalization checks
 Full posterior high_q_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
 Full posterior inside_quiet_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons
@@ -153,6 +202,6 @@ Hanson extended log S at mu = 10000 and q = 0.01%,archived extended histories,2,
 Hanson extended outside upper estimate at mu = 10000,table consistency,1,1,0.0,log probability,cross-table and integration checks
 Hanson outside upper estimates at q = 0.01%,archived rare-event estimates,2,2,0.0,log probability,archive and original-seed comparisons
 Independent eight-shape occupancy,independent spatial histories,64,64,0.01497574985002359,percentage points,independent estimator comparisons
-hanson speed estimators,independent spatial histories,32,32,0.007856593042916415,percentage points,independent estimator comparisons
+hanson speed estimators,independent spatial histories,32,32,0.007861747125090801,percentage points,independent estimator comparisons
 cook speed estimators,independent spatial histories,32,32,0.007052246142222884,percentage points,independent estimator comparisons
 olson speed estimators,independent spatial histories,16,16,0.026293734077739828,percentage points,independent estimator comparisons

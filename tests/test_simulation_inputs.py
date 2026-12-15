@@ -72,6 +72,16 @@ class SimulationInputTests(unittest.TestCase):
         self.assertTrue(np.isfinite(errors[~corrected]).all().all())
         self.assertTrue(np.isfinite(panels[["p05", "median", "p95"]]).all().all())
 
+    def test_standalone_olson_histogram_requires_each_stratum(self):
+        folder = archived.stage(self.work, "olson_grid")
+        path = folder / "results/fixed_count_histories.csv"
+        rows = pd.read_csv(path)
+        rows[rows.potential_N != 2].to_csv(path, index=False)
+        previous = path.read_bytes()
+        error = self.invoke(folder, "summarize.py", "--from-histograms", status=1)
+        self.assertIn("Olson stratum N=2: expected 240000 histories, found 0", error)
+        self.assertEqual(path.read_bytes(), previous)
+
     def test_cook_rejects_missing_first_origin_bin_before_export(self):
         folder = archived.stage(self.work, "cook_grid", unpack=True)
         for i, batch in FIRST_JOBS:

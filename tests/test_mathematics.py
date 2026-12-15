@@ -15,7 +15,7 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 
-from analysis import arrival_bound, occupancy_bound, rare_bin_bound, rebuild_full
+from analysis import arrival_bound, fixed, occupancy_bound, rare_bin_bound, rebuild_full
 from analysis.common import ROOT
 from analysis.fixed import INTERVALS, history_bins, likelihood
 from model import geometry
@@ -110,7 +110,46 @@ class TestNumericalMethods(unittest.TestCase):
             bins = likelihood(shape)(np.array([0.0, 1.0, 2.0, 3.0]))
             self.assertTrue(np.isfinite(bins[0]).all())
             self.assertTrue(np.isnan(bins[1:, 0]).all())
-            self.assertTrue(np.isfinite(bins[:, 1:]).all())
+            self.assertTrue(np.isfinite(bins[:3, 1:]).all())
+            self.assertTrue(np.isnan(bins[3, 1]))
+            self.assertTrue(np.isfinite(bins[3, 2:]).all())
+
+    def test_interpolated_fixed_speed_likelihood_obeys_both_bounds(self):
+        y = np.r_[np.linspace(-3, 10, 26001), np.log10([0.18, 0.48]), fixed.quadrature()[0]]
+        mu = 10.0 ** y[:, None]
+        width = np.diff(fixed.Q_EDGES)
+        poisson = np.exp(-mu * (1 - fixed.Q_EDGES[1:])) * (-np.expm1(-mu * width)) / mu
+        for shape in fixed.MAIN:
+            with self.subTest(shape=shape):
+                bins = likelihood(shape, for_integration=True)(y)
+                self.assertTrue(np.all(bins <= width))
+                self.assertTrue(np.all(bins >= np.minimum(poisson, width)))
+                self.assertTrue(np.all(bins.sum(axis=1) >= -np.expm1(-mu[:, 0]) / mu[:, 0] - 1e-14))
+
+    def test_fixed_table_hides_floor_sensitive_cells(self):
+        from analysis.result_tables import read_table
+
+        path = ROOT / "replication_results/fixed_q_mu_joint.csv"
+        table = read_table(path)
+        cook = table.loc[
+            (table["shape"] == "cook") & (table.log10_mu_lower == 9) & table.q_lower.isin([0.1, 0.5, 0.9])
+        ]
+        self.assertEqual(len(cook), 24)
+        self.assertTrue(cook.unresolved.all() and cook.posterior_percent.isna().all())
+        self.assertFalse(table.loc[table.q_atom, "unresolved"].any())
+        with tempfile.TemporaryDirectory() as tmp:
+            for floor in (1e-250, 1e-200):
+                with self.subTest(floor=floor), patch.object(fixed, "INTERPOLATION_FLOOR", floor):
+                    fixed.summarize(Path(tmp))
+                    perturbed = read_table(Path(tmp) / path.name)
+                    np.testing.assert_array_equal(perturbed.unresolved, table.unresolved)
+                    np.testing.assert_allclose(
+                        perturbed.posterior_percent,
+                        table.posterior_percent,
+                        rtol=1e-8,
+                        atol=0,
+                        equal_nan=True,
+                    )
 
     def test_unresolved_mass_cannot_change_rounded_hanson_high_q_results(self):
         table = pd.read_csv(ROOT / "replication_results/fixed_q_mu_joint.csv")
@@ -122,7 +161,8 @@ class TestNumericalMethods(unittest.TestCase):
                 ]
                 resolved = panel[~panel.unresolved]
                 high = resolved.loc[resolved.q_lower >= 0.9, "posterior_percent"].sum()
-                # Hold relative weights elsewhere fixed. None of the omitted mass is high q.
+                # Vary only the first positive q bin. The separately masked
+                # numerical tails are negligible at the displayed precision.
                 share = high / resolved.posterior_percent.sum()
                 self.assertGreater((100 - limit) * share, percent - 0.05)
                 self.assertLess(100 * share, percent + 0.05)
