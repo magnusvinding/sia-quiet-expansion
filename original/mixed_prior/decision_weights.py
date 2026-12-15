@@ -106,6 +106,8 @@ FIELDS = ("high_q_given_evidence_pct", "inside_quiet_given_evidence_pct",
 def summarize_bins(bins, zero, point, density):
     weighted = bins * np.asarray(density)
     matching, outside, launch = weighted.sum(axis=-1) + point*zero
+    if not np.all(np.array([matching, outside, launch]) > 0):
+        raise ValueError("Cannot condition on a zero or invalid mixed-prior weight")
     high_matching, high_outside, high_launch = weighted[:,1:].sum(axis=-1)
     return 100*np.array([high_matching/matching, 1-outside/matching, launch/matching,
                          high_outside/outside, high_launch/launch, point*zero[2]/launch])
@@ -116,7 +118,13 @@ def report(moments, out):
     rows = []
     for shape in SHAPES:
         a = moments[shape]
+        if a.ndim != 4 or a.shape[1:] != (len(EMERGENCE_PRIORS), 3, 3):
+            raise ValueError(f"{shape}: unexpected batch dimensions {a.shape}")
         batches = len(a)
+        if batches < 2:
+            raise ValueError(f"{shape}: at least two batches are required for standard errors")
+        if a.dtype.kind != "f" or not np.isfinite(a).all():
+            raise ValueError(f"{shape}: expected finite floating-point batch moments")
         summed = a.sum(axis=0)
         for i, prior in enumerate(EMERGENCE_PRIORS):
             for name,(point,density) in Q_PRIORS.items():
@@ -127,10 +135,13 @@ def report(moments, out):
                 errors = leave_one_out.std(axis=0, ddof=1)*(batches-1)/np.sqrt(batches)
                 if not (np.all((values >= 0) & (values <= 100))):
                     raise ValueError("Decision percentage outside [0, 100]")
+                if not np.isfinite(errors).all():
+                    raise ValueError(f"{shape}, {prior}, {name}: nonfinite standard error")
                 row = {"shape":shape, "mu0_prior":prior, "q_prior":name}
                 row.update(zip(FIELDS, values, strict=True))
                 row.update(zip((k+"_mc_se" for k in FIELDS), errors, strict=True))
                 rows.append(row)
+    out.mkdir(parents=True, exist_ok=True)
     with (out/"results.csv").open("w",newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=rows[0])
         writer.writeheader()
@@ -161,14 +172,17 @@ def main():
     args = parser.parse_args()
     if args.out.resolve() == HERE:
         parser.error("Choose an output directory separate from the bundled moments and results.")
-    args.out.mkdir(parents=True, exist_ok=True)
     validate_weights()
     if args.from_moments:
-        with np.load(args.from_moments) as saved:
-            moments = {s:saved[s] for s in SHAPES}
+        try:
+            with np.load(args.from_moments) as saved:
+                moments = {s:saved[s] for s in SHAPES}
+        except (OSError, KeyError, ValueError) as error:
+            parser.error(f"{args.from_moments}: {error}")
     else:
         if args.workers<1 or args.batches<2:
             parser.error("Use at least one worker and two batches.")
+        args.out.mkdir(parents=True, exist_ok=True)
         requested = os.environ.get("CXX")
         candidates = (requested,) if requested else ("g++", "clang++", "c++")
         compiler = next((name for name in candidates if shutil.which(name)), None)
@@ -188,8 +202,12 @@ def main():
                     values=list(pool.map(lambda i, shape=shape:simulate_batch(work,shape,i,args.power),
                                          range(args.batches)))
                 moments[shape]=np.stack(values)
+    try:
+        report(moments, args.out)
+    except ValueError as error:
+        parser.error(str(error))
+    if not args.from_moments:
         np.savez_compressed(args.out / "batch_moments.npz", **moments)
-    report(moments, args.out)
 
 
 if __name__ == "__main__":

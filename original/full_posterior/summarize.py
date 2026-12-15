@@ -254,20 +254,29 @@ def main():
     posterior = np.array([scenarios(j, ms[j]) for j in range(2)])
     pb = np.array([[scenarios(j, m[j]) for j in range(2)] for m in mom])
     qb = np.array([[[quantile(row, i) for i, row in enumerate(hp)] for hp in h] for h in bygroup])
-    np.savez(
-        ROOT / "summary.npz",
-        mom=mom,
-        hist=meansh,
-        group_hist=bygroup,
-        quantiles=stats,
-        posterior=posterior,
-        p_se=pb.std(axis=0, ddof=1) / np.sqrt(len(pb)),
-        q_se=qb.std(axis=0, ddof=1) / np.sqrt(len(qb)),
-    )
-    # Only equal-sized groups support the delete-one-group uncertainty estimate.
-    if len(draws) % len(bygroup) == 0:
-        from quantile_inversion import save_groups
-        save_groups(ROOT / "proxy_groups.npz", bygroup, stats, histogram_specs())
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        summary = Path(tmp) / "summary.npz"
+        np.savez(
+            summary,
+            mom=mom,
+            hist=meansh,
+            group_hist=bygroup,
+            quantiles=stats,
+            posterior=posterior,
+            p_se=pb.std(axis=0, ddof=1) / np.sqrt(len(pb)),
+            q_se=qb.std(axis=0, ddof=1) / np.sqrt(len(qb)),
+        )
+        # Only equal-sized groups support the delete-one-group estimate.
+        # Retire an earlier run's groups before making the new summary visible.
+        groups = ROOT / "proxy_groups.npz"
+        if len(draws) % len(bygroup) == 0:
+            from quantile_inversion import save_groups
+            staged = Path(tmp) / groups.name
+            save_groups(staged, bygroup, stats, histogram_specs())
+            staged.replace(groups)
+        elif groups.exists():
+            groups.replace(out / "previous_proxy_groups.npz")
+        summary.replace(ROOT / summary.name)
     for j, prior in enumerate(PRIORS):
         print(prior, "figures 1 and 2, q>=.9; rows Uniform,A,B,C")
         print(posterior[j].round(6))
