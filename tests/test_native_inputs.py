@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .native_support import compile_driver
 else:
     from native_support import compile_driver
@@ -111,7 +111,7 @@ class LookupTests(unittest.TestCase):
             exe = compile_driver(ROOT / "tests/grid_contract.cpp", work)
             subprocess.run([exe], cwd=work, check=True)
             self.assertEqual(saved.read_bytes(), b"old")
-            self.assertEqual(set(work.iterdir()), {saved, exe})
+            self.assertEqual(set(work.iterdir()), {saved, exe, work / "committed.bin"})
 
     def test_grid_rejects_bad_rows_before_output(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -161,6 +161,13 @@ class LookupTests(unittest.TestCase):
             target = work / "sample.bin"
             target.write_bytes(b"old")
             args = [exe, "fixed", "2", "4", "93", target]
+            for index, value in ((2, "2abc"), (3, "4.5"), (4, "-1"), (4, "93x")):
+                args_bad = args.copy()
+                args_bad[index] = value
+                result = subprocess.run(args_bad, cwd=work, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"Invalid integer", result.stderr)
+                self.assertEqual(target.read_bytes(), b"old")
             if sys.platform == "linux":
                 failed = fail_on_flush(args, work)
                 self.assertEqual(failed.returncode, 2, failed.stderr)

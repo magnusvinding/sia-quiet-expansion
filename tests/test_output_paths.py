@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from analysis.paths import figure_directory, output_directory
-from analysis.verify import clear_reports
+from analysis.verify import clear_reports, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,6 +46,24 @@ class OutputTests(unittest.TestCase):
             p.name: (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
             for p in self.published.iterdir()
         }
+
+    def test_invalid_directories_fail_before_creating_reports(self):
+        missing = self.work / "missing-results"
+        reports = self.work / "unused-reports"
+        file = self.project / "reproduce.py"
+        for source in (missing, file):
+            with self.subTest(path=source):
+                error = self.run_cli("--verify-only", "--out", source, "--report-dir", reports)
+                self.assertIn("Results directory", error)
+                with self.assertRaisesRegex(ValueError, "Results directory"):
+                    verify(source, report_dir=reports)
+                self.assertFalse(reports.exists())
+                self.assertFalse(missing.exists())
+        self.assertIn("Expected an output directory", self.run_cli("--out", file))
+        alias = self.project / "ANALYSIS"
+        if alias.exists() and alias.samefile(self.project / "analysis"):
+            with self.assertRaisesRegex(ValueError, "separate output"):
+                output_directory(alias / "new")
 
     def test_published_results_and_nested_destinations_are_protected(self):
         before = self.snapshot()

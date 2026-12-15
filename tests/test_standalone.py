@@ -20,12 +20,13 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .native_support import require_compiler
 else:
     from native_support import require_compiler
 
 ROOT = Path(__file__).resolve().parents[1]
+VIDEO_CC = os.getenv("CC") or ("gcc" if os.name == "nt" else "cc")
 
 
 def load_pyplot():
@@ -124,6 +125,34 @@ class StandaloneTests(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertTrue((ROOT / "original" / path).read_bytes() == expected, path)
 
+    def test_hanson_speed_variants_differ_only_in_radius_sampling(self):
+        source = ROOT / "original/hanson_speed"
+        main = (source / "simulate_fast.cpp").read_text(encoding="utf-8")
+        outside = (source / "simulate_outside.cpp").read_text(encoding="utf-8")
+        conditional = "check==3 ? v*v*v+(1-v*v*v)*U(gen) : U(gen)"
+        self.assertEqual(outside.count(conditional), 1)
+        self.assertEqual(outside.replace(conditional, "U(gen)"), main)
+
+    def test_imports_preserve_thread_settings(self):
+        settings = dict(OPENBLAS_NUM_THREADS="2", OMP_NUM_THREADS="3", MKL_NUM_THREADS="4")
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import os, reproduce; from analysis import spatial, eight_shapes; "
+                    "print(os.environ['OPENBLAS_NUM_THREADS'], os.environ['OMP_NUM_THREADS'], "
+                    "os.environ['MKL_NUM_THREADS'])"
+                ),
+            ],
+            env={**os.environ, **settings},
+            cwd=ROOT,
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+        )
+        self.assertEqual(result.stdout.strip(), "2 3 4")
+
     def test_appendix_b(self):
         raw = subprocess.check_output(
             [sys.executable, ROOT / "original/appendix_b/timing.py"],
@@ -191,6 +220,17 @@ class StandaloneTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "dimensions"),
                 ):
                     render(width, height, 2, 2, vertices, palette, 1.0, 72.0, pixels)
+
+            vertices[:, :, 3] = 1.0
+            for scale in (np.nan, 0, -1, np.inf):
+                with self.subTest(scale=scale), self.assertRaisesRegex(ValueError, "scale"):
+                    render(2, 2, 2, 2, vertices, palette, scale, 72.0, pixels)
+            vertices[:, :, 0] = [[-1e20, 1e20], [-1e20, 1e20]]
+            vertices[:, :, 1] = [[0, 0], [2, 2]]
+            render(2, 2, 2, 2, vertices, palette, 1.0, 72.0, pixels)
+            vertices[0, 0, 0] = np.nan
+            with self.assertRaisesRegex(ValueError, "coordinates"):
+                render(2, 2, 2, 2, vertices, palette, 1.0, 72.0, pixels)
 
     def test_surface_renderer(self):
         require_compiler()
@@ -299,41 +339,104 @@ class StandaloneTests(unittest.TestCase):
                     self.assertIn("usage:", self.invoke(script, status=2))
         self.assertIn("usage:", self.invoke("videos/emergence_rate.py", "sweep", "1", status=2))
 
-    @unittest.skipUnless(
-        os.name == "posix" and shutil.which(os.getenv("CC", "cc")), "Needs a POSIX C compiler"
-    )
+    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
     def test_video_library_lifetime(self):
         build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
         library = build("qsim")
         binary = Path(library._name)
+        function = library.simulate
         build.cache_clear()
-        self.assertTrue(binary.is_file())
         del library
         gc.collect()
+        self.assertTrue(binary.is_file())
+        del function
+        gc.collect()
         self.assertFalse(binary.parent.exists())
+
+    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
+    def test_video_library_box2d_inputs(self):
+        from videos.simcore import bp, build, dp, ip
+
+        draw = build("box2d").box2d
+        integer, real = ctypes.c_int, ctypes.c_double
+        draw.argtypes = [integer, dp, dp, dp, bp, bp, bp, real, ip, bp, integer, dp, dp, dp, bp, ip]
+        draw.restype = integer
+        point = ctypes.c_double(0)
+        flag = ctypes.c_ubyte(1)
+        status = integer(99)
+        sky = ctypes.c_ubyte(0)
+        outputs = (ctypes.c_double(), ctypes.c_double(), ctypes.c_double(), ctypes.c_ubyte(), integer())
+
+        def sample(n, speed, capacity):
+            return draw(n, point, point, point, flag, flag, flag, speed, status, sky, capacity, *outputs)
+
+        for args in ((-1, 0.5, 1), (1, 0.5, -1), (1, 0, 1), (1, np.nan, 1), (1, np.inf, 1), (1, 1.1, 1)):
+            with self.subTest(args=args):
+                self.assertEqual(sample(*args), -2)
+                self.assertEqual(status.value, 99)
+        self.assertEqual(sample(0, 0.5, 0), 0)
+        self.assertEqual(sample(1, 0.5, 0), -1)
+        self.assertEqual(sample(1, 1, 1), 1)
+        self.assertEqual(status.value, 1)
+
+    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
+    def test_video_library_raster_validation(self):
+        from videos.simcore import build
+
+        i, d, p = ctypes.c_int, ctypes.c_double, ctypes.c_void_p
+        r2, r3 = build("qsim").raster, build("sim3d").raster
+        r2.argtypes = [i, p, p, p, d, d, d, d, d, i, p, p, p]
+        r3.argtypes = [i, p, p, p, p, p, d, d, d, i, d, p, p]
+        r2.restype = r3.restype = i
+        first, second, owner = (ctypes.c_float * 1)(), (ctypes.c_float * 1)(), (i * 1)()
+        for v, window, n, expected in (
+            (0.5, 1.0, 1, 0),
+            (0, 1, 1, -1),
+            (np.nan, 1, 1, -1),
+            (0.5, 0, 1, -1),
+            (0.5, np.inf, 1, -1),
+            (0.5, 1, 0, -1),
+        ):
+            with self.subTest(v=v, window=window, n=n):
+                self.assertEqual(
+                    r2(0, None, None, None, v, 1, 0, 0, window, n, first, second, owner), expected
+                )
+                self.assertEqual(
+                    r3(0, None, None, None, None, None, v, 1, 1, n, window, first, owner), expected
+                )
 
     def test_failed_video_encode_preserves_target(self):
         from videos import simcore
 
         target = self.work / "scene.mp4"
         target.write_bytes(b"old")
-        partial = self.work / "scene.mp4.part.mp4"
 
-        def frames():
-            partial.write_bytes(b"incomplete")
-            yield np.zeros((2, 2, 3), dtype=np.uint8)
-            raise ValueError("bad frame")
+        with patch.multiple(simcore, FW=2, FH=2), patch.object(simcore.subprocess, "Popen") as process:
 
-        with patch.object(simcore.subprocess, "Popen") as process:
+            def frames():
+                staged = Path(process.call_args.args[0][-1])
+                staged.write_bytes(b"incomplete")
+                yield np.zeros((2, 2, 3), dtype=np.uint8)
+                raise ValueError("bad frame")
+
             with self.assertRaisesRegex(ValueError, "bad frame"):
                 simcore.encode(frames(), target)
-            self.assertFalse(partial.exists())
-            partial.write_bytes(b"incomplete")
+            for bad in (np.zeros((2, 2, 4), dtype=np.uint8), np.zeros((2, 2, 3))):
+                with self.assertRaisesRegex(ValueError, "Frame 0"):
+                    simcore.encode([bad], target)
             process.return_value.__enter__.return_value.returncode = 1
             with self.assertRaisesRegex(RuntimeError, "FFmpeg failed"):
                 simcore.encode([], target)
-            self.assertFalse(partial.exists())
             self.assertEqual(target.read_bytes(), b"old")
+            self.assertEqual(set(self.work.iterdir()), {target})
+
+        with simcore._staged_video(target) as first:
+            first.write_bytes(b"one")
+            with simcore._staged_video(target) as second:
+                self.assertNotEqual(first, second)
+                second.write_bytes(b"two")
+            self.assertEqual(target.read_bytes(), b"two")
+        self.assertEqual(target.read_bytes(), b"one")
 
     def test_missing_video_prerequisites(self):
         from matplotlib import get_data_path
@@ -371,8 +474,8 @@ class StandaloneTests(unittest.TestCase):
         )
         self.assertEqual(len(frames), 2 * 16 * 16 * 3)
 
-    @unittest.skipUnless(os.name == "posix" and shutil.which(os.getenv("CC") or "cc"), "C compiler required")
-    def test_video_libraries(self):
+    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
+    def test_video_library_symbols(self):
         build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
         for source, function in (
             ("box2d", "box2d"),

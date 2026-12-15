@@ -12,11 +12,11 @@ from scipy.integrate import quad
 from scipy.special import ndtr
 from scipy.stats import qmc
 
-if __package__ and __package__.startswith("sia_quiet_expansion."):
+if __spec__ is not None and __spec__.parent.startswith("sia_quiet_expansion."):
     from ...model.geometry import RHO
     from ...model.shapes import BY_KEY
 else:
-    if not __package__:
+    if __spec__ is None or not __spec__.parent:
         import sys
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from model.geometry import RHO

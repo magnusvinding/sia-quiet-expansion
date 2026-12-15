@@ -75,7 +75,7 @@ def main(argv=None):
     _l3.sim3d.argtypes = [c_int, fp, fp, fp, dp, D, D, D, D, D, c_int, c_int, c_int, ip, ip, c_int, ip]
     _l3.sim3d.restype = c_int
     _l3.raster.argtypes = [c_int, ip, fp, fp, fp, dp, D, D, D, c_int, D, fp, ip]
-    _l3.raster.restype = None
+    _l3.raster.restype = c_int
     _l3.colorize.argtypes = [c_int, ip, bp, bp, bp]
     _l3.colorize.restype = None
 
@@ -179,7 +179,7 @@ def main(argv=None):
             raise RuntimeError("Too many launches for the simulation buffer")
         L = _Lidx[:nL]
         flag = np.ascontiguousarray((PR[keep[L]] <= u0 - u[L]).astype(np.uint8))
-        _l3.raster(
+        status = _l3.raster(
             nL,
             cptr(_Lidx, ip),
             cptr(x, fp),
@@ -194,6 +194,8 @@ def main(argv=None):
             cptr(_Tb, fp),
             cptr(_own, ip),
         )
+        if status:
+            raise ValueError("Invalid raster dimensions, speed or launch data")
         _l3.colorize(NPX, cptr(_own, ip), cptr(flag, bp), cptr(PAL, bp), cptr(_rgb, bp))
         return cv2.resize(_rgb.reshape(NPX, NPX, 3), (MODEL["P"], MODEL["P"]), interpolation=cv2.INTER_AREA)
 

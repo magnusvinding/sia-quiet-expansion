@@ -1,5 +1,6 @@
 // Exercise boundary counts without allocating billions of simulated events.
 #include "../model/grid.hpp"
+#include <cfenv>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -9,7 +10,21 @@ static void require(bool condition, const char *message) {
         throw std::runtime_error(message);
 }
 
+template <class Operation> void expect_rejection(Operation call) {
+    try {
+        call();
+    } catch (const std::logic_error &) {
+        return;
+    }
+    throw std::runtime_error("Invalid operation succeeded");
+}
+
 int main() try {
+    expect_rejection([] { sia::cli_path(0, nullptr, 0); });
+    expect_rejection([] { sia::cli_integer<int>("12abc"); });
+    expect_rejection([] { sia::cli_integer<std::uint64_t>("-1"); });
+    expect_rejection([] { sia::cli_integer<std::uint64_t>("18446744073709551616"); });
+    require(sia::cli_integer<std::uint64_t>("18446744073709551615") == UINT64_MAX, "Wrong maximum seed");
     require(sia::path_text(std::filesystem::path(u"\u03bc\u2080")) == "\xce\xbc\xe2\x82\x80",
             "Path diagnostic lost UTF-8 bytes");
     constexpr auto limit = std::numeric_limits<std::int32_t>::max();
@@ -33,9 +48,24 @@ int main() try {
         } catch (const std::invalid_argument &) {
         }
     }
+    std::feclearexcept(FE_OVERFLOW);
+    require(sia::Domain(1., std::numeric_limits<double>::denorm_min()).depth == 6,
+            "Wrong depth for a subnormal cell");
     require(sia::Domain(1., std::numeric_limits<double>::min()).depth == 6, "Wrong depth for a tiny cell");
     require(sia::Domain(1., std::numeric_limits<double>::max()).depth == 1, "Wrong depth for a large cell");
 
+    require(std::fetestexcept(FE_OVERFLOW) == 0, "Grid depth computation overflowed");
+
+    {
+        sia::SampleOutput staged("committed.bin");
+        staged.write(7);
+        staged.commit();
+        expect_rejection([&] { staged.commit(); });
+        expect_rejection([&] { staged.write(8); });
+        expect_rejection([&] { staged.write_history({}, {}, {}); });
+        require(std::filesystem::file_size("committed.bin") == sizeof(std::int32_t),
+                "Committed data changed");
+    }
     // Abandon an uncommitted write, both with and without a previous target.
     for (const char *name : {"previous.bin", "new.bin"}) {
         sia::SampleOutput staged(name);

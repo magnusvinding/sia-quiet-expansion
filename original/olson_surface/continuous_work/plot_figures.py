@@ -44,7 +44,9 @@ def style(ax,zoom=False,intrinsic=False,small=False):
         axis.pane.set_facecolor(PANE)
         axis.pane.set_edgecolor(PANE)
         axis.pane.set_alpha(1)
-        axis._axinfo['grid'].update(color=GRID,linewidth=.75)
+        info = getattr(axis, "_axinfo", None)
+        if isinstance(info, dict) and isinstance(info.get("grid"), dict):
+            info["grid"].update(color=GRID, linewidth=.75)
         axis.line.set_color('#a7b6c2')
         axis.line.set_linewidth(.8)
     ticksize=8.3 if small else 12.6

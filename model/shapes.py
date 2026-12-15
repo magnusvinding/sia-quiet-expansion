@@ -124,6 +124,8 @@ def raw(time: float | np.ndarray, shape: Shape) -> np.ndarray:
         )
     elif shape.family == "power":
         value = np.maximum(time - shape.start, 0) ** (shape.steps - 1)
-    else:
+    elif shape.family == "olson":
         value = 0.5 * (star_mass(time - 4.5) ** 2 - star_mass(time - 6) ** 2)
+    else:
+        raise ValueError(f"Unknown emergence family {shape.family!r} for {shape.key!r}")
     return np.where(time >= shape.start, value, 0)

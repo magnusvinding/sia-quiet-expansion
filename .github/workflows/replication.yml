@@ -148,8 +148,10 @@ jobs:
           python analysis/rebuild_full.py hanson --simulate --cache fresh/full --batches 8 --power 11 --direct-batches 2 --direct-power 2 --workers 2
       - name: Verify the redirected Appendix B CSV and UTF-8 reports
         run: python -m unittest discover -s tests -p test_standalone.py -k appendix_b -k redirected -v
-      - name: Render a surface and check DLL cleanup
-        run: python -m unittest discover -s tests -p test_standalone.py -k surface_renderer -v
+      - name: Check the surface renderer, video libraries and Windows DLL cleanup
+        env:
+          CC: gcc
+        run: python -m unittest discover -s tests -p test_standalone.py -k surface_renderer -k video_library -v
       - name: Verify the bundled results
         run: |
           python reproduce.py --verify-only

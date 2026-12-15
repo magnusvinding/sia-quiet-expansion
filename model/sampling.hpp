@@ -3,6 +3,8 @@
 #include <cstdint>
 
 namespace sia {
+inline constexpr double pi = 3.14159265358979323846;
+
 // Both samplers use the same SplitMix64 initialization and xoroshiro128+
 // stream. The half-step offset keeps uniform variates in the open interval.
 struct Random {

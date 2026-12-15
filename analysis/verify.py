@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable
 from math import comb, exp, fsum
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TypedDict
 
 import numpy as np
 import pandas as pd
@@ -167,7 +168,16 @@ def check_speeds(result: Result, check: Check) -> None:
         )
 
 
-def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weights: list[dict]) -> None:
+class OccupancyRow(TypedDict):
+    """Fields used from each archived abundance row."""
+
+    mu: float
+    cells: list[dict[str, float]]
+
+
+def check_examples(
+    tables: dict[str, pd.DataFrame], check: Check, archived_weights: list[dict[str, float]]
+) -> None:
     """Check the unrounded worked examples against other tables or separate calculations."""
     examples = calculate_examples(tables)
     diagnostic = tables["model_diagnostics"].set_index("statistic").at["stellar_mass_density", "value"]
@@ -273,14 +283,14 @@ def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weigh
     check("Worked example / FNC inside", [inside_a, inside_b], [0.75, 0.25], 1e-12, "probability", "analytic")
 
 
-def check_extended_histories(estimate: pd.Series, check: Check) -> None:
+def check_extended_histories(estimate: "pd.Series[float]", check: Check) -> None:
     """Check both archived endpoints and reconstruct the outside estimate separately."""
     endpoints = []
     for i in range(2):
         path = ROOT / f"data/hanson_small_q/extended10000_{i}.tsv"
         last = pd.read_csv(path, sep="\t").iloc[-1]
         if not np.isclose(last.q, 0.0001, rtol=1e-12, atol=0):
-            raise AssertionError(f"{path.name} did not reach q=0.0001")
+            raise ValueError(f"{path.name} did not reach q=0.0001")
         endpoints.append(last.logS)
     check(
         "Hanson extended log S at mu = 10000 and q = 0.01%",
@@ -323,7 +333,7 @@ def numerical_checks(out: Path) -> pd.DataFrame:
     def result(name: str) -> pd.DataFrame:
         return tables[name].copy()
 
-    rows = []
+    rows: list[list[object]] = []
 
     def check(
         section: str,
@@ -369,7 +379,7 @@ def numerical_checks(out: Path) -> pd.DataFrame:
     return verification_report(rows)
 
 
-def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[dict]) -> None:
+def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[OccupancyRow]) -> None:
     """Compare decision dates and fixed-speed occupation with archived simulations."""
     # Use the numerical exports from the original runs to check the derived tables.
     date_keys = ["date_Gyr", "shape", "mu0_prior", "q_prior", "speed_over_c", "condition"]
@@ -410,7 +420,7 @@ def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[di
         [[0.1, 1.0, 10.0, 100.0, 1000.0], [0.0, 0.0001, 0.1, 0.5, 0.9, 0.99, 1.0]], names=["mu", "q"]
     )
     if not fixed.set_index(["mu", "q"]).index.sort_values().equals(expected_cells):
-        raise AssertionError("Unexpected or missing cells in the Hanson occupancy table")
+        raise ValueError("Unexpected or missing cells in the Hanson occupancy table")
     joined = pair(archived, fixed, ["mu", "q"], 18)
     check(
         "Hanson stratified quiet occupation",
@@ -442,7 +452,7 @@ def check_frequencies_and_territories(result: Result, check: Check) -> None:
         [["hanson", "olson", "cook"], (10.0 ** np.arange(4, 14)).tolist()], names=["shape", "mu0"]
     )
     if not planets.set_index(["shape", "mu0"]).index.sort_values().equals(expected_grid.sort_values()):
-        raise AssertionError("Missing or repeated shape and abundance in the planet frequencies")
+        raise ValueError("Missing or repeated shape and abundance in the planet frequencies")
     scaled = planets.planets_per_civilization * planets.mu0
     check(
         "Inverse scaling of planets per civilization with abundance",
@@ -464,7 +474,7 @@ def check_frequencies_and_territories(result: Result, check: Check) -> None:
     # With 999 purely grabby runs per quiet-allowed run, the mixture gives prior B.
     allocation = result("simulation_allocation")
     if not ((allocation.grabby_runs == 999) & (allocation.quiet_allowed_runs == 1)).all():
-        raise AssertionError("Unexpected mixture in the simulation allocation")
+        raise ValueError("Unexpected mixture in the simulation allocation")
     occupation = result("eight_shape_occupancy").query("q_prior == 'B'")
     joined = pair(allocation, occupation, ["shape", "mu0_prior"], 6)
     check(
@@ -508,7 +518,7 @@ def check_frequencies_and_territories(result: Result, check: Check) -> None:
 
 
 def check_point_weights(
-    result: Result, check: Check, tables: dict[str, pd.DataFrame], low_rates: list[dict]
+    result: Result, check: Check, tables: dict[str, pd.DataFrame], low_rates: list[OccupancyRow]
 ) -> None:
     """Check controls, censored estimates and the worked examples."""
     for sh, grid, measure in (
@@ -520,7 +530,7 @@ def check_point_weights(
         t = pair(x, allpts, ["mu", "q"], len(x))
         a, b = t[measure + "_x"], t[measure + "_y"]
         if not a.isna().equals(b.isna()):
-            raise AssertionError("Censoring differs for " + grid)
+            raise ValueError("Censoring differs for " + grid)
         finite = np.isfinite(a) & (a > 0)
         check(
             sh + " positive point weights",
@@ -544,7 +554,7 @@ def check_point_weights(
         if cell["q"] == 0.1
     )
     if point.status_y != "stratified counts and exact controls" or not 0 < point.SE_y < point.SE_x:
-        raise AssertionError("Unexpected Hanson weight method or sampling error at mu=10, q=0.1")
+        raise ValueError("Unexpected Hanson weight method or sampling error at mu=10, q=0.1")
     check(
         "Hanson weight at mu=10 and q=0.1",
         point.relative_weight_y / expected_weight - 1,
@@ -555,14 +565,14 @@ def check_point_weights(
     )
     t = t.loc[~stratified]
     if not (t["status_x"] == t["status_y"]).all():
-        raise AssertionError("Changed Hanson rare-event status")
+        raise ValueError("Changed Hanson rare-event status")
     a, b = t.relative_weight_x, t.relative_weight_y
     check("Hanson positive point weights", b[a > 0] / a[a > 0] - 1, 0, 1e-9, "relative", "original histories")
     bounds = t.upper_estimate_x.notna()
     auxiliary = result("hanson_weight_bounds")
     aux = auxiliary.set_index("mu", verify_integrity=True).loc[t.loc[bounds, "mu"]]
     if not (t.loc[bounds, "q"].to_numpy() <= aux.q_aux.to_numpy()).all():
-        raise AssertionError("A Hanson threshold estimate uses a lower quiet fraction")
+        raise ValueError("A Hanson threshold estimate uses a lower quiet fraction")
     np.testing.assert_array_equal(t.loc[bounds, "q_aux_y"].to_numpy(), aux.q_aux.to_numpy())
     np.testing.assert_allclose(
         t.loc[bounds, "upper_estimate_y"].to_numpy(),
@@ -662,7 +672,7 @@ def check_percentiles(result: Result, check: Check) -> None:
         table = result(sh + "_conditional_full")
         indexed = table.set_index(list(all_keys.names), verify_integrity=True)
         if not indexed.index.sort_values().equals(all_keys) or not table["shape"].eq(sh).all():
-            raise AssertionError(f"Unexpected {sh} conditional posterior rows")
+            raise ValueError(f"Unexpected {sh} conditional posterior rows")
         exported = indexed.loc[keys, columns].to_numpy()
         with np.load(cache_source(sh) / "summary.npz") as summary:
             saved = summary["quantiles"][:, np.array(panels) - 1, :].reshape(-1, 3)
@@ -811,7 +821,7 @@ def check_outcomes(result: Result, check: Check) -> None:
             "normalization",
         )
         if g.posterior_percent.min() < -1e-9:
-            raise AssertionError("Negative posterior probability in " + name)
+            raise ValueError("Negative posterior probability in " + name)
 
 
 def check_selection(result: Result, check: Check) -> None:
@@ -850,7 +860,7 @@ def check_selection(result: Result, check: Check) -> None:
         )
     comparison = result("ssa_comparison")
     if len(comparison) != 6:
-        raise AssertionError("Expected the six SSA comparison rows from the essay")
+        raise ValueError("Expected the six SSA comparison rows from the essay")
     raw_ssa = pd.read_csv(ROOT / "original/ssa/results.csv")
     selected = raw_ssa.loc[
         (raw_ssa.reference == "our_date")
@@ -896,7 +906,7 @@ def check_selection(result: Result, check: Check) -> None:
         & (joint <= t.inside_quiet_given_evidence_pct_y + 1e-10)
         & (joint >= 0)
     ).all():
-        raise AssertionError("Invalid high-q and quiet-territory joint probability")
+        raise ValueError("Invalid high-q and quiet-territory joint probability")
     check(
         "Introductory SIA example",
         result("sia_example").posterior_percent,
@@ -922,7 +932,7 @@ def check_occupancy(result: Result, check: Check) -> None:
     )
     occ = result("hanson_small_q_checks")
     if not {"ln_outside_upper_tangent", "method"}.issubset(occ):
-        raise AssertionError("Rebuild hanson_small_q_checks.csv with the extended histories")
+        raise ValueError("Rebuild hanson_small_q_checks.csv with the extended histories")
     inside = occ.inside_probability_lower_estimate
     primary = occ.ln_outside_probability_upper_estimate
     if (
@@ -930,7 +940,7 @@ def check_occupancy(result: Result, check: Check) -> None:
         or not (inside > 0.999).all()
         or not np.allclose(inside, -np.expm1(primary), rtol=0, atol=1e-15)
     ):
-        raise AssertionError("Unexpected low-q occupancy diagnostic")
+        raise ValueError("Unexpected low-q occupancy diagnostic")
     # The extrapolations remain diagnostics even where a direct run is available.
     stress = occ.ln_outside_upper_steeper_slope
     tangent = occ.ln_outside_upper_tangent
@@ -943,11 +953,11 @@ def check_occupancy(result: Result, check: Check) -> None:
         and (occ.loc[~low, "method"] == "tempered histories").all()
         and np.array_equal(primary[~extended], tangent[~extended])
     ):
-        raise AssertionError("Unexpected small-q estimation method or interval")
+        raise ValueError("Unexpected small-q estimation method or interval")
     if not (
         (stress >= tangent).all() and (stress <= 0).all() and np.array_equal(stress[~low], tangent[~low])
     ):
-        raise AssertionError("Inconsistent small-q slope sensitivity")
+        raise ValueError("Inconsistent small-q slope sensitivity")
     by_mu = occ[low].set_index("mu", verify_integrity=True).loc[[100, 1000, 10000]]
     if not np.allclose(
         by_mu[["ln_outside_upper_tangent", "ln_outside_upper_steeper_slope"]],
@@ -959,7 +969,7 @@ def check_occupancy(result: Result, check: Check) -> None:
         rtol=0,
         atol=1e-9,
     ):
-        raise AssertionError("Unexpected small-q slope sensitivity")
+        raise ValueError("Unexpected small-q slope sensitivity")
     check_extended_histories(primary[extended], check)
     # Both high-rate cells round to 100%. The archived log estimates distinguish them.
     high = small_q.loc[[100, 1000]]
@@ -979,21 +989,21 @@ def check_occupancy(result: Result, check: Check) -> None:
             high.ln_outside_probability_or_upper, interval.ln_outside_probability_upper_estimate
         )
     ):
-        raise AssertionError("The Hanson 0.01% column disagrees with the rare-event interval estimates")
+        raise ValueError("The Hanson 0.01% column disagrees with the rare-event interval estimates")
     if not np.allclose(
         high.inside_probability_or_lower_estimate,
         -np.expm1(high.ln_outside_probability_or_upper),
         rtol=0,
         atol=1e-15,
     ):
-        raise AssertionError("Inconsistent inside and outside estimates in the Hanson 0.01% column")
+        raise ValueError("Inconsistent inside and outside estimates in the Hanson 0.01% column")
     bound = result("hanson_high_abundance_occupancy_bound")
     if sorted(bound.mu) != [5e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10] or not (bound.q_min == 0.0001).all():
-        raise AssertionError("Unexpected high-abundance occupancy grid")
+        raise ValueError("Unexpected high-abundance occupancy grid")
     # Allow for the observed quadrature change and require P(outside) below one in a billion.
     log_upper = bound.ln_outside_probability_upper + bound.absolute_quadrature_change
     if (bound.absolute_quadrature_change < 0).any() or not (log_upper < np.log(1e-9)).all():
-        raise AssertionError("High-abundance change-of-measure bound must give P(outside) < 1e-9")
+        raise ValueError("High-abundance change-of-measure bound must give P(outside) < 1e-9")
 
 
 def check_independent_estimators(result: Result, check: Check) -> None:
@@ -1013,7 +1023,7 @@ def check_independent_estimators(result: Result, check: Check) -> None:
         points = paired[(paired["shape"] == shape) & paired.separate_estimate]
         expected = 16 if shape == "olson" else 32
         if len(points) != expected:
-            raise AssertionError(f"Missing independent speed estimate for {shape}")
+            raise ValueError(f"Missing independent speed estimate for {shape}")
         check(
             shape + " speed estimators",
             points.q_ge_90_percent_primary,
@@ -1024,7 +1034,7 @@ def check_independent_estimators(result: Result, check: Check) -> None:
         )
 
 
-def verification_report(rows: list) -> pd.DataFrame:
+def verification_report(rows: list[list[object]]) -> pd.DataFrame:
     """Summarize numerical comparisons by method."""
     report = pd.DataFrame(
         rows,
@@ -1048,6 +1058,8 @@ def verification_report(rows: list) -> pd.DataFrame:
 
 def verify(results: Path, spatial_replays: int = 0, *, report_dir: Path | None = None) -> None:
     """Replace old reports and fail if any scheduled comparison fails."""
+    if not results.is_dir():
+        raise ValueError(f"Results directory does not exist or is not a directory: {results}")
     out = report_directory(results, report_dir)
     out.mkdir(parents=True, exist_ok=True)
     clear_reports(out)
@@ -1067,5 +1079,5 @@ def verify(results: Path, spatial_replays: int = 0, *, report_dir: Path | None =
     counts.to_csv(out / "verification_summary.csv")
     failures = int((report.values_checked - report.passed).sum())
     if failures:
-        raise AssertionError(f"{failures} checks failed. See {out / 'verification.csv'}")
+        raise ValueError(f"{failures} checks failed. See {out / 'verification.csv'}")
     print(f"Fresh spatial cache files compared in this invocation: {spatial_replays}.", flush=True)

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .native_support import compile_driver, require_compiler
 else:
     from native_support import compile_driver, require_compiler
@@ -183,6 +183,17 @@ class SpatialReplayTests(unittest.TestCase):
             data = np.column_stack((np.ones_like(speeds), speeds)).astype("<f8").tobytes()
             result = subprocess.run(command, input=data, capture_output=True, check=True)
             self.assertEqual(len(result.stdout), len(speeds) * 2 * 4)
+            valid = np.array([[0, 0], [3, 1]], dtype="<f8")
+            run = subprocess.run(command, input=valid.tobytes(), capture_output=True, check=True)
+            self.assertEqual(run.stdout[:8], bytes(8))
+            self.assertEqual(len(run.stdout), 16)
+            for mu, v in ((-1, 0.5), (np.inf, 0), (np.nan, 1), (1, -0.1), (1, 1.1), (1, np.nan)):
+                with self.subTest(mu=mu, v=v):
+                    record = np.array([mu, v], dtype="<f8")
+                    bad = subprocess.run(command, input=record.tobytes(), capture_output=True)
+                    self.assertNotEqual(bad.returncode, 0)
+                    self.assertIn(b"abundance or speed", bad.stderr)
+                    self.assertEqual(bad.stdout, b"")
             incomplete = subprocess.run(command, input=data[:-1], capture_output=True)
             self.assertNotEqual(incomplete.returncode, 0)
             self.assertIn(b"Incomplete", incomplete.stderr)
@@ -248,6 +259,18 @@ class SpatialReplayTests(unittest.TestCase):
                     self.assertAlmostEqual(rows[1, 3], width * np.log(10) * (8 / 9) * np.exp(-1 / 3))
                     self.assertEqual(rows[2, 9], 1.0)
                     self.assertGreater(rows[2, 3], 0.0)
+                    # Check all seven fields, including the reserved coordinate.
+                    values = (-1e-12, np.inf, 1.0001, -np.inf, -0.5, np.nan, 2.0)
+                    for column, value in enumerate(values):
+                        with self.subTest(column=column):
+                            record = inputs[0].copy()
+                            record[column] = value
+                            bad = subprocess.run(
+                                [exe, "17", *mode, work], input=record.tobytes(), capture_output=True
+                            )
+                            self.assertNotEqual(bad.returncode, 0)
+                            self.assertIn(b"finite coordinates in [0, 1]", bad.stderr)
+                            self.assertEqual(bad.stdout, b"")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from analysis import archived, fixed, hanson_rate, rebuild_full
+from analysis import archived, common, fixed, hanson_rate, rebuild_full
 from analysis.compare_results import compare_results
 from analysis.result_tables import read_table
 from model import geometry, shapes
@@ -32,6 +32,71 @@ class DataIntegrityTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.work = Path(tmp.name)
+
+    def test_unknown_selectors_cannot_silently_change_the_model(self):
+        for integral in (common.prior_density, common.prior_tail):
+            self.assertAlmostEqual(integral(9.0, "Log-uniform"), 1 / 11)
+            with self.subTest(integral=integral), self.assertRaisesRegex(ValueError, "log_uniform"):
+                integral(9.0, "log_uniform")
+        with self.assertRaisesRegex(ValueError, "log_uniform"):
+            common.exact_evidence("log_uniform")
+        with self.assertRaisesRegex(ValueError, "cook4"):
+            fixed.likelihood("cook4")
+        with self.assertRaisesRegex(ValueError, "Olson"):
+            fixed.outside_q_integrals("Olson", np.array([0.0]))
+        with self.assertRaisesRegex(ValueError, "typo"):
+            shapes.raw(6.0, shapes.Shape("bad", "bad", "typo", 5))
+
+    def test_staged_copy_is_writable_even_if_source_is_read_only(self):
+        source = self.work / "source"
+        nested = source / "model" / "inputs"
+        nested.mkdir(parents=True)
+        record = nested / "table.csv"
+        record.write_bytes(b"original")
+        try:
+            record.chmod(0o444)
+            nested.chmod(0o555)
+            nested.parent.chmod(0o555)
+            with patch.object(archived, "ORIGINAL", source):
+                staged = archived.stage(self.work, "model")
+            for path in (staged, staged / "inputs", staged / "inputs/table.csv"):
+                self.assertTrue(path.stat().st_mode & 0o200, path)
+            (staged / "inputs/table.csv").write_bytes(b"fresh")
+            self.assertEqual(record.read_bytes(), b"original")
+            self.assertFalse(record.stat().st_mode & 0o200)
+        finally:
+            nested.parent.chmod(0o755)
+            nested.chmod(0o755)
+            record.chmod(0o644)
+
+    def test_mixed_object_column_is_not_a_text_column(self):
+        table = PUBLISHED / "decision_dates.csv"
+        sample = pd.read_csv(table)
+        sample["shape"] = sample["shape"].astype(object)
+        sample.loc[0, "shape"] = 42
+        with (
+            patch("analysis.result_tables.pd.read_csv", return_value=sample),
+            self.assertRaisesRegex(ValueError, "text values in shape"),
+        ):
+            read_table(table)
+
+    def test_standalone_quantiles_require_both_olson_supplements(self):
+        rebuild_full.setup(self.work, "olson")
+        for name in rebuild_full.CACHE_FILES:
+            shutil.copyfile(rebuild_full.DEFAULT_CACHE / "olson" / name, self.work / name)
+        for supplement in ("tail_draws.txt", "broad_draws.txt"):
+            with self.subTest(supplement=supplement):
+                path = self.work / supplement
+                path.touch()
+                result = subprocess.run(
+                    [sys.executable, "correct_quantiles.py", "correct"],
+                    cwd=self.work,
+                    capture_output=True,
+                    encoding="utf-8",
+                )
+                path.unlink()
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("Both tail_draws.txt and broad_draws.txt", result.stderr)
 
     def test_bad_draws_cannot_be_filled_with_zero(self):
         jobs = pd.DataFrame({"id": [1630, 1631], "mu": [2, 0]})
@@ -197,11 +262,13 @@ class DataIntegrityTests(unittest.TestCase):
         args = Namespace(shape="hanson", direct_batches=2, direct_power=1, out=out)
         rebuild_full.setup(self.work, args.shape)
         (self.work / "draws").mkdir()
-        schedule = {"batches": [{"seeds": {}}] * 8, "power": 8, "inputs": {}}
-        (self.work / "draws/schedule.json").write_text(json.dumps(schedule), encoding="utf-8")
         (self.work / "proposal_seeds.json").write_bytes(b"[]")
         np.savez(self.work / "geometry.npz", t=np.array([1.0]))
-        np.savez(self.work / "summary.npz", mom=np.zeros(8))
+        np.savez(self.work / "proxy_groups.npz", groups=np.arange(8))
+        np.savez(self.work / "summary.npz", mom=np.zeros(8), group_hist=np.ones(8))
+        schedule = {"batches": [{"seeds": {}}] * 8, "power": 8, "inputs": {"geometry.npz": "wrong"}}
+        plan = self.work / "draws/schedule.json"
+        plan.write_text(json.dumps(schedule), encoding="utf-8")
         pd.DataFrame({"rep": [0, 1] * 24}).to_csv(self.work / "quantile_jobs.csv", index=False)
         (self.work / "spatial_draws.txt").write_bytes(b"")
 
@@ -209,6 +276,12 @@ class DataIntegrityTests(unittest.TestCase):
             (target / table.name).write_bytes(b"fresh")
 
         with patch.object(rebuild_full, "export", side_effect=write_table):
+            with self.assertRaisesRegex(ValueError, "sampled geometry"):
+                rebuild_full.publish_cache(self.work, cache, args)
+            self.assertFalse(cache.exists())
+            self.assertEqual(table.read_bytes(), b"previous")
+            schedule["inputs"]["geometry.npz"] = rebuild_full.checksum(self.work / "geometry.npz")
+            plan.write_text(json.dumps(schedule), encoding="utf-8")
             with (
                 patch.object(Path, "rename", side_effect=OSError("rename failed")),
                 self.assertRaisesRegex(OSError, "rename failed"),
@@ -219,8 +292,27 @@ class DataIntegrityTests(unittest.TestCase):
             rebuild_full.publish_cache(self.work, cache, args)
         self.assertEqual(table.read_bytes(), b"fresh")
         self.assertEqual((cache / table.name).read_bytes(), table.read_bytes())
+        for name in ("geometry.npz", "proxy_groups.npz"):
+            self.assertEqual((self.work / name).read_bytes(), (cache / name).read_bytes())
+        with np.load(cache / "summary.npz") as summary:
+            self.assertEqual(summary.files, ["mom"])
+            np.testing.assert_array_equal(summary["mom"], np.zeros(8))
         manifest = json.loads((cache / rebuild_full.MANIFEST).read_text(encoding="utf-8"))
         self.assertEqual(manifest["source_sha256"], rebuild_full.source_checksums(self.work, args.shape))
+
+    def test_explicit_work_does_not_require_a_system_temp_directory(self):
+        work = self.work / "retained"
+        argv = ["rebuild_full.py", "hanson", "--work", str(work), "--out", str(self.work / "out")]
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(rebuild_full.tempfile, "TemporaryDirectory", side_effect=AssertionError),
+            patch.object(rebuild_full, "replay") as replay,
+            patch.object(rebuild_full, "export") as export,
+        ):
+            rebuild_full.main()
+        self.assertTrue(work.is_dir())
+        replay.assert_called_once_with(work.resolve(), "hanson", ROOT / "data/full/hanson")
+        export.assert_called_once_with(work.resolve(), "hanson", (self.work / "out").resolve())
 
     def test_changed_raw_batch_and_settings_invalidate_summary(self):
         path = self.work / "batch-000.bin"
@@ -306,6 +398,15 @@ class DataIntegrityTests(unittest.TestCase):
     def test_comparison_requires_independent_results(self):
         with self.assertRaisesRegex(ValueError, "itself"):
             compare_results(PUBLISHED)
+        # A wheel can be run from another checkout, where samefile() alone
+        # cannot distinguish bundled results from a genuine regeneration.
+        (self.work / "analysis").mkdir()
+        (self.work / "analysis/scientific_outputs.txt").touch()
+        other = self.work / "replication_results"
+        (other / "nested").mkdir(parents=True)
+        for directory in (other, other / "nested"):
+            with self.subTest(directory=directory), self.assertRaisesRegex(ValueError, "bundled results"):
+                compare_results(directory)
         missing = self.work / "missing"
         run = subprocess.run(
             [sys.executable, ROOT / "analysis/compare_results.py", missing],

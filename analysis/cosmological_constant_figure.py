@@ -499,8 +499,8 @@ def main(argv: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
-    if not TYPE_CHECKING and not __package__:
-        from _checkout import source_package
+    if not TYPE_CHECKING and __spec__ is None:
+        from _checkout import source_spec
 
-        __package__ = source_package()
+        __spec__ = source_spec(__file__)
     main()

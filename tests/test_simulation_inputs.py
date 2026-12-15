@@ -16,7 +16,7 @@ from analysis import archived, rebuild_full
 from analysis.common import ROOT
 from original.cook_grid.run_first import FIRST_JOBS, read_first_batch
 
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .native_support import require_compiler
 else:
     from native_support import require_compiler

@@ -5,7 +5,7 @@ import os
 import subprocess
 import tempfile
 
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .inputs.histograms import SEEDS, SPEEDS, read_histogram, read_schedule
 else:
     from inputs.histograms import SEEDS, SPEEDS, read_histogram, read_schedule

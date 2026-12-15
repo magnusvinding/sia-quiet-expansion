@@ -137,6 +137,11 @@ inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear
     ConditionalProbe inner(cone, seed + 111391), outer(cone, seed + 529043);
     std::array<double, 7> inputs;
     while (std::cin.read(reinterpret_cast<char *>(inputs.data()), sizeof(inputs))) {
+        // All seven Sobol coordinates are in the unit interval, even when a
+        // mode uses only a subset. Explicit endpoints are valid for probes.
+        for (const double u : inputs)
+            if (!(u >= 0. && u <= 1.))
+                throw std::invalid_argument("Spatial sampler needs finite coordinates in [0, 1]");
         const double y = log_span * inputs[0] - 2.;
         const double mu = y < -1. ? .1 * (y + 2) : std::pow(10., y);
         const double jac = y < -1. ? linear_jacobian : log_span * std::log(10.) * mu;

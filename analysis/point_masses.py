@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/point_masses.py
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/point_masses.py
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .common import LN10, PRIORS, prior_tail
 from .fixed import likelihood, quadrature

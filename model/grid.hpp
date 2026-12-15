@@ -121,9 +121,10 @@ struct Domain {
     std::vector<Node> tree;
     std::vector<Accepted> events;
     Domain(double r, double spacing) : radius(r) {
-        if (!(r > 0 && std::isfinite(2 * r) && spacing > 0 && std::isfinite(spacing)))
+        if (!(r > 0 && r <= std::numeric_limits<double>::max() / 2 && spacing > 0 && std::isfinite(spacing)))
             throw std::invalid_argument("Invalid grid radius or spacing");
-        const auto ratio = std::clamp(2 * r / spacing, 2., 64.);
+        // Clamp before dividing so even a subnormal spacing cannot overflow.
+        const double ratio = spacing >= r ? 2. : (spacing <= r / 32 ? 64. : 2 * r / spacing);
         depth = static_cast<int>(std::round(std::log2(ratio)));
         n = 1 << depth;
         width = 2 * r / n;
@@ -314,11 +315,11 @@ inline int run_grid(int argc, char **argv, const std::string &file) {
     const std::filesystem::path inputs = argc == 7 ? cli_path(argc, argv, 6) : ".";
     const Lookup lookup(.5, inputs / file);
     const auto grid = read_grid(inputs);
-    const int id = std::stoi(argv[2]), tries = std::stoi(argv[3]);
+    const int id = cli_integer<int>(argv[2]), tries = cli_integer<int>(argv[3]);
     const bool fixed = std::string(argv[1]) == "fixed";
     if (id < 0 || tries < 1 || (!fixed && static_cast<std::size_t>(id) >= grid.size()))
         throw std::runtime_error("Invalid grid index or trial count");
-    const auto seed = std::stoull(argv[4]);
+    const auto seed = cli_integer<std::uint64_t>(argv[4]);
     SampleOutput out(cli_path(argc, argv, 5));
     Simulation sim(lookup, grid[fixed ? 0 : static_cast<std::size_t>(id)], seed);
     for (int i = 0; i < tries; ++i)

@@ -1,6 +1,7 @@
 """Shared pieces for the emergence-rate and same-universe videos: cosmology, emergence shape, drawing helpers, encoding."""
 
 import os
+from contextlib import contextmanager
 import pathlib
 import subprocess
 import ctypes
@@ -94,23 +95,40 @@ def launch_stats(mu, dim=3, v=0.5):
     )
 
 
+def _cleanup_library(handle, tmp):
+    """Windows holds the file open until its last library handle is released."""
+    if os.name == "nt":
+        from ctypes import wintypes
+
+        release = ctypes.WinDLL("kernel32", use_last_error=True).FreeLibrary
+        release.argtypes = [wintypes.HMODULE]
+        release.restype = wintypes.BOOL
+        if not release(handle):
+            raise ctypes.WinError(ctypes.get_last_error())
+    tmp.cleanup()
+
+
 @lru_cache(None)
 def build(name):
     """Compile and load a private shared library for this process."""
-    compiler = os.environ.get("CC") or "cc"
-    link = "-dynamiclib" if sys.platform == "darwin" else "-shared"
+    compiler = os.environ.get("CC") or ("gcc" if os.name == "nt" else "cc")
+    if os.name == "nt":
+        suffix, flags = ".dll", ["-shared"]
+    elif sys.platform == "darwin":
+        suffix, flags = ".dylib", ["-dynamiclib", "-fPIC"]
+    else:
+        suffix, flags = ".so", ["-shared", "-fPIC"]
     # Keep symbols available to debuggers for the lifetime of the loaded library.
     tmp = tempfile.TemporaryDirectory()
     try:
-        library = pathlib.Path(tmp.name) / f"lib{name}.so"
+        library = pathlib.Path(tmp.name) / f"lib{name}{suffix}"
         try:
             subprocess.run(
                 [
                     compiler,
                     "-O3",
                     "-std=c99",
-                    link,
-                    "-fPIC",
+                    *flags,
                     "-o",
                     str(library),
                     str(LIB / f"{name}.c"),
@@ -126,7 +144,9 @@ def build(name):
     except BaseException:
         tmp.cleanup()
         raise
-    weakref.finalize(loaded, tmp.cleanup)
+    # Keep only the numeric handle in the callback. A reference to the CDLL
+    # would keep the library and any bound functions alive indefinitely.
+    weakref.finalize(loaded, _cleanup_library, loaded._handle, tmp)
     return loaded
 
 
@@ -196,14 +216,20 @@ def sig(x, n=2):
 
 
 # ---------- encoding ----------
+@contextmanager
+def _staged_video(path):
+    """Keep concurrent encoders' partial files separate and publish only completed output."""
+    target = pathlib.Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        tmp = pathlib.Path(folder) / "video.mp4"
+        yield tmp
+        os.replace(tmp, target)
+
+
 def encode(frames, path):
-    tmp = pathlib.Path(str(path) + ".part.mp4")
-    try:
-        count = _encode_frames(frames, tmp)
-        os.replace(tmp, path)
-        return count
-    finally:
-        tmp.unlink(missing_ok=True)
+    with _staged_video(path) as tmp:
+        return _encode_frames(frames, tmp)
 
 
 def _encode_frames(frames, tmp):
@@ -239,7 +265,10 @@ def _encode_frames(frames, tmp):
     ) as p:
         n = 0
         for fr in frames:
-            p.stdin.write(np.ascontiguousarray(fr).tobytes())
+            frame = np.asarray(fr)
+            if frame.shape != (FH, FW, 3) or frame.dtype != np.uint8:
+                raise ValueError(f"Frame {n} must have shape {(FH, FW, 3)} and dtype uint8")
+            p.stdin.write(np.ascontiguousarray(frame).tobytes())
             n += 1
     if p.returncode:
         raise RuntimeError(f"FFmpeg failed to encode {tmp}")
@@ -254,21 +283,17 @@ def concat(parts, out):
     if any("\n" in p.name or "\r" in p.name for p in paths):
         raise ValueError("Scene names cannot contain line breaks")
     # FFmpeg uses single quotes and a backslash outside a quote to escape it.
-    tmp = str(out) + ".part.mp4"
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
-                                     dir=paths[0].parent, delete=False) as handle:
+    with _staged_video(out) as tmp, tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="\n", dir=paths[0].parent, delete_on_close=False
+    ) as handle:
         manifest = pathlib.Path(handle.name)
         for part in paths:
             escaped = part.name.replace("'", "'\\''")
             handle.write(f"file '{escaped}'\n")
-    try:
+        handle.close()
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat",
                         "-safe", "0", "-i", str(manifest), "-c", "copy",
                         "-movflags", "+faststart", tmp], check=True)
-        os.replace(tmp, out)
-    finally:
-        manifest.unlink(missing_ok=True)
-        pathlib.Path(tmp).unlink(missing_ok=True)
 
 
 def stills(path, times, tag):

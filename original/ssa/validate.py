@@ -1,11 +1,16 @@
 """Cross-check SSA with direct prior integration and a small-cone forward simulation."""
 import argparse
 import json
+import os
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
+
+if __name__ == "__main__":
+    for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[variable] = "1"
 
 import run as s
 import numpy as np
@@ -148,6 +153,8 @@ def validate(work):
     s.compile_sampler(s.HERE / "forward_check.cpp", s.executable_path(work, "forward_check"))
     radii = write_radius_quantiles(work)
     batches = 24
+    # Initialize the shared Sobol direction numbers before workers start.
+    qmc.Sobol(7, scramble=False, bits=52, seed=1)
     with ThreadPoolExecutor(4) as pool:
         data = np.asarray(list(pool.map(partial(forward_batch, work, radii), range(batches))))
     diff = data[:, 0, :] - data[:, 1, :]

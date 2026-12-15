@@ -171,7 +171,6 @@ struct Sampler {
 };
 
 inline double gaussian_primitive(double z) {
-    constexpr double pi = 3.14159265358979323846;
     return .5 * z * std::erfc(-z / std::sqrt(2.)) + std::exp(-.5 * z * z) / std::sqrt(2 * pi);
 }
 
@@ -180,8 +179,8 @@ inline int run_probe(int argc, char **argv) try {
         std::cerr << "Usage: " << argv[0] << " BATCH PER_CELL LO_ARM HI_ARM [INPUT_DIR]\n";
         return 1;
     }
-    int batch = std::stoi(argv[1]), per_cell = std::stoi(argv[2]);
-    int loarm = std::stoi(argv[3]), hiarm = std::stoi(argv[4]);
+    int batch = cli_integer<int>(argv[1]), per_cell = cli_integer<int>(argv[2]);
+    int loarm = cli_integer<int>(argv[3]), hiarm = cli_integer<int>(argv[4]);
     if (batch < 0 || per_cell < 1 || loarm < 0 || hiarm <= loarm || hiarm > 7)
         throw std::runtime_error("Invalid batch, sample size or arm range");
     Cone cone(argc == 6 ? cli_path(argc, argv, 5) : ".");

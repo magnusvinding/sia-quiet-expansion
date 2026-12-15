@@ -27,10 +27,10 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter, NullFormatter
 
-if not TYPE_CHECKING and not __package__:
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .paths import PUBLISHED, figure_directory
 

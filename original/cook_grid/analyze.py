@@ -16,7 +16,7 @@ from run import tasks
 from run_first import FIRST_JOBS, read_first_batch
 
 OUT=Path('results')
-GRID=np.loadtxt('grid.txt')
+GRID=np.loadtxt('grid.txt', encoding='utf-8')
 X=GRID[:,1]; MUS=GRID[:,2]; MEAN=GRID[:,3]
 Q=np.array([0.,.0001,.01,.1,.5,.9,.99,.999,.9999,.99999,.999999,.9999999,1.])
 EDGES=np.array([0.,.1,.5,.9,.99,.999,.9999,.99999,.999999,.9999999,1.])

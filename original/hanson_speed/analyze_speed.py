@@ -5,6 +5,7 @@ integrals are exact per history. Simulation estimates use the exact mean K
 as a control variate; high-count kernels use the inverse-mean expansion,
 whose influence is tested separately. Results are numerical estimates.
 """
+import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
@@ -191,6 +192,14 @@ def posterior(rows):
     return res
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-nodes", action="store_true", help="integrate the saved node_results.json")
+    args = parser.parse_args()
+    if args.from_nodes:
+        nodes = json.loads((ROOT / "node_results.json").read_text(encoding="utf-8"))
+        results = posterior(integrate(nodes))
+        (ROOT / "all-speeds.json").write_text(json.dumps(results, allow_nan=False), encoding="utf-8")
+        return
     try:
         nodes = load_nodes()
     except (OSError, ValueError) as error:
