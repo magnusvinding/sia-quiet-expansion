@@ -1,5 +1,6 @@
 """Check the sdist against tracked sources and the wheel against replay inputs."""
 
+import hashlib
 import subprocess
 import sys
 import tarfile
@@ -39,6 +40,14 @@ def check_distribution(directory: Path) -> None:
             and not p.endswith((".md", ".gitignore"))
         }
         require_files(inputs, {p.removeprefix("sia_quiet_expansion/") for p in archive.namelist()}, wheel)
+        manifest = archive.read("sia_quiet_expansion/SHA256SUMS")
+        if manifest != (ROOT / "SHA256SUMS").read_bytes():
+            raise ValueError("The packaged binary manifest differs from the checked-out copy")
+        for line in manifest.decode("utf-8").splitlines():
+            expected_hash, path = line.split("  ", 1)
+            with archive.open("sia_quiet_expansion/" + path) as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != expected_hash:
+                    raise ValueError(f"Incorrect binary input in wheel: {path}")
         (metadata,) = (p for p in archive.namelist() if p.endswith(".dist-info/METADATA"))
         headers = BytesParser().parsebytes(archive.read(metadata), headersonly=True)
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]

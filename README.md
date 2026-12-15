@@ -114,7 +114,7 @@ clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 
 [requirements.in](requirements.in) specifies the directly tested versions. Keep the lower bounds in [pyproject.toml](pyproject.toml) in sync. Regenerate [requirements.txt](requirements.txt) with the `uv pip compile` command at its top to pin the full runtime environment. After changing that file or [requirements-dev.txt](requirements-dev.txt), use the command at the top of [requirements-ci.txt](requirements-ci.txt) to refresh the SHA-256 hashes for the combined environment.
 
-CI builds the source archive, checks the packaged files and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 51 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
+CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 51 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the checkout.
 
