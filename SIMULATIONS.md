@@ -37,7 +37,7 @@ Some historical directories retain local copies of the Cook rate model or the Ha
 
 ## Self-Sampling Assumption
 
-Run these commands from the repository root to regenerate the SSA estimates and compare them with the archived rows. The middle command also runs a [separate forward simulation](original/ssa/README.md#independent-checks-and-supplementary-runs) for SIA and same-date SSA across all three benchmark shapes at μ ≤ 30. The [SSA guide](original/ssa/) gives the likelihood, parameter choices and six-row comparison with SIA.
+Run these commands from the repository root to regenerate the SSA estimates and compare them with the archived rows. The middle command also runs a [separate forward simulation](original/ssa/README.md#independent-checks-and-supplementary-runs) for all three benchmark shapes. It checks SIA and same-date SSA over μ ≤ 30 and tests the fixed-speed calculation at μ = 1,000 and 100,000. The [SSA guide](original/ssa/) gives the likelihood, parameter choices and six-row comparison with SIA.
 
 ```sh
 python original/ssa/run.py

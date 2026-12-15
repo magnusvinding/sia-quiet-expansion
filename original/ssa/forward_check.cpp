@@ -1,4 +1,4 @@
-// Small-cone SIA and SSA cross-check. Generate every potential origin and test earlier fronts directly.
+// SIA and SSA cross-check. Generate every potential origin and test earlier fronts directly.
 #include "../../model/binary_stdio.hpp"
 #include <algorithm>
 #include <array>
@@ -38,7 +38,10 @@ int main(int argc, char** argv) try {
         origins.clear();
         bool reached = false;
         for (int i = 0; i < n; ++i) {
-            double index = unit(rng) * (radii.size() - 1);
+            // Invert the quadratic probability grid in forward_geometry.py.
+            const double u = unit(rng);
+            const double xq = u <= .5 ? std::sqrt(.5 * u) : 1. - std::sqrt(.5 * (1. - u));
+            const double index = xq * (radii.size() - 1);
             int j = std::min(static_cast<int>(index), static_cast<int>(radii.size()) - 2);
             double r = radii[j] + (index - j) * (radii[j + 1] - radii[j]);
             double x, y, z, d2;
