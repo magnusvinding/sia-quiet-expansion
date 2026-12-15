@@ -59,7 +59,7 @@ def build(points=200001):
         'cosmology_grid_points':points,
         'model':'homogeneous Poisson potential launches; equal speeds; first arrival; persistent quietness; perfect loud detection; observer yield preserved',
     }
-    (ROOT/'config.json').write_text(json.dumps(cfg,indent=2)+'\n')
+    (ROOT/'config.json').write_text(json.dumps(cfg,indent=2)+'\n', encoding="utf-8")
     np.savez(ROOT/'cosmology_grid.npz',a=a,t=t,eta=eta,chi=chi,cdf=cdf)
     print(json.dumps(cfg,indent=2))
 

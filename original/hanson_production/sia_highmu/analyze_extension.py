@@ -31,9 +31,9 @@ def estimate(halves,mu,EK,q):
         coef=fit(X[1-i],Y[1-i],Ns[1-i])
         adjusted.append(Y[i]-X[i]@coef)
     N=sum(n.sum() for n in Ns)
-    m=sum(np.dot(n,y) for n,y in zip(Ns,adjusted))/N
+    m=sum(np.dot(n,y) for n,y in zip(Ns,adjusted, strict=True))/N
     S=1+m
-    var=sum(np.dot(n,(y-m)**2) for n,y in zip(Ns,adjusted))/(N-1)
+    var=sum(np.dot(n,(y-m)**2) for n,y in zip(Ns,adjusted, strict=True))/(N-1)
     se=np.sqrt(max(0,var)/N)
     # For tiny S, estimating 1+expm1 is numerically inappropriate. Use direct
     # exponentials and only the K control, or raw sampling if CV is unhelpful.
@@ -43,22 +43,23 @@ def estimate(halves,mu,EK,q):
         for i in (0,1):
             coef=fit(X[1-i],direct[1-i],Ns[1-i])
             adj.append(direct[i]-X[i]@coef)
-        S=sum(np.dot(n,y) for n,y in zip(Ns,adj))/N
-        var=sum(np.dot(n,(y-S)**2) for n,y in zip(Ns,adj))/(N-1)
+        S=sum(np.dot(n,y) for n,y in zip(Ns,adj, strict=True))/N
+        var=sum(np.dot(n,(y-S)**2) for n,y in zip(Ns,adj, strict=True))/(N-1)
         se=np.sqrt(max(0,var)/N)
     k=np.concatenate([h[:,0] for h in halves]);counts=np.concatenate(Ns)
     z=np.log(q)*k;lograw=logsumexp(z+np.log(counts))-np.log(N)
     ess=np.exp(2*logsumexp(z+np.log(counts))-logsumexp(2*z+np.log(counts)))
     raw_se=np.exp(lograw)*np.sqrt(max(0,N/ess-1)/(N-1))
     return dict(S=float(S),S_SE=float(se),raw_S=float(np.exp(lograw)),raw_S_SE=float(raw_se),raw_ESS=float(ess),samples=int(N),
-                raw_by_seed=[float(np.dot(n,np.exp(np.log(q)*h[:,0]))/n.sum()) for h,n in zip(halves,Ns)])
+                raw_by_seed=[float(np.dot(n,np.exp(np.log(q)*h[:,0]))/n.sum()) for h,n in zip(halves,Ns, strict=True)])
 
 def main():
     import sys
     sys.path.insert(0, str(ROOT.parent))
     from history_files import production_histories
-    geom=json.loads((ROOT/'geometry.json').read_text())
-    hist=np.load(PRIOR/'history_summaries.npz')
+    geom=json.loads((ROOT/'geometry.json').read_text(encoding="utf-8"))
+    with np.load(PRIOR/'history_summaries.npz') as archive:
+        hist = dict(archive)
     rows=[];checks=[]
     for g in geom:
         mu=g['mu']
@@ -84,7 +85,7 @@ def main():
             r['late_origin_mean_bound']=g['tail_EK'] if mu>10000 else 0
             rows.append(r)
     out=dict(normalization='W relative to mu=1,q=0: exp(1)*mu*E[q^K]',q_values=QS,results=rows,mean_count_checks=checks)
-    (ROOT/'results.json').write_text(json.dumps(out,indent=2)+'\n')
+    (ROOT/'results.json').write_text(json.dumps(out,indent=2)+'\n', encoding="utf-8")
     for c in checks:print('CHECK',c)
     for r in rows:
         print(f"mu={r['mu']:g} q={r['q']:g} Wrel={r['relative_weight']:.9g} SE={r['relative_weight_SE']:.3g} ESS={r['raw_ESS']:.1f}")

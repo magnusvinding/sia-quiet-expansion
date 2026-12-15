@@ -1,5 +1,6 @@
 from pathlib import Path
-import json,math
+import json
+import math
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
@@ -7,8 +8,8 @@ from prepare_cosmology import dt_da,deta_da
 
 ROOT=Path(__file__).resolve().parent
 def main():
-    c=json.loads((ROOT/'config.json').read_text());g=json.loads((ROOT/'geometry.json').read_text())
-    r=json.loads((ROOT/'results.json').read_text());checks=[]
+    c=json.loads((ROOT/'config.json').read_text(encoding="utf-8"));g=json.loads((ROOT/'geometry.json').read_text(encoding="utf-8"))
+    r=json.loads((ROOT/'results.json').read_text(encoding="utf-8"));checks=[]
     for row in g:
         mu=row['mu'];x=np.loadtxt(ROOT/f'base{mu:g}.tsv',skiprows=1)
         more=ROOT/f'base{mu:g}_more.tsv'
@@ -23,7 +24,7 @@ def main():
         chi=quad(deta_da,a,1,epsabs=1e-11,epsrel=1e-11)[0]
         return ((time(a)-5)/(c['t0_Gyr']-5))**5*(4*np.pi/3)*chi**3*dt_da(a)
     kap=quad(integrand,a5,1,epsabs=1e-9,epsrel=1e-11)[0]
-    b=json.loads((ROOT/'first_origin_bounds.json').read_text())
+    b=json.loads((ROOT/'first_origin_bounds.json').read_text(encoding="utf-8"))
     qdiff=max(abs(b['160'][k]/b['224'][k]-1) for k in b['160'])
     v0=np.loadtxt(ROOT/'check_v0.tsv',skiprows=1)
     vz=[dict(q=float(z[1]),estimate_logS=float(z[2]),exact_logS=float(-10*(1-z[1])))
@@ -70,7 +71,7 @@ def main():
         bound_protocol='Four fixed-schedule batches at mu=1000 and two at mu=10000, averaged on the linear normalizer scale; alpha=0.05/7 for the seven prespecified cells.',
         note='Passing deterministic and ordinary-Monte-Carlo checks does not certify convergence of rare-event point estimates.',
         consistency_checks_passed=True)
-    (ROOT/'validation.json').write_text(json.dumps(out,indent=2)+'\n')
+    (ROOT/'validation.json').write_text(json.dumps(out,indent=2)+'\n', encoding="utf-8")
     print('Consistency checks passed; rare cells remain reported as bounds.')
     return out
 if __name__=='__main__':main()

@@ -1,6 +1,7 @@
 """Rebuild the affected table quantities on the retained radiation cosmology."""
 from pathlib import Path
-import json, sys
+import json
+import sys
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.integrate import quad
@@ -11,8 +12,9 @@ from scipy.stats import poisson
 ROOT = Path(__file__).resolve().parent
 BASE = ROOT.parent
 SOURCE = ROOT/'inputs/retained_cosmology'
-CFG = json.loads((SOURCE/'config.json').read_text())
-D = np.load(SOURCE/'cosmology_grid.npz')
+CFG = json.loads((SOURCE/'config.json').read_text(encoding="utf-8"))
+with np.load(SOURCE/'cosmology_grid.npz') as archive:
+    D = {key: archive[key] for key in ('cdf', 'eta', 't')}
 T0, TMIN, V = CFG['t0_Gyr'], 5., .5
 ETA = PchipInterpolator(D['t'], D['eta'])
 E0 = float(ETA(T0))
@@ -46,10 +48,11 @@ def structural():
     # Retain the documented mu/A calibration to match the posterior inputs.
     for mu in MUS:
         A=mu/CFG['kappa_Gly3_Gyr']
-        launch=lambda t:A*base(t)*np.exp(-A*V**3*cone(t))
+        def launch(t, A=A):
+            return A*base(t)*np.exp(-A*V**3*cone(t))
         ek=quad(launch,TMIN,T0,epsabs=1e-8,epsrel=2e-10)[0]
-        median=brentq(lambda b:quad(launch,TMIN,b,epsabs=1e-8,epsrel=2e-10)[0]-ek/2,TMIN,T0)
-        density=quad(lambda t:A*h(t)*np.exp(-A*V**3*cone(t)),TMIN,T0,epsabs=1e-10,epsrel=2e-10)[0]
+        median=brentq(lambda b, launch=launch, ek=ek:quad(launch,TMIN,b,epsabs=1e-8,epsrel=2e-10)[0]-ek/2,TMIN,T0)
+        density=quad(lambda t, A=A:A*h(t)*np.exp(-A*V**3*cone(t)),TMIN,T0,epsabs=1e-10,epsrel=2e-10)[0]
         native=A*(T0-TMIN)/6/density-1
         claim=-np.expm1(-mu/8)
         mw_density=172931.3073611864
@@ -60,12 +63,12 @@ def structural():
         row=dict(mu=mu,A=A,expected_K=ek,median_PLC_launch_Gyr=median,actual_launch_density=density,mean_native_per_quiet_territory=native,claimed_fraction=claim,mean_controlled_MW_equivalents=mw_controlled,potential_civs_per_MW=civ_per_mw)
         rows.append(row)
         print(json.dumps(row),flush=True)
-    (ROOT/'structural.json').write_text(json.dumps(dict(config=CFG,mu_per_A=CFG['kappa_Gly3_Gyr'],quadrature_mu_per_A=C0,rows=rows),indent=2))
+    (ROOT/'structural.json').write_text(json.dumps(dict(config=CFG,mu_per_A=CFG['kappa_Gly3_Gyr'],quadrature_mu_per_A=C0,rows=rows),indent=2), encoding="utf-8")
 
 def one_launch(n):
     z,w=roots_legendre(n);z=(z+1)/2;w=w/2
     mus=np.array([.1,1.,10.]);logs=[[],[]]
-    for b,wb in zip(TMIN+(T0-TMIN)*z,(T0-TMIN)*w):
+    for b,wb in zip(TMIN+(T0-TMIN)*z,(T0-TMIN)*w, strict=True):
         eb=ETA(b);lb=E0-eb
         tt=b+(T0-b)*z;ww=(T0-b)*w*h(tt)
         big=(E0-ETA(tt))[None,:];small=(V*(ETA(tt)-eb))[None,:]
@@ -82,14 +85,14 @@ def one_launch(n):
     for i,mu in enumerate(mus):
         logp=[float(logsumexp(np.concatenate([b[i] for b in logs[j]]))) for j in [0,1]]
         rows.append(dict(mu=float(mu),P_K1_J1=float(np.exp(logp[0])),P_K1_J0=float(np.exp(logp[1]))))
-    (ROOT/f'one_launch_{n}.json').write_text(json.dumps(dict(n=n,rows=rows),indent=2))
+    (ROOT/f'one_launch_{n}.json').write_text(json.dumps(dict(n=n,rows=rows),indent=2), encoding="utf-8")
     print(json.dumps(rows,indent=2))
 
 def combine():
     files=[ROOT / f'strata_run_{seed}.json' for seed in (2026111701, 2026111702)]
-    runs=[json.loads(p.read_text()) for p in files]
+    runs=[json.loads(p.read_text(encoding="utf-8")) for p in files]
     total=sum(r['reps'] for r in runs)
-    p1rows=json.loads((ROOT/'one_launch_512.json').read_text())['rows']
+    p1rows=json.loads((ROOT/'one_launch_512.json').read_text(encoding="utf-8"))['rows']
     outputs=[]
     for mu in [.1,1.,10.]:
         prob=np.zeros((43,2))
@@ -112,7 +115,7 @@ def combine():
             FQ=float((power*prob[:,1]).sum())
             cells.append(dict(q=q,empty_sky_probability=F,quiet_probability=FQ/F,relative_SIA_weight=float(np.e*mu*F)))
         outputs.append(dict(mu=mu,cells=cells,raw_claim=float(raw[:,1].sum()),exact_claim=float(claim),poisson_tail=float(poisson.sf(42,mu))))
-    (ROOT/'quiet_probabilities.json').write_text(json.dumps(dict(samples_per_N=total,run_files=[p.name for p in files],rows=outputs),indent=2))
+    (ROOT/'quiet_probabilities.json').write_text(json.dumps(dict(samples_per_N=total,run_files=[p.name for p in files],rows=outputs),indent=2), encoding="utf-8")
     print(json.dumps(outputs,indent=2))
 
 if __name__=='__main__':

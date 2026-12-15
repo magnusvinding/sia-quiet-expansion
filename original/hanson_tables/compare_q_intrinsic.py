@@ -10,9 +10,11 @@ DATA=ROOT.parent/'hanson_grid'
 
 
 def main():
-    meta=json.loads((DATA/'history_metadata.json').read_text())
-    hist=np.load(DATA/'launch_histograms.npz');means=np.load(DATA/'mean_count_grid.npz')
-    expected=PchipInterpolator(means['log10_mu'],np.log(means['expected_K']))
+    meta=json.loads((DATA/'history_metadata.json').read_text(encoding="utf-8"))
+    with np.load(DATA/'launch_histograms.npz') as archive:
+        hist = dict(archive)
+    with np.load(DATA/'mean_count_grid.npz') as means:
+        expected=PchipInterpolator(means['log10_mu'],np.log(means['expected_K']))
     ys=np.array([r['log10_mu'] for r in meta]);den=np.exp(-.1)-np.exp(-1e10)
 
     def fixed_q(q,order=48):
@@ -30,8 +32,8 @@ def main():
             nodes.append(y);correction.append(np.log(ratio))
         curve=PchipInterpolator(nodes,correction,extrapolate=True)
         x,w=leggauss(order);knots=np.unique(np.r_[ys,np.arange(-1,11)])
-        y=np.concatenate([(a+b)/2+(b-a)*x/2 for a,b in zip(knots[:-1],knots[1:])])
-        weights=np.concatenate([(b-a)*w/2 for a,b in zip(knots[:-1],knots[1:])])
+        y=np.concatenate([(a+b)/2+(b-a)*x/2 for a,b in zip(knots[:-1],knots[1:], strict=True)])
+        weights=np.concatenate([(b-a)*w/2 for a,b in zip(knots[:-1],knots[1:], strict=True)])
         mu=10**y;plus=-np.expm1(-mu);m=np.exp(expected(y))/plus
         logc=np.clip(curve(np.minimum(y,nodes[-1])),0,300)
         F=np.exp(-mu)+plus*np.exp(np.clip(s*m+logc,-745,700))
@@ -49,7 +51,7 @@ def main():
             raise ValueError("Matched intrinsic weight exceeds quiet weight")
         row=dict(fraction=f,intrinsic_weight=float(intrinsic),quiet_weight=quiet,ratio=quiet/intrinsic,quadrature_relative_change=quiet/check-1)
         rows.append(row);print(json.dumps(row),flush=True)
-    (ROOT/'q_vs_intrinsic.json').write_text(json.dumps(dict(mu0_prior='continuous log-uniform on [0.1,1e10]',source='retained radiation-inclusive 53-node histograms; fixed-q mean-controlled kernels; PCHIP correction interpolation',rows=rows),indent=2))
+    (ROOT/'q_vs_intrinsic.json').write_text(json.dumps(dict(mu0_prior='continuous log-uniform on [0.1,1e10]',source='retained radiation-inclusive 53-node histograms; fixed-q mean-controlled kernels; PCHIP correction interpolation',rows=rows),indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

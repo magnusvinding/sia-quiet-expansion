@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent
 
 
 def main():
-    source=json.loads((ROOT/'outcome_results.json').read_text())
+    source=json.loads((ROOT/'outcome_results.json').read_text(encoding="utf-8"))
     FIELDS=['P_intrinsic_inside_quiet','P_prevented_by_quiet',
             'P_intrinsic_outside_quiet','P_initiates_expansion']
     rows=[]
@@ -47,8 +47,8 @@ def main():
               checks={'maximum_identity_residual':max(errors),'all_probabilities_in_unit_interval':True,
                       'three_previous_probabilities_recovered_by_merging_intrinsic_categories':True,
                       'no_additional_expansion_simulations':True})
-    (ROOT/'four_outcome_results.json').write_text(json.dumps(data,indent=2)+'\n')
-    with (ROOT/'four_outcome_probabilities.csv').open('w',newline='') as f:
+    (ROOT/'four_outcome_results.json').write_text(json.dumps(data,indent=2)+'\n', encoding="utf-8")
+    with (ROOT/'four_outcome_probabilities.csv').open('w',newline='', encoding="utf-8") as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
     for r in rows:
         print(r['mu0_prior'],r['q_prior'],*[round(100*r[k],7) for k in FIELDS])

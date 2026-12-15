@@ -8,8 +8,8 @@ ROOT=Path(__file__).resolve().parent
 
 
 def main():
-    runs=[json.loads(p.read_text()) for p in [ROOT / f'strata_run_{seed}.json' for seed in (2026111701, 2026111702)]]
-    ones=json.loads((ROOT/'one_launch_512.json').read_text())['rows']
+    runs=[json.loads(p.read_text(encoding="utf-8")) for p in [ROOT / f'strata_run_{seed}.json' for seed in (2026111701, 2026111702)]]
+    ones=json.loads((ROOT/'one_launch_512.json').read_text(encoding="utf-8"))['rows']
     total=sum(r['reps'] for r in runs)
 
     def calculate(mu,subset):
@@ -55,7 +55,7 @@ def main():
         row=dict(mu=mu,pooled=calculate(mu,runs),by_seed=[calculate(mu,[r]) for r in runs])
         rows.append(row)
         print(json.dumps(row),flush=True)
-    (ROOT/'quiet_probability_checks.json').write_text(json.dumps(dict(rows=rows,samples_per_N=total),indent=2))
+    (ROOT/'quiet_probability_checks.json').write_text(json.dumps(dict(rows=rows,samples_per_N=total),indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

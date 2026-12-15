@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def read_rows(path):
-    with path.open(newline="") as stream:
+    with path.open(newline="", encoding="utf-8") as stream:
         return list(csv.DictReader(stream))
 
 

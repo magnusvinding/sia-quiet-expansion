@@ -187,7 +187,7 @@ def scenarios(j, vec):
     U, Up, O, Op = vec[:4]
     Z, Zp, Zc = exact_zero(j)
     rows = []
-    for name, eps in QPRIORS.items():
+    for eps in QPRIORS.values():
         den = eps * U + (1 - eps) * Z
         I = eps * (U - O)
         Ip = eps * (Up - Op)

@@ -71,7 +71,7 @@ def forward_batch(work, radii, idx, power=16):
     inside = np.zeros_like(mu)
     nodes, gauss = roots_legendre(16)
     for lo, hi in ((0., .0001), (.0001, .01), (.01, .1), (.1, .9), (.9, 1.)):
-        for q, w in zip(lo + (hi - lo) * (1. + nodes) / 2., (hi - lo) * gauss / 2.):
+        for q, w in zip(lo + (hi - lo) * (1. + nodes) / 2., (hi - lo) * gauss / 2., strict=True):
             term = w * (k > 0) * q**k / (q + (1. - q) * unclaimed)
             total += term
             inside += reached * term

@@ -1,5 +1,8 @@
 from pathlib import Path
-import json,math,html
+import json
+import math
+import html
+import sys
 
 ROOT=Path(__file__).resolve().parent
 SUP=str.maketrans('0123456789-','⁰¹²³⁴⁵⁶⁷⁸⁹⁻')
@@ -30,7 +33,7 @@ def htable(headers,rows):
     return '<div class="table-wrap"><table><thead><tr>'+''.join('<th>'+html.escape(h)+'</th>' for h in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+html.escape(str(c))+'</td>' for c in row)+'</tr>' for row in rows)+'</tbody></table></div>'
 
 def main():
-    d=json.loads((ROOT/'results.json').read_text());cfg=d['config'];qs=cfg['q_values'];lookup={(r['mu'],r['q']):r for r in d['results']}
+    d=json.loads((ROOT/'results.json').read_text(encoding="utf-8"));cfg=d['config'];qs=cfg['q_values'];lookup={(r['mu'],r['q']):r for r in d['results']}
     qh=[f'{100*q:g}%' for q in qs]
     headers=['μ','Expected actual launches','Median launch date (Gyr)','Space claimed today']+qh
     br=[];pr=[]
@@ -71,7 +74,7 @@ equally crowded universes; it does not establish that high μ is probable.
 The later analysis must combine absolute observer weights with priors to
 infer a posterior over μ and q.
 '''
-    (ROOT/'tables.md').write_text(text)
+    (ROOT/'tables.md').write_text(text, encoding="utf-8")
     inputs=[[f"{g['mu']:g}",f"{g['A']:.9g}",f"{g['EK']:.9g}",f"{g['median_launch_Gyr']:.9g}"] for g in d['geometry']]
     diagnostics=[]
     for r in d['results']:
@@ -102,7 +105,10 @@ infer a posterior over μ and q.
 <p>The provisional point estimates below are included for auditability. They should not be quoted as precise estimates in the essay; differences between the production batches do not capture all of the instability observed in more intensive pilot runs. At μ = 10,000 and q = 1%, an intensive pilot produced an estimate about 49 orders of magnitude above the basic production estimate. This discrepancy is the reason for reporting lower bounds, rather than relying on small within-run error bars.</p>'''+htable(['μ','q','Provisional log₁₀ update','Production-batch range','Displayed lower power of 10'],diagnostics)+'''</details>
 <details><summary>Emergence levels in physical units</summary>'''+htable(['μ','A (Gly⁻³ Gyr⁻¹)','E[K]','Median date (Gyr)'],inputs)+'''</details>
 <footer>Prepared for the model in the supplied essay, 10 November 2026. The 5 Gyr shift, perfect detection, persistent quiet control and preserved observer production are model assumptions. These tables do not independently establish those assumptions.</footer></main></html>'''
-    (ROOT.parent/'sia-shifted-first-run-tables.html').write_text(page)
+    (ROOT.parent/'sia-shifted-first-run-tables.html').write_text(page, encoding="utf-8")
     print(text)
 
-if __name__=='__main__':main()
+if __name__ == "__main__":
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
+    main()

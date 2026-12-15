@@ -1,5 +1,6 @@
 import concurrent.futures as futures
 from pathlib import Path
+import os
 import subprocess
 import numpy as np
 
@@ -29,7 +30,8 @@ def run(task):
     mode,i,n,seed,b=task
     path=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')
     if not path.exists() or path.stat().st_size!=n*4:
-        subprocess.run(['./simulate',mode,str(i),str(n),str(seed),str(path)],check=True)
+        executable = Path.cwd() / ("simulate.exe" if os.name == "nt" else "simulate")
+        subprocess.run([executable,mode,str(i),str(n),str(seed),str(path)],check=True)
     return mode,i,b
 if __name__=='__main__':
     Path('runs').mkdir(exist_ok=True)
@@ -37,6 +39,6 @@ if __name__=='__main__':
     gen=np.random.default_rng(1734)
     gen.shuffle(tasks)
     with futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for j,res in enumerate(pool.map(run,tasks)):
+        for j,_ in enumerate(pool.map(run,tasks)):
             if j%80==0: print(j,'/',len(tasks),flush=True)
     print('Complete',len(tasks),flush=True)

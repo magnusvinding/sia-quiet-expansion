@@ -29,7 +29,7 @@ FIXED_JOBS = {
 def run(args, log=None):
     print("Running", args, flush=True)
     if log:
-        with open(ROOT / log, "w") as f:
+        with open(ROOT / log, "w", encoding="utf-8") as f:
             subprocess.run(args, cwd=ROOT, stderr=f, check=True)
     else:
         subprocess.run(args, cwd=ROOT, check=True)
@@ -52,7 +52,7 @@ def run_ordinary(name, mu, samples, seed):
     spec = f"{mu} .5 {samples} {seed} 1 1\n0 1\n0 1\n{mu}\n"
     if name in ARCHIVED_BLOCK_ORDER:
         spec += "block_order " + " ".join(map(str, ARCHIVED_BLOCK_ORDER[name])) + "\n"
-    job.write_text(spec)
+    job.write_text(spec, encoding="utf-8")
     run([program("simulate"), "birth_cdf.tsv", job.name, f"{name}.tsv", THREADS, "compact"])
 
 
@@ -127,7 +127,7 @@ def main(*, extend=False):
                 "./",
             ]
         )
-    (ROOT / "shell100high.job").write_text("100 .5 200000 154129 1 1\n0 1\n.125 1\n87.5\n")
+    (ROOT / "shell100high.job").write_text("100 .5 200000 154129 1 1\n0 1\n.125 1\n87.5\n", encoding="utf-8")
     run([program("simulate"), "birth_cdf.tsv", "shell100high.job", "shell100high.tsv", THREADS, "compact"])
     for j in range(6):
         run(

@@ -25,7 +25,7 @@ LN10=np.log(10.)
 
 
 def write_table(name, rows):
-    with (OUT/name).open('w',newline='') as f:
+    with (OUT/name).open('w',newline='', encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 
 
@@ -113,7 +113,7 @@ def posterior_nodes(half=None, details=False):
     with np.load(OUT/'one_source.npz') as data:
         single=data['mass']
     fixed,fixed_variance=hist_fixed(half,single)
-    bins=list(zip(EDGES[:-1],EDGES[1:]))+[(0.,1.),(0.,.9)]
+    bins=list(zip(EDGES[:-1],EDGES[1:], strict=True))+[(0.,1.),(0.,.9)]
     indices=np.arange(209.)
     fixed_kernel=np.stack([qkernel(indices,lo,hi)[0] for lo,hi in bins],axis=1)
     node=[]; outside=[]; weight_rows=[]; diag=[]
@@ -121,7 +121,7 @@ def posterior_nodes(half=None, details=False):
         with np.load(OUT/'coverage_enclosures.npz') as data:
             enc=dict(data)
         slabs=prepare_slices()
-    for i,(lg,mu,mean) in enumerate(zip(X,MUS,MEAN)):
+    for i,(lg,mu,mean) in enumerate(zip(X,MUS,MEAN, strict=True)):
         raw=samples('grid',i,half);k=np.where(raw>=0,raw,-1-raw)
         j=(raw>=0)
         if mu<=100:
@@ -244,7 +244,7 @@ def integrate(nodes,outside,mask=None):
             norm=(1-eps)*za+eps*all_u
             qi=eps*high_u/norm; inside=eps*(all_u-weight_out.sum())/norm
             probs=[]
-            for l,r in zip(range(-1,10),range(0,11)):
+            for l,r in zip(range(-1,10),range(0,11), strict=True):
                 use=(y>=l)&(y<r)
                 weights=np.r_[(1-eps)*atom[use].sum(),eps*np.sum(us[use,None]*frac[use],axis=0)]/norm
                 probs.append(weights)
@@ -280,12 +280,12 @@ def demographic():
         f=m*survival
         cumul=cumulative_simpson(f,x=t,initial=0)
         accepted=PchipInterpolator(t,cumul)
-        median=brentq(lambda x:accepted(x)-.5*cumul[-1],t[0],t[-1],xtol=2e-14)
+        median=brentq(lambda x, curve=accepted, total=cumul[-1]:curve(x)-.5*total,t[0],t[-1],xtol=2e-14)
         actual=A*simpson(h*survival,x=t)
         later=A*simpson(h*(-np.expm1(-mu*tau)),x=t)/actual
         covered=-np.expm1(-mu/8); mass=mw*covered/actual
         first_quantile=-np.log1p(-.5*(-np.expm1(-mu)))/mu
-        first=brentq(lambda x:potential(x)-first_quantile,t[0],t[-1],xtol=2e-14)
+        first=brentq(lambda x, target=first_quantile:potential(x)-target,t[0],t[-1],xtol=2e-14)
         out.append(dict(log10_mu=lg,mu=mu,A_per_Gly3_Gyr=A,mean_K=K,median_PLC_launch_Gyr=median,
             median_first_PLC_launch_given_any_Gyr=first,space_claimed_fraction=covered,
             surviving_origin_density_per_Gly3=actual,mean_subsequent_civilizations_per_quiet_territory=later,
@@ -299,7 +299,7 @@ def demographic():
     write_table('unconditional_launch_and_territory_statistics.csv',out)
     timegrid=np.unique(np.r_[np.arange(0,t[-1],.025),4.99999,5.,5+np.geomspace(1e-6,1.,97),t[-1]])
     vals=raw_cook(timegrid)/raw_cook(t[-1]); vals[timegrid<=START]=0.
-    write_table('emergence_shape.csv',[dict(time_Gyr=tt,h=hh) for tt,hh in zip(timegrid,vals)])
+    write_table('emergence_shape.csv',[dict(time_Gyr=tt,h=hh) for tt,hh in zip(timegrid,vals, strict=True)])
     return out
 
 
@@ -323,7 +323,7 @@ def main():
     t,a,u,h,R,m,F,S,tau=load_rate()
     other=load_rate(32769)
     def count_rows(path, column):
-        with path.open(newline="") as stream:
+        with path.open(newline="", encoding="utf-8") as stream:
             return sum(int(row[column]) for row in csv.DictReader(stream))
 
     with np.load(OUT / "one_source.npz") as data:
@@ -339,7 +339,7 @@ def main():
         max_abs_single_source_grid_diff=np.max(np.abs(np.diff(source_grid, axis=0))),
         rare_time_truncation_abs_relative_weight_bound=np.e*1e20*np.exp(-75),
         max_low_mu_truncated_Poisson_tail=poisson.sf(208,100))
-    (OUT/'model_checks.json').write_text(json.dumps(checks,indent=2))
+    (OUT/'model_checks.json').write_text(json.dumps(checks,indent=2), encoding="utf-8")
     for rr in summary:
         print(rr['mu_prior'],rr['q_prior'],*(round(100*rr[k],5) for k in ['Pr_q_ge_90','Pr_inside_quiet','Pr_q_zero']),
               'half diff',rr['Pr_q_ge_90_half_sample_diff_pp'],'grid diff', rr['Pr_q_ge_90_coarser_grid_diff_pp'])

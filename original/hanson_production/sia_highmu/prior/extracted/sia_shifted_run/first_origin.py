@@ -13,8 +13,9 @@ from scipy.special import logsumexp
 from numpy.polynomial.legendre import leggauss
 
 ROOT=Path(__file__).resolve().parent
-cfg=json.loads((ROOT/'config.json').read_text())
-d=np.load(ROOT/'cosmology_grid.npz')
+cfg=json.loads((ROOT/'config.json').read_text(encoding="utf-8"))
+with np.load(ROOT/'cosmology_grid.npz') as archive:
+    d = {key: archive[key] for key in ('a', 'cdf', 'eta', 't')}
 ok=np.r_[False,np.diff(d['cdf'])>0]
 eta5=float(PchipInterpolator(d['t'],d['eta'])(5.0))
 inv=PchipInterpolator(np.r_[0,d['cdf'][ok]],np.r_[eta5,d['eta'][ok]])
@@ -28,7 +29,7 @@ def covered(u,s,v=.5,order=32):
         (eta0-v*b-r)/(1-v) if v<1 else np.full_like(b,eta0),
         np.full_like(b,eta0)]),b,eta0),axis=0)
     x,w=leggauss(order);ans=np.zeros_like(b)
-    for lo,hi in zip(edges[:-1],edges[1:]):
+    for lo,hi in zip(edges[:-1],edges[1:], strict=True):
         z=(lo+hi)[...,None]/2+(hi-lo)[...,None]/2*x
         R=eta0-z;L=v*(z-b[...,None]);rr=r[...,None]
         full=4*np.pi/3*np.minimum(R,L)**3
@@ -70,8 +71,8 @@ def references():
             for q in [.001,.01,.05,.5]:
                 integ=mu*np.exp(-mu*U-(1-q)*mu*(1-U-cov))
                 out[str(n)][f'{mu:g},{q:g}']=float(np.exp(-mu)+q*np.sum(area*integ))
-    (ROOT/'first_origin_bounds.json').write_text(json.dumps(out,indent=2)+'\n')
-    (ROOT/'first_P1_reference.json').write_text(json.dumps(p1,indent=2)+'\n')
+    (ROOT/'first_origin_bounds.json').write_text(json.dumps(out,indent=2)+'\n', encoding="utf-8")
+    (ROOT/'first_P1_reference.json').write_text(json.dumps(p1,indent=2)+'\n', encoding="utf-8")
 
 if __name__=='__main__':
     u=np.unique(np.r_[0,np.geomspace(1e-26,1e-5,20001),(1-np.cos(np.linspace(0,np.pi,200001)))/2])

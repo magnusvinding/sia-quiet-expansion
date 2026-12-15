@@ -55,7 +55,8 @@ def run_task(task):
     if not out.exists() or out.stat().st_size!=4*n:
         out.parent.mkdir(exist_ok=True)
         partial = out.with_suffix('.partial')
-        subprocess.run([str(ROOT/'simulate'),mode,str(i),str(n),str(seed),str(partial)],
+        executable = ROOT / ("simulate.exe" if os.name == "nt" else "simulate")
+        subprocess.run([str(executable),mode,str(i),str(n),str(seed),str(partial)],
                        cwd=ROOT,check=True)
         if partial.stat().st_size!=4*n:
             raise ValueError(f'Incomplete {out.name}')

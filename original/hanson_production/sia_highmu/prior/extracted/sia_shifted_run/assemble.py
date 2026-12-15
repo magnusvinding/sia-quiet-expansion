@@ -9,7 +9,8 @@ normalizer variance or incomplete MCMC mixing. This is conditional on the
 specified numerical model, not a statement about physical-model uncertainty.
 """
 from pathlib import Path
-import json,math
+import json
+import math
 import numpy as np
 from scipy.special import logsumexp
 from analyze_ordinary import calculate
@@ -33,7 +34,7 @@ def smc(paths,q):
 
 def first(mu,qs,name):
     d=np.loadtxt(ROOT/(name+'.tsv'),skiprows=1)
-    bound=json.loads((ROOT/'first_origin_bounds.json').read_text())['224'];out={}
+    bound=json.loads((ROOT/'first_origin_bounds.json').read_text(encoding="utf-8"))['224'];out={}
     for q in qs:
         raw=np.exp(d[:,2]+d[:,0]*np.log(q));ctrl=np.exp(d[:,2]+(1+d[:,3])*np.log(q))
         extra=raw-ctrl;S=bound[f'{mu:g},{q:g}']+extra.mean();tt=raw*d[:,1]
@@ -46,7 +47,7 @@ def first(mu,qs,name):
     return out
 
 def main():
-    cfg=json.loads((ROOT/'config.json').read_text());geo=json.loads((ROOT/'geometry.json').read_text())
+    cfg=json.loads((ROOT/'config.json').read_text(encoding="utf-8"));geo=json.loads((ROOT/'geometry.json').read_text(encoding="utf-8"))
     rows={(r['mu'],r['q']):r for r in calculate()}
     for mu,name in [(10.,'first10low'),(100.,'first100low')]:
         for q,r in first(mu,[.01,.05],name).items():rows[mu,q]=r
@@ -105,7 +106,7 @@ def main():
             median='median over pooled actual launches in the past light cone, before conditioning on empty skies',
             geometry='unconditioned on quiet labels and empty-sky evidence',
             occupation='conditional on the specified parameter values and the empty-sky / observer evidence'))
-    (ROOT/'results.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
+    (ROOT/'results.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n', encoding="utf-8")
     return result
 
 if __name__=='__main__':main()

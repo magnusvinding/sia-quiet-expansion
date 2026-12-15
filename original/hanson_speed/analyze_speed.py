@@ -14,8 +14,9 @@ from scipy.interpolate import PchipInterpolator
 from scipy.integrate import simpson
 
 ROOT=Path(__file__).resolve().parent
-GEO=np.load(ROOT/'mean_geometry.npz')
-JOBS=json.loads((ROOT/'jobs.json').read_text())
+with np.load(ROOT/'mean_geometry.npz') as archive:
+    GEO = {key: archive[key] for key in ('B', 'birthw')}
+JOBS=json.loads((ROOT/'jobs.json').read_text(encoding="utf-8"))
 SQRT2PI=np.sqrt(2*np.pi)
 LN10=np.log(10.)
 MEANCACHE={}
@@ -71,7 +72,7 @@ def read_history(path, expected):
 
 
 def load_nodes():
-    outside_jobs = json.loads((ROOT/'outside_jobs.json').read_text())
+    outside_jobs = json.loads((ROOT/'outside_jobs.json').read_text(encoding="utf-8"))
     # Match the extra conditional draws requested by run_outside.py.
     expected_outside = {(j['v'], j['y']): 20000 if j['ek'] < 1000 else 2000
                         for j in outside_jobs}
@@ -202,8 +203,8 @@ def main():
     with TemporaryDirectory(dir=ROOT) as tmp:
         node_path = Path(tmp)/'node_results.json'
         integrated_path = Path(tmp)/'integrated_results.json'
-        node_path.write_text(json.dumps(nodes, indent=2, allow_nan=False))
-        integrated_path.write_text(json.dumps(dict(integrals=rows, posteriors=out), indent=2, allow_nan=False))
+        node_path.write_text(json.dumps(nodes, indent=2, allow_nan=False), encoding="utf-8")
+        integrated_path.write_text(json.dumps(dict(integrals=rows, posteriors=out), indent=2, allow_nan=False), encoding="utf-8")
         integrated_path.replace(ROOT/integrated_path.name)
         node_path.replace(ROOT/node_path.name)
     print(f"Loaded {len(nodes)} of {len(JOBS)} nodes", flush=True)

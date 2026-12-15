@@ -1,7 +1,8 @@
 """Estimate relative SIA weights from the simulations and serialize the results."""
 from pathlib import Path
 import argparse
-import csv, json
+import csv
+import json
 import numpy as np
 from scipy.integrate import simpson
 from scipy.stats import poisson
@@ -17,7 +18,7 @@ def decode(raw):
 def read_one(path):
     return np.fromfile(path,dtype=np.int32)
 def dump_csv(name,rows):
-    with (out/name).open('w',newline='') as f:
+    with (out/name).open('w',newline='', encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=rows[0].keys());w.writeheader();w.writerows(rows)
 def finite(x):
     return float(x) if np.isfinite(x) else None
@@ -31,7 +32,7 @@ def count_histogram(files,field,level):
     raw=np.concatenate([read_one(f) for f in files])
     vals,n=np.unique(raw,return_counts=True)
     K,J=decode(vals)
-    records=[{field:level,'actual_K':int(x),'reached_J':int(y),'histories':int(z)} for x,y,z in zip(K,J,n)]
+    records=[{field:level,'actual_K':int(x),'reached_J':int(y),'histories':int(z)} for x,y,z in zip(K,J,n, strict=True)]
     return records,raw
 
 def conditional_estimates():
@@ -83,14 +84,14 @@ def main():
     batches = {}
     if args.from_histograms:
         for filename,field,convert in [('launch_histories.csv','mu',float),('fixed_count_histories.csv','potential_N',int)]:
-            with (out/filename).open() as fin:
+            with (out/filename).open(encoding="utf-8") as fin:
                 for row in csv.DictReader(fin):
                     level=convert(row[field])
                     data={field:level,**{key:int(row[key]) for key in ('actual_K','reached_J','histories')}}
                     stored_histograms.setdefault((field,level),[]).append(data)
     else:
         from run_all import jobs
-        for mode,i,n,seed,b in jobs():
+        for mode,i,n,_seed,b in jobs():
             file=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')
             batches.setdefault((mode, i), []).append(file)
             if not file.is_file() or file.stat().st_size!=n*4:
@@ -135,9 +136,9 @@ def main():
     dump_csv('weights.csv',records)
     dump_csv('launch_diagnostics.csv',stats)
     dump_csv('launch_histories.csv',hist)
-    (out/'tables.json').write_text(json.dumps(spreadsheet,allow_nan=False))
+    (out/'tables.json').write_text(json.dumps(spreadsheet,allow_nan=False), encoding="utf-8")
     print('max absolute weight omitted by N>207 for low-mu strata:',maxcut)
-    with (out / "fixed_count_histories.csv").open(newline="") as stream:
+    with (out / "fixed_count_histories.csv").open(newline="", encoding="utf-8") as stream:
         fixed_count = sum(int(row["histories"]) for row in csv.DictReader(stream))
     print("direct histories", sum(i["histories"] for i in stats), "fixed histories", fixed_count)
     print('max abs mean K z',max(abs(x['mean_K_z']) for x in stats),'rms',np.sqrt(np.mean([x['mean_K_z']**2 for x in stats])))

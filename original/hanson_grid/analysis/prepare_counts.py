@@ -6,6 +6,7 @@ No quiet labels are sampled.  K and J suffice for every q value and q integral.
 from pathlib import Path
 import concurrent.futures as cf
 import json
+import os
 import sys
 import numpy as np
 from scipy.integrate import cumulative_trapezoid
@@ -23,7 +24,7 @@ def main():
     from history_files import production_histories, sample_history
 
     NEW.mkdir(exist_ok=True)
-    CONFIG = json.loads((LOW/'config.json').read_text())
+    CONFIG = json.loads((LOW/'config.json').read_text(encoding="utf-8"))
     with np.load(LOW/'cosmology_grid.npz') as data:
         GRID = dict(data)
     T, ETA = GRID['t'], GRID['eta']
@@ -82,13 +83,14 @@ def main():
     def run(y):
         mu=10.**y; reps=samples(y); g=geometry(mu)
         path=NEW/f'logmu_{y:.3f}.tsv'
-        command = [TOP / "simulate_fast", LOW / "birth_cdf.tsv", str(mu), ".5", str(g["cdf_cut"]),
+        executable = TOP / ("simulate_fast.exe" if os.name == "nt" else "simulate_fast")
+        command = [executable, LOW / "birth_cdf.tsv", str(mu), ".5", str(g["cdf_cut"]),
                    str(reps), str(202611120000 + int(round((y + 1) * 1000))), "4", path, "0", str(g["expected_K"])]
-        with (NEW / f"logmu_{y:.3f}.log").open("a") as log:
+        with (NEW / f"logmu_{y:.3f}.log").open("a", encoding="utf-8") as log:
             raw = sample_history(path, reps, command, log=log)
         groups=[hist_from_raw(a) for a in np.array_split(raw,2)]
         g.update(log10_mu=float(y),samples=reps,source=str(path),kind='supplementary histories')
-        (NEW/f'logmu_{y:.3f}.json').write_text(json.dumps(g,indent=2))
+        (NEW/f'logmu_{y:.3f}.json').write_text(json.dumps(g,indent=2), encoding="utf-8")
         print(f'Finished log10(mu)={y:.3f}',flush=True)
         return groups,g
 
@@ -103,8 +105,8 @@ def main():
             for i,h in enumerate(groups):arrays[f'y{g["log10_mu"]:.3f}_half{i}']=h
             meta.append(g)
             np.savez_compressed(ROOT/'launch_histograms.npz',**arrays)
-            (ROOT/'history_metadata.json').write_text(json.dumps(sorted(meta,key=lambda d:d['mu']),indent=2))
-    (ROOT/'model_config.json').write_text(json.dumps(CONFIG,indent=2))
+            (ROOT/'history_metadata.json').write_text(json.dumps(sorted(meta,key=lambda d:d['mu']),indent=2), encoding="utf-8")
+    (ROOT/'model_config.json').write_text(json.dumps(CONFIG,indent=2), encoding="utf-8")
     # Save a compact analytic mean-count interpolant for independent reproduction.
     fine_y=np.linspace(-1,10,2201)
     fine_ek=np.array([geometry(10.**y)['expected_K'] for y in fine_y])

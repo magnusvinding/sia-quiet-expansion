@@ -12,7 +12,7 @@ def read_schedule(root):
     # A cut between jobs or within the final repeat count (24 -> 2) can
     # still leave a syntactically valid schedule.
     try:
-        rows = [tuple(map(int, line.split())) for line in path.read_text().splitlines()]
+        rows = [tuple(map(int, line.split())) for line in path.read_text(encoding="utf-8").splitlines()]
         jobs = {n: repeats for n, repeats in rows}
     except ValueError as exc:
         raise ValueError(f"Expected two integers per line in {path}") from exc

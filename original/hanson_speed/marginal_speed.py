@@ -44,7 +44,7 @@ def summarize(curve, z0, prior, label):
                 median_v=quantile(.5), quantile_05_v=quantile(.05), quantile_95_v=quantile(.95),
                 Bayes_factor_upper_half_vs_lower_half=p_half/(1-p_half),
                 P_q_positive=eps*z_uniform/evidence, evidence=evidence,
-                v_bin_probabilities=[cdf(b)-cdf(a) for a,b in zip(np.linspace(0,1,11)[:-1],np.linspace(0,1,11)[1:])])
+                v_bin_probabilities=[cdf(b)-cdf(a) for a,b in zip(np.linspace(0,1,11)[:-1],np.linspace(0,1,11)[1:], strict=True)])
 
 
 def curves_from_qv(data):

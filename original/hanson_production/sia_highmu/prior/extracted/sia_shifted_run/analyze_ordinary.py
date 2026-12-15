@@ -8,8 +8,8 @@ import numpy as np
 
 ROOT=Path(__file__).resolve().parent
 def calculate():
-    c=json.loads((ROOT/'config.json').read_text())
-    geometry=json.loads((ROOT/'geometry.json').read_text())
+    c=json.loads((ROOT/'config.json').read_text(encoding="utf-8"))
+    geometry=json.loads((ROOT/'geometry.json').read_text(encoding="utf-8"))
     out=[]
     for row in geometry:
         mu=row['mu'];d=np.loadtxt(ROOT/f'base{mu:g}.tsv',skiprows=1)
@@ -38,6 +38,6 @@ def calculate():
             out.append(dict(mu=mu,q=q,S=float(S),S_SE=float(ss),logS=float(np.log(S)),
                 logS_SE=float(ss/S),logboost=float(mu+np.log(S)),PQ=float(ratio),PQ_SE=float(rs),
                 raw_ESS=float(ess),method='ordinary Monte Carlo with cross-fitted analytic controls',n=n))
-    (ROOT/'ordinary_analysis.json').write_text(json.dumps(out,indent=2)+'\n')
+    (ROOT/'ordinary_analysis.json').write_text(json.dumps(out,indent=2)+'\n', encoding="utf-8")
     return out
 if __name__=='__main__':calculate()

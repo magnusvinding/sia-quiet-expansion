@@ -139,7 +139,7 @@ def render(path, rotation, elevation, dpi, mark):
 
     fig.canvas.draw()
     with compiled_renderer() as renderer:
-        for ax, z, target, weight in zip(axes, panels, target_heights, weights):
+        for ax, z, target, weight in zip(axes, panels, target_heights, weights, strict=True):
             draw_surface(fig, ax, renderer, x, y, z, outline=frontal or (mark and near),
                          edge_width=1.45 if frontal else .98)
             if frontal:
@@ -166,10 +166,10 @@ def render(path, rotation, elevation, dpi, mark):
         metadata['Projection'] = 'Orthographic front view looking down the emergence axis, with mu=1e10 nearest.'
     if mark:
         metadata["Comparison"] = "mu=1e10, q=0.99999. " + ", ".join(
-            f"{name} {w:.8g}" for name, w in zip(TITLES, weights))
+            f"{name} {w:.8g}" for name, w in zip(TITLES, weights, strict=True))
     fig.savefig(path, dpi=dpi, metadata=metadata)
     plt.close(fig)
-    for name, weight in zip(TITLES, weights):
+    for name, weight in zip(TITLES, weights, strict=True):
         print(f"{name:14s} {weight:,.3f}")
 
 

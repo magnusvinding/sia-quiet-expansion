@@ -236,7 +236,7 @@ def summarize(work, results, key, speed_mode):
             row = dict(shape=key, reference=label, speed=speed_mode, p_prior=p_mode,
                        mu0_prior=prior, q_prior=name)
             for metric, val, err in zip((*METRICS[1:], "q_positive", "BF_positive_vs_zero"),
-                                        center, errors):
+                                        center, errors, strict=True):
                 factor = 1. if metric.startswith("BF_") else 100.
                 row[metric] = val * factor
                 row[metric + "_se"] = err * factor

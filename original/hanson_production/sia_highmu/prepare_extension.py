@@ -15,7 +15,9 @@ ROOT=Path(__file__).resolve().parent
 PRIOR=ROOT/'prior/extracted/sia_shifted_run'
 
 def main():
-    c=json.loads((PRIOR/'config.json').read_text());d=np.load(PRIOR/'cosmology_grid.npz')
+    c=json.loads((PRIOR/'config.json').read_text(encoding="utf-8"))
+    with np.load(PRIOR/'cosmology_grid.npz') as archive:
+        d = {key: archive[key] for key in ('cdf', 'eta', 't')}
     t,e=d['t'],d['eta'];x=np.maximum(e-float(PchipInterpolator(t,e)(5)),0)
     h=(np.maximum(t-5,0)/(c['t0_Gyr']-5))**5
     m=[cumulative_trapezoid(h*x**i,t,initial=0) for i in range(4)]
@@ -30,6 +32,6 @@ def main():
         rows.append(dict(mu=mu,A=float(A),EK=float(cum[-1]),median=float(np.interp(cum[-1]/2,cum,t)),
             cut_t=float(t[idx]),cut_eta=float(e[idx]),cut_cdf=float(d['cdf'][idx]),
             mean_generated=float(mu*d['cdf'][idx]),tail_EK=float(tail[idx]),log_unclaimed=-mu/8))
-    (ROOT/'geometry.json').write_text(json.dumps(rows,indent=2)+'\n')
+    (ROOT/'geometry.json').write_text(json.dumps(rows,indent=2)+'\n', encoding="utf-8")
     return rows
 if __name__=='__main__':main()

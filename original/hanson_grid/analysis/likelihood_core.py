@@ -11,13 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 Q_EDGES = np.array([0.0, 0.1, 0.5, 0.9, 0.99, 0.999, 0.9999, 0.99999, 0.999999, 0.9999999, 1.0])
 MU_EDGES = 10.0 ** np.arange(-1.0, 11.0)
 LN10 = np.log(10.0)
-BINS = list(zip(Q_EDGES[:-1], Q_EDGES[1:]))
+BINS = list(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True))
 FUNCTIONS = BINS + [(0.0, 1.0), (0.9, 1.0)]
 
 
 @cache
 def metadata():
-    return json.loads((ROOT / "history_metadata.json").read_text())
+    return json.loads((ROOT / "history_metadata.json").read_text(encoding="utf-8"))
 
 
 @cache
@@ -136,6 +136,6 @@ def quad_grid(order=16):
     # Split at every simulation node and every displayed mu-bin edge.
     knots = np.unique(np.r_[grid_nodes(), np.arange(-1, 11)])
     x, w = leggauss(order)
-    ys = np.concatenate([a + (b - a) * (x + 1) / 2 for a, b in zip(knots[:-1], knots[1:])])
-    ws = np.concatenate([(b - a) * w / 2 for a, b in zip(knots[:-1], knots[1:])])
+    ys = np.concatenate([a + (b - a) * (x + 1) / 2 for a, b in zip(knots[:-1], knots[1:], strict=True)])
+    ws = np.concatenate([(b - a) * w / 2 for a, b in zip(knots[:-1], knots[1:], strict=True)])
     return ys, ws

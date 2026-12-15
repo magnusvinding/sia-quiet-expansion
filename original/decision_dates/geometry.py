@@ -42,7 +42,7 @@ def build(samples=65537):
     cx, cw = roots_genlaguerre(60, 1/3-1)
     radii, records = [], []
     for date, horizon in enumerate(clocks):
-        for name, tag in zip(NAMES, TAGS):
+        for name, tag in zip(NAMES, TAGS, strict=True):
             onset = 4.5 if name=="Olson" else 5.
             t = np.linspace(onset, horizon, samples)
             a = scale(t)
@@ -76,7 +76,7 @@ def build(samples=65537):
 if __name__ == "__main__":
     rows, radii = build()
     radii.tofile(ROOT/"radii.bin")
-    (ROOT/"geometry.json").write_text(json.dumps(rows,indent=2))
+    (ROOT/"geometry.json").write_text(json.dumps(rows,indent=2), encoding="utf-8")
     for r in rows:
         print(r["date_Gyr"],r["shape"],r["cone_ratio_to_today"],r["h_at_date"],r["cone_integral"],r["asymptotic_correction"])
 
