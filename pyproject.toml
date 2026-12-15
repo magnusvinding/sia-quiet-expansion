@@ -53,9 +53,16 @@ line-length = 110
 exclude = [".git", ".venv", "build", "dist", "fresh", "resampled", "reproduced"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "E501", "F", "B905"]
+select = ["E4", "E7", "E9", "E501", "F", "B", "I", "UP", "NPY"]
 
 [tool.ruff.lint.per-file-ignores]
 # The archived drivers are kept close to the versions used for the paper.
-"original/**/*.py" = ["E4", "E7", "B905", "E501"]
-"videos/**/*.py" = ["B905", "E501"]
+"original/**/*.py" = ["E4", "E7", "B", "I", "UP", "NPY", "E501"]
+"videos/**/*.py" = ["B", "I", "UP", "NPY", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["model"]
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true

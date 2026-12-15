@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import cumulative_simpson
 from scipy.interpolate import PchipInterpolator
-from .shapes import Shape, raw, legendre_unit
+
+from .shapes import Shape, legendre_unit, raw
 
 SECONDS_PER_GYR = 365.25 * 86400 * 1e9
 KM_PER_MPC = 3.0856775814913673e19

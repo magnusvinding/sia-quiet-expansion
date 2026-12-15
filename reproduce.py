@@ -2,13 +2,12 @@
 
 import argparse
 import os
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[var] = "1"
-ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
@@ -28,6 +27,12 @@ def main() -> None:
         help="require every scientific result CSV and run the documented numerical checks",
     )
     cli.add_argument(
+        "--report-dir",
+        type=Path,
+        help="destination for verification reports and optional figures with --verify-only "
+        "(default: reproduced/published for bundled tables, otherwise the input directory)",
+    )
+    cli.add_argument(
         "--figures",
         action="store_true",
         help="also draw the Hanson, Olson and Cook joint posteriors, full SIA posterior figures, "
@@ -41,27 +46,32 @@ def main() -> None:
     args = cli.parse_args()
     if args.resimulate_spatial and args.verify_only:
         cli.error("Choose either --resimulate-spatial or --verify-only.")
-    default = ROOT / "replication_results" if args.verify_only else Path.cwd() / "reproduced"
-    out = (args.out or default).resolve()
-    protected = [ROOT / s for s in ("original", "data", "model", "analysis", "reference")]
-    if out == ROOT or any(out == p or p in out.parents for p in protected):
-        cli.error("Choose a separate output directory, such as reproduced.")
+    if args.report_dir and not args.verify_only:
+        cli.error("--report-dir requires --verify-only. Use --out for a fresh replay.")
 
     if __package__:
-        from .analysis.verify import clear_reports, verify
+        from .analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
     else:
-        from analysis.verify import clear_reports, verify
+        from analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
+
+    default = paths.PUBLISHED if args.verify_only else Path.cwd() / "reproduced"
+    out = (args.out or default).resolve()
+    try:
+        if not args.verify_only:
+            paths.output_directory(out)
+        reports = paths.report_directory(out, args.report_dir)
+        if args.figures:
+            figures = paths.figure_directory(out, reports / "figures")
+    except ValueError as error:
+        cli.error(str(error))
+
     compared = 0
     if not args.verify_only:
-        clear_reports(out)
-        if __package__:
-            from .analysis import ancillary, archived, eight_shapes, fixed, spatial
-        else:
-            from analysis import ancillary, archived, eight_shapes, fixed, spatial
+        verify.clear_reports(reports)
         out.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="sia-") as td:
             work = Path(td)
-            cache = ROOT / "data/spatial"
+            cache = paths.ROOT / "data/spatial"
             if args.resimulate_spatial:
                 cache, compared = spatial.replay_main(cache, work / "spatial")
             stages = [
@@ -71,7 +81,7 @@ def main() -> None:
                 ("Spatial integration by speed and emergence shape", lambda: spatial.summarize(cache, out)),
                 (
                     "Eight-shape territory distributions",
-                    lambda: eight_shapes.summarize(ROOT / "data/eight_shapes", out),
+                    lambda: eight_shapes.summarize(paths.ROOT / "data/eight_shapes", out),
                 ),
                 ("Hanson launch and occupancy tables", lambda: archived.hanson_tables(work, out)),
                 ("Olson and Cook launch grids", lambda: archived.point_grids(work, out)),
@@ -86,16 +96,12 @@ def main() -> None:
                 run()
             for shape in ("hanson", "olson", "cook"):
                 print("Full conditional posterior:", shape, flush=True)
-                archived.invoke(ROOT, "analysis/rebuild_full.py", shape, "--out", out)
+                archived.invoke(paths.ROOT, "analysis/rebuild_full.py", shape, "--out", out)
             archived.outcomes(work, out)
-    verify(out, spatial_replays=compared)
+    verify.verify(out, spatial_replays=compared, report_dir=reports)
     if args.figures:
-        if __package__:
-            from .analysis import plots
-        else:
-            from analysis import plots
-        plots.render(out)
-    print("Finished.", out, flush=True)
+        plots.render(out, figures)
+    print("Finished. Reports in", reports, flush=True)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 """Archived grid runs must fail cleanly if a binary input or output is unavailable."""
 
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 if __package__:
     from .native_support import compile_driver
@@ -76,6 +76,41 @@ class LookupTests(unittest.TestCase):
                         self.assertIn(message, run.stderr)
                         if target == "missing/out.tsv":
                             self.assertNotIn(b"finished=", run.stderr)
+
+    def test_grid_count_boundaries_and_abandoned_writes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            saved = work / "previous.bin"
+            saved.write_bytes(b"old")
+            exe = compile_driver(ROOT / "tests/grid_contract.cpp", work)
+            subprocess.run([exe], cwd=work, check=True)
+            self.assertEqual(saved.read_bytes(), b"old")
+            self.assertEqual(set(work.iterdir()), {saved, exe})
+
+    def test_atomic_grid_replacement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            exe = compile_driver(ROOT / "original/olson_grid/simulate.cpp", work)
+            subprocess.run([sys.executable, ROOT / "original/olson_grid/prepare.py"], cwd=work, check=True)
+            target = work / "sample.bin"
+            target.write_bytes(b"old")
+            args = [exe, "fixed", "2", "4", "93", target]
+            if sys.platform == "linux":
+                # Fail while flushing a partially written sample, after a successful open.
+                limit = """
+import os, resource, signal, sys
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (4, 4))
+os.execv(sys.argv[1], sys.argv[1:])
+"""
+                failed = subprocess.run([sys.executable, "-c", limit, *args], cwd=work, capture_output=True)
+                self.assertEqual(failed.returncode, 2, failed.stderr)
+                self.assertIn(b"Cannot write output", failed.stderr)
+                self.assertEqual(target.read_bytes(), b"old")
+                self.assertFalse(list(work.glob("sample.bin.tmp-*")))
+            subprocess.run(args, cwd=work, check=True)
+            self.assertEqual(target.stat().st_size, 16)
+            self.assertFalse(list(work.glob("sample.bin.tmp-*")))
 
     def test_invalid_inputs_and_failed_writes(self):
         grid = ("fixed", "2", "4", "93")

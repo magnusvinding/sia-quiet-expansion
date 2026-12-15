@@ -3,14 +3,14 @@
 import csv
 import io
 import os
-from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
-import shutil
 
 import numpy as np
 from PIL import Image
@@ -136,6 +136,7 @@ class StandaloneTests(unittest.TestCase):
 
     def test_decision_date_plot_restores_settings_after_error(self):
         import matplotlib.pyplot as plt
+
         from analysis.plots import decision_dates
 
         settings = {"axes.spines.top": True, "axes.spines.right": True, "font.size": 13}

@@ -1,16 +1,18 @@
 #pragma once
 // Chronological launch simulations for Cook, Olson and the full posterior.
 #include "binary_table.hpp"
+#include "sample_output.hpp"
+#include "sampling.hpp"
 #include <algorithm>
-#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
-#include "sampling.hpp"
-#include <filesystem>
 
 namespace sia {
 struct Lookup {
@@ -21,14 +23,15 @@ struct Lookup {
     std::vector<double> tab;
     explicit Lookup(double speed = .5, const std::string &file = "inverse.bin") : v(speed) {
         tab = read_binary(file);
-        constexpr size_t offset = 4 + 4 * length;
-        if (tab.size() < offset + 2 || tab[3] != tab.size() - offset ||
+        constexpr std::size_t offset = 4 + 4 * length;
+        if (tab.size() < offset + 2 || tab.size() - offset > std::numeric_limits<int>::max() ||
+            tab[3] != static_cast<double>(tab.size() - offset) ||
             !(tab[0] > 0 && tab[1] > 0 && tab[2] > 0 && v > 0 && v <= 1))
             throw std::runtime_error("Invalid inverse lookup in " + file);
         R = tab[0];
         smax = tab[1] * (2 * v);
         Gmax = tab[2];
-        nf = (int)tab[3];
+        nf = static_cast<int>(tab.size() - offset);
     }
     double quantile(double x, int distribution) const {
         int side = x > .5;
@@ -91,17 +94,19 @@ inline std::vector<Parameters> read_grid(const std::filesystem::path &inputs = "
         throw std::runtime_error("Invalid grid.txt");
     return rows;
 }
+inline constexpr std::size_t no_event = std::numeric_limits<std::size_t>::max();
+
 struct Cell {
-    int best = -1;
+    std::size_t best = no_event;
     double cover = 1e100;
 };
 struct Node {
     double first = 1e100;
-    int head = -1;
+    std::size_t head = no_event;
 };
 struct Accepted {
     Event e;
-    int next;
+    std::size_t next;
 };
 struct Domain {
     int n, depth;
@@ -113,17 +118,18 @@ struct Domain {
         depth = std::clamp((int)std::round(std::log2(2 * r / spacing)), 1, 6);
         n = 1 << depth;
         width = 2 * r / n;
-        cells.resize(n * n * n);
-        tree.resize(((1 << (3 * (depth + 1))) - 1) / 7);
+        cells.resize(static_cast<std::size_t>(n * n * n));
+        tree.resize(((std::size_t{1} << (3 * (depth + 1))) - 1) / 7);
     }
     void clear() {
         std::fill(cells.begin(), cells.end(), Cell{});
         std::fill(tree.begin(), tree.end(), Node{});
         events.clear();
     }
-    int cellid(int i, int j, int k) const { return (k * n + j) * n + i; }
+    std::size_t cellid(int i, int j, int k) const { return static_cast<std::size_t>((k * n + j) * n + i); }
     int index(double x) const { return std::clamp((int)((x + radius) / width), 0, n - 1); }
-    bool search(int node, int level, double cx, double cy, double cz, double half, const Event &p) const {
+    bool search(std::size_t node, int level, double cx, double cy, double cz, double half,
+                const Event &p) const {
         const Node &nd = tree[node];
         double delta = p.s - nd.first;
         if (delta < 0.)
@@ -134,7 +140,7 @@ struct Domain {
             delta * delta)
             return false;
         if (!level) {
-            for (int j = nd.head; j >= 0; j = events[j].next)
+            for (auto j = nd.head; j != no_event; j = events[j].next)
                 if (covers(events[j].e, p))
                     return true;
             return false;
@@ -144,8 +150,8 @@ struct Domain {
         constexpr int order[8] = {0, 1, 2, 4, 3, 5, 6, 7};
         for (int d : order) {
             int k = near ^ d;
-            if (search(node * 8 + 1 + k, level - 1, cx + ((k & 1) ? h : -h), cy + ((k & 2) ? h : -h),
-                       cz + ((k & 4) ? h : -h), h, p))
+            if (search(node * 8 + 1 + static_cast<std::size_t>(k), level - 1, cx + ((k & 1) ? h : -h),
+                       cy + ((k & 2) ? h : -h), cz + ((k & 4) ? h : -h), h, p))
                 return true;
         }
         return false;
@@ -154,20 +160,20 @@ struct Domain {
         const Cell &c = cells[cellid(index(p.x), index(p.y), index(p.z))];
         if (p.s >= c.cover)
             return true;
-        if (c.best >= 0 && covers(events[c.best].e, p))
+        if (c.best != no_event && covers(events[c.best].e, p))
             return true;
         return search(0, depth, 0, 0, 0, radius, p);
     }
     void add(const Event &e) {
         int i = index(e.x), j = index(e.y), k = index(e.z);
-        int node = 0;
+        std::size_t node = 0;
         tree[node].first = std::min(tree[node].first, e.s);
         for (int b = depth - 1; b >= 0; --b) {
             int o = ((i >> b) & 1) + 2 * ((j >> b) & 1) + 4 * ((k >> b) & 1);
-            node = node * 8 + 1 + o;
+            node = node * 8 + 1 + static_cast<std::size_t>(o);
             tree[node].first = std::min(tree[node].first, e.s);
         }
-        int idx = (int)events.size();
+        const auto idx = events.size();
         events.push_back({e, tree[node].head});
         tree[node].head = idx;
         for (int z = std::max(0, k - 1); z <= std::min(n - 1, k + 1); z++) {
@@ -186,7 +192,17 @@ struct Domain {
         }
     }
 };
-inline int brute_trial(const std::vector<Event> &ordered, const Lookup &t, std::vector<Event> &accepted) {
+// File format: K for a reached observer, -1-K otherwise. Check the only
+// narrowing conversion and avoid overflowing at K == INT32_MAX.
+inline std::int32_t encode_trial(std::size_t count, bool reached) {
+    if (count > std::numeric_limits<std::int32_t>::max())
+        throw std::overflow_error("Launch count exceeds the signed 32-bit sample format");
+    const auto k = static_cast<std::int32_t>(count);
+    return reached ? k : -1 - k;
+}
+
+inline std::int32_t brute_trial(const std::vector<Event> &ordered, const Lookup &t,
+                                std::vector<Event> &accepted) {
     accepted.clear();
     bool J = false;
     for (const Event &e : ordered) {
@@ -202,8 +218,7 @@ inline int brute_trial(const std::vector<Event> &ordered, const Lookup &t, std::
                 J = true;
         }
     }
-    int k = (int)accepted.size();
-    return J ? k : -(k + 1);
+    return encode_trial(accepted.size(), J);
 }
 struct Simulation {
     const Lookup &t;
@@ -213,14 +228,14 @@ struct Simulation {
     std::vector<Event> tmp, accepted;
     Simulation(const Lookup &src, Parameters par, uint64_t seed)
         : t(src), p(par), rng(seed), domain(t.R, p.cell) {}
-    int fixed(int n) {
+    std::int32_t fixed(int n) {
         tmp.clear();
         for (int i = 0; i < n; i++)
             tmp.push_back(sample_cone(rng, t, t.quantile(rng.uniform(), 0)));
         std::sort(tmp.begin(), tmp.end(), [](auto &a, auto &b) { return a.s < b.s; });
         return brute_trial(tmp, t, accepted);
     }
-    int run() {
+    std::int32_t run() {
         if (p.mean < 150) {
             tmp.clear();
             for (double f = rng.exponential() / p.mu; f < 1.; f += rng.exponential() / p.mu)
@@ -273,8 +288,7 @@ struct Simulation {
             if (!domain.blocked(e))
                 domain.add(e);
         bool J = domain.blocked({0, 0, 0, t.smax});
-        int k = (int)domain.events.size();
-        return J ? k : -(k + 1);
+        return encode_trial(domain.events.size(), J);
     }
 };
 
@@ -289,22 +303,14 @@ inline int run_grid(int argc, char **argv, const std::string &file) {
     const auto grid = read_grid(inputs);
     const int id = std::stoi(argv[2]), tries = std::stoi(argv[3]);
     const bool fixed = std::string(argv[1]) == "fixed";
-    if (id < 0 || tries < 1 || (!fixed && size_t(id) >= grid.size()))
+    if (id < 0 || tries < 1 || (!fixed && static_cast<std::size_t>(id) >= grid.size()))
         throw std::runtime_error("Invalid grid index or trial count");
     const auto seed = std::stoull(argv[4]);
-    // Preserve any previous results until the new sample is ready to write.
-    if (!std::ofstream(argv[5], std::ios::binary | std::ios::app))
-        throw std::runtime_error(std::string("Cannot open output ") + argv[5]);
-    Simulation sim(lookup, grid[fixed ? 0 : id], seed);
-    std::vector<int32_t> res;
-    res.reserve(tries);
+    SampleOutput out(argv[5]);
+    Simulation sim(lookup, grid[fixed ? 0 : static_cast<std::size_t>(id)], seed);
     for (int i = 0; i < tries; ++i)
-        res.push_back(fixed ? sim.fixed(id) : sim.run());
-    std::ofstream out(argv[5], std::ios::binary);
-    out.write(reinterpret_cast<const char *>(res.data()), res.size() * sizeof(int32_t));
-    out.close();
-    if (!out)
-        throw std::runtime_error(std::string("Cannot write ") + argv[5]);
+        out.write(fixed ? sim.fixed(id) : sim.run());
+    out.commit();
     return 0;
 }
 } // namespace sia

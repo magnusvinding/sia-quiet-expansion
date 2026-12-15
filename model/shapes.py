@@ -3,7 +3,7 @@
 The eight public analysis keys are listed in analysis/common.py."""
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 
 import numpy as np
 from scipy.special import expit, hyp1f1, roots_legendre
@@ -13,11 +13,12 @@ from scipy.special import expit, hyp1f1, roots_legendre
 MAX_LIFETIME = 15.36995679983271
 HARD_WAIT = 1e10
 EXTRA_WAIT = np.sqrt(0.45)
-EARLY_HABITABILITY = np.sqrt(0.99e-10)
 HABIT_ANCHOR = 0.99
-# Reference age in the recovered Cook habitability prescription (Gyr).
-# The expansion history supplies its own present age, about 13.7907 Gyr.
-HABIT_TODAY = 13.787
+# Geometric midpoint of Cook's early habitability prior.
+EARLY_HABITABILITY_GEOMEAN = np.sqrt(1e-10 * HABIT_ANCHOR)
+# Fixed calibration date in Cook's habitability curve, independent of the
+# present cosmic age computed in geometry.cosmology().
+COOK_CALIBRATION_AGE_GYR = 13.787
 
 
 @dataclass(frozen=True)
@@ -46,11 +47,14 @@ SHAPES = (
 BY_KEY = {s.key: s for s in SHAPES}
 
 
-@lru_cache(None)
+@cache
 def legendre_unit(order: int) -> tuple[np.ndarray, np.ndarray]:
     """Map Gauss–Legendre nodes and weights to the unit interval."""
     x, w = roots_legendre(order)
-    return (1 + x) / 2, w / 2
+    nodes, weights = (1 + x) / 2, w / 2
+    nodes.setflags(write=False)
+    weights.setflags(write=False)
+    return nodes, weights
 
 
 def evolutionary_density(age: np.ndarray, steps: int) -> np.ndarray:
@@ -90,9 +94,11 @@ def cook_raw(time: np.ndarray, shape: Shape, order: int = 40) -> np.ndarray:
 
 def cook_habitability(time: float | np.ndarray) -> float | np.ndarray:
     """Normalized habitability factor at the cosmic date of appearance, in Gyr."""
-    upper_logit = np.log(HABIT_ANCHOR / EARLY_HABITABILITY - 1)
+    upper_logit = np.log(HABIT_ANCHOR / EARLY_HABITABILITY_GEOMEAN - 1)
     lower_logit = np.log(1 / HABIT_ANCHOR - 1)
-    return np.minimum(1, expit((upper_logit - lower_logit) * time / HABIT_TODAY - upper_logit) / HABIT_ANCHOR)
+    return np.minimum(
+        1, expit((upper_logit - lower_logit) * time / COOK_CALIBRATION_AGE_GYR - upper_logit) / HABIT_ANCHOR
+    )
 
 
 def star_mass(time: np.ndarray) -> np.ndarray:

@@ -1,0 +1,5 @@
+# Compressed simulation inputs are byte-for-byte identical on every platform.
+*.npy binary
+*.npz binary
+*.zip binary
+SHA256SUMS text eol=lf

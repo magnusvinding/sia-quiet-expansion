@@ -1,26 +1,24 @@
 """Reproduce the worked examples in the essay from the numerical tables and dot counts."""
 
 import argparse
-from collections.abc import Iterator
 import csv
+import sys
+from collections.abc import Iterator
 from math import e, isclose, isfinite
 from numbers import Integral
 from pathlib import Path
-import sys
 from typing import NamedTuple, TextIO
 
 import numpy as np
 import pandas as pd
 from scipy.stats import binom
 
-
 if not __package__:  # Also support python analysis/essay_examples.py
     from _checkout import source_package
 
     __package__ = source_package()
 
-from .common import MAIN, PRIORS, ROOT, exact_evidence
-from .common import geometry
+from .common import MAIN, PRIORS, ROOT, exact_evidence, geometry
 from .result_tables import read_table
 
 # SSA figure. Each region has matching observers and a broader reference class.

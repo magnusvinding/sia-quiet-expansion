@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please cite the commit or release you used. Code is licensed under 0BSD. Data and documentation are dedicated to the public domain under CC0-1.0."
+message: "For a development checkout, cite the exact commit hash. For a tagged release, cite its version. Code is licensed under 0BSD. Data and documentation are dedicated to the public domain under CC0-1.0."
 title: "SIA favors quiet expansion — replication code and data"
 type: software
 authors:

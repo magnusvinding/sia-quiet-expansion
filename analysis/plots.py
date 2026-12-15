@@ -1,20 +1,22 @@
 """Draw figures from the regenerated tables. Plot inputs are available as CSV."""
 
 from pathlib import Path
+
 import pandas as pd
 
 from .common import MAIN, PRIORS
+from .paths import figure_directory
 
 
-def render(out: Path) -> None:
+def render(out: Path, figdir: Path | None = None) -> None:
     """Render the 19 replay figures from a validated result directory."""
     import matplotlib
 
     matplotlib.use("Agg")
     from . import essay_figures, hanson_figures, olson_cook_figures
 
-    figdir = out / "figures"
-    figdir.mkdir(exist_ok=True)
+    figdir = figure_directory(out, figdir)
+    figdir.mkdir(parents=True, exist_ok=True)
     hanson_figures.render(out, figdir)
     olson_cook_figures.render(out, figdir)
     essay_figures.render(out, figdir)

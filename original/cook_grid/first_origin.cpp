@@ -26,7 +26,7 @@ int main(int argc, char** argv) try {
     out<<"time_bin,radius_bin,stratum_mass,K,J,count\n";
     for(size_t it=0;it+1<birth.size();++it) for(size_t ir=0;ir+1<radial.size();++ir){
         const double du=birth[it+1]-birth[it],dr=radial[ir+1]-radial[ir];
-        std::map<std::pair<int,int>,int> hist;
+        std::map<std::pair<std::size_t,bool>,int> hist;
         for(int n=0;n<reps;++n){
             domain.clear();
             double y=birth[it]+du*rng.uniform();
@@ -39,7 +39,7 @@ int main(int argc, char** argv) try {
                 if(!domain.blocked(e)) domain.add(e);
             }
             const bool reached=domain.blocked({0,0,0,table.smax});
-            ++hist[{(int)domain.events.size(),(int)reached}];
+            ++hist[{domain.events.size(),reached}];
         }
         for(auto& entry:hist)
             out<<it<<','<<ir<<','<<du*dr<<','<<entry.first.first<<','<<entry.first.second<<','<<entry.second<<'\n';

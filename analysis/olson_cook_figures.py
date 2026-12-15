@@ -12,26 +12,24 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.collections import PolyCollection
-from matplotlib.figure import Figure
 from matplotlib.colors import Normalize
+from matplotlib.figure import Figure
 from matplotlib.patches import Polygon
 from matplotlib.ticker import FuncFormatter
 from mpl_toolkits.mplot3d import proj3d
-import numpy as np
-import pandas as pd
-
 
 if not __package__:  # Also support python analysis/olson_cook_figures.py
     from _checkout import source_package
 
     __package__ = source_package()
 
-from .common import ROOT
 from .figure_style import style_axis
 from .joint_bins import INTERVAL_LABELS, Q_LABELS, SKEPTICAL, panel_heights
-
+from .paths import PUBLISHED, figure_directory
 
 TITLES = {"Uniform": "Uniform", **{q: f"{q}: {name}" for q, name in SKEPTICAL.items()}}
 TEXT, TICK, PANE, EDGE = "#233d4b", "#566d80", "#f6f9fb", "#a5b8c7"
@@ -235,9 +233,15 @@ if __name__ == "__main__":
         "results",
         nargs="?",
         type=Path,
-        default=ROOT / "replication_results",
+        default=PUBLISHED,
         help="directory containing fixed_q_intrinsic_joint.csv",
     )
-    cli.add_argument("--out", type=Path, help="PNG directory (default: figures/ under results)")
+    cli.add_argument(
+        "--out", type=Path, help="PNG directory (default: figures/ alongside verification reports)"
+    )
     args = cli.parse_args()
-    render(args.results, args.out or args.results / "figures")
+    try:
+        figdir = figure_directory(args.results, args.out)
+    except ValueError as error:
+        cli.error(str(error))
+    render(args.results, figdir)

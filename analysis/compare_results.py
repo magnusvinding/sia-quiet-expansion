@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 if not __package__:  # Also support python analysis/compare_results.py
     from _checkout import source_package
 

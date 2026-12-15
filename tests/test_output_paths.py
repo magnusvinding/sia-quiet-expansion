@@ -1,0 +1,112 @@
+"""Exercise the public entry points against disposable bundled results."""
+
+import hashlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from analysis.paths import figure_directory, output_directory
+from analysis.verify import clear_reports
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class OutputTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        cls.project = cls.work / "project"
+        cls.project.mkdir()
+        shutil.copyfile(ROOT / "reproduce.py", cls.project / "reproduce.py")
+        for name in ("model", "analysis", "original", "data", "reference", "replication_results"):
+            shutil.copytree(
+                ROOT / name,
+                cls.project / name,
+                ignore=shutil.ignore_patterns("__pycache__", "outputs", "figures"),
+            )
+        cls.published = cls.project / "replication_results"
+
+    def run_cli(self, *args, script="reproduce.py", status=2):
+        result = subprocess.run(
+            [sys.executable, self.project / script, *args],
+            cwd=self.work,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stderr
+
+    def snapshot(self):
+        return {
+            p.name: (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+            for p in self.published.iterdir()
+        }
+
+    def test_published_results_and_nested_destinations_are_protected(self):
+        before = self.snapshot()
+        for target in (self.published, self.published / "nested"):
+            for args in (("--out", target), ("--verify-only", "--report-dir", target)):
+                with self.subTest(args=args):
+                    self.assertIn("separate output", self.run_cli(*args))
+        for script in ("fixed", "spatial", "eight_shapes", "rebuild_full"):
+            extra = ["hanson"] if script == "rebuild_full" else []
+            with self.subTest(script=script):
+                error = self.run_cli(*extra, "--out", self.published, script=f"analysis/{script}.py")
+                self.assertIn("separate output", error)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_verification_leaves_bundled_results_untouched_even_when_aborted(self):
+        before = self.snapshot()
+        self.run_cli("--verify-only", status=0)
+        reports = self.work / "reproduced" / "published"
+        self.assertTrue((reports / "verification.csv").is_file())
+        self.assertEqual(self.snapshot(), before)
+        table = self.published / "path_weights.csv"
+        saved = table.read_bytes()
+        try:
+            table.unlink()
+            before = self.snapshot()
+            error = self.run_cli("--verify-only", "--out", self.published, status=1)
+            self.assertIn(table.name, error)
+            self.assertEqual(self.snapshot(), before)
+            self.assertFalse((reports / "verification.csv").exists())
+            self.assertIn("aborted", (reports / "verification_summary.csv").read_text())
+        finally:
+            table.write_bytes(saved)
+
+    def test_custom_report_directory(self):
+        reports = self.work / "checks"
+        before = self.snapshot()
+        self.run_cli("--verify-only", "--report-dir", reports, status=0)
+        self.assertTrue((reports / "verification_summary.csv").is_file())
+        self.assertEqual(self.snapshot(), before)
+
+    def test_direct_report_cleanup_rejects_bundled_path(self):
+        with self.assertRaises(ValueError):
+            clear_reports(self.published)
+        self.assertEqual(
+            figure_directory(self.published), Path.cwd() / "reproduced" / "published" / "figures"
+        )
+
+    def test_linked_files_and_directories_cannot_redirect_output(self):
+        destination = self.work / "linked"
+        destination.mkdir()
+        source = self.published / "path_weights.csv"
+        (destination / source.name).hardlink_to(source)
+        with self.assertRaisesRegex(ValueError, "linked output"):
+            output_directory(destination)
+        alias = self.work / "alias"
+        try:
+            alias.symlink_to(self.published, target_is_directory=True)
+            (destination / "figures").symlink_to(self.published, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f"Cannot create symlinks: {error}")
+        self.assertIn("separate output", self.run_cli("--out", alias))
+        self.assertIn(
+            "separate output", self.run_cli("--verify-only", "--report-dir", destination, "--figures")
+        )

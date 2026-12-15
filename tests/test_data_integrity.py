@@ -1,17 +1,17 @@
 """Destructive test cases use temporary files only."""
 
-from argparse import Namespace
 import csv
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 import zipfile
+from argparse import Namespace
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -211,8 +211,8 @@ class DataIntegrityTests(unittest.TestCase):
 
     def test_mixed_prior_geometry_agrees_on_shared_domain(self):
         # The archival grid extends two decades further in log10(mu*v**3).
-        from original.mixed_prior.model import shapes as mixed_shapes
         from original.mixed_prior.model import geometry as mixed_geometry
+        from original.mixed_prior.model import shapes as mixed_shapes
 
         times = np.linspace(0, 13.79, 151)
         self.assertEqual(mixed_shapes.BY_KEY.keys(), shapes.BY_KEY.keys())

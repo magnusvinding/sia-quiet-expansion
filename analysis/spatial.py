@@ -6,12 +6,13 @@ The saved outputs are sufficient statistics summed within random scrambles.
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from pathlib import Path
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -40,6 +41,7 @@ from .common import (
     simulation_compiler,
 )
 from .common import geometry as model_geometry
+from .paths import output_directory
 
 FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
 RANGES = ((-9, 11), (-9, 5.2), (-16, 10), (-22, 16))
@@ -149,12 +151,9 @@ def simulate(
             saved = {"batches": batches, "power": power}
             modes = MODES if shape in MAIN else ("uniform",)
             for mode in modes:
-
-                def draw(i):
-                    return batch(work, shape, mode, 4400 + i, power, geometry)
-
+                draw = partial(batch, work, shape, mode, power=power, geometry=geometry)
                 with ThreadPoolExecutor(workers) as pool:
-                    rows = list(pool.map(draw, range(batches)))
+                    rows = list(pool.map(draw, range(4400, 4400 + batches)))
                 saved["moments_" + mode] = np.array([r[0] for r in rows])
                 if mode == "uniform":
                     saved["qv"] = np.array([r[1] for r in rows])
@@ -276,7 +275,7 @@ def summarize(cache: Path, output: Path) -> None:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--cache", type=Path, help="sample directory, required with --simulate")
-    p.add_argument("--out", type=Path, default=ROOT / "replication_results")
+    p.add_argument("--out", type=Path, default=Path.cwd() / "reproduced")
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--shapes", nargs="+", choices=SHAPES, default=SHAPES)
     p.add_argument("--batches", type=int, default=32)
@@ -289,4 +288,8 @@ if __name__ == "__main__":
         cache = simulation_cache(p, ns.cache, (s + ".npz" for s in ns.shapes))
         simulate(cache, ns.shapes, ns.batches, ns.power, ns.workers)
     else:
+        try:
+            ns.out = output_directory(ns.out)
+        except ValueError as error:
+            p.error(str(error))
         summarize(ns.cache or ROOT / "data" / "spatial", ns.out)

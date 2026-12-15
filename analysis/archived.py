@@ -1,17 +1,18 @@
 """Replay archived analyses in a temporary tree and give their tables stable names."""
 
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .common import MAIN, Q_PRIORS, ROOT, exact_evidence, replay_environment
-from .rare import checks as small_q_checks, high_abundance
+from .rare import checks as small_q_checks
+from .rare import high_abundance
 
 ORIGINAL = ROOT / "original"
 PRIOR_NAMES = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff", "soft_cutoff_7": "Soft cutoff"}

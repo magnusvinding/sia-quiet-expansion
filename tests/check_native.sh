@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 export BASE_CXX="${CXX:-g++}"
 warnings=(-std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Werror)
 printf '#include "model/grid.hpp"\n#include "model/spatial.hpp"\n' |
-    "$BASE_CXX" "${warnings[@]}" -x c++ -fsyntax-only -
+    "$BASE_CXX" "${warnings[@]}" -Wconversion -Wsign-conversion -x c++ -fsyntax-only -
+"$BASE_CXX" "${warnings[@]}" -Wconversion -Wsign-conversion -fsyntax-only model/*.cpp
 while IFS= read -r -d '' source; do
     "$BASE_CXX" "${warnings[@]}" -fopenmp -fsyntax-only "$source"
 done < <(git ls-files -z '*.cpp' '*.cc')

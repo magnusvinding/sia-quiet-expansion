@@ -1,7 +1,7 @@
 """Verify numerical results against archived runs, independent estimators and analytic identities."""
 
-from collections.abc import Callable
 import json
+from collections.abc import Callable
 from math import comb, exp, fsum
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +13,7 @@ from scipy.special import gammainc
 
 from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
 from .essay_examples import calculate as calculate_examples
+from .paths import output_directory, report_directory
 from .rebuild_full import cache_source, replay
 from .result_tables import check_result_files
 
@@ -23,6 +24,7 @@ Check = Callable[..., None]
 
 def clear_reports(out: Path) -> None:
     """An interrupted or failed run must never inherit an earlier pass."""
+    out = output_directory(out, "verification*.csv")
     for name in ("verification_summary.csv", "verification.csv"):
         (out / name).unlink(missing_ok=True)
 
@@ -216,7 +218,7 @@ def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weigh
     for prior, q, shape, *values in examples.expansion:
         if q == "q = 0":
             # Integrate the first two incomplete gamma functions over log10(mu0).
-            def integral(order):
+            def integral(order, prior=prior):
                 return quad(
                     lambda x: prior_density(x, prior) * gammainc(order, 10.0**x) / 10.0 ** (x * (order - 1)),
                     -1,
@@ -973,17 +975,18 @@ def verification_report(rows: list) -> pd.DataFrame:
     return report
 
 
-def verify(out: Path, spatial_replays: int = 0) -> None:
+def verify(results: Path, spatial_replays: int = 0, *, report_dir: Path | None = None) -> None:
     """Replace old reports and fail if any scheduled comparison fails."""
+    out = report_directory(results, report_dir)
+    out.mkdir(parents=True, exist_ok=True)
     clear_reports(out)
     try:
-        report = numerical_checks(out)
+        report = numerical_checks(results)
     except (Exception, SystemExit):
-        if out.is_dir():
-            (out / "verification_summary.csv").write_text(
-                "category,values_checked,passed\nVerification aborted before completion,1,0\n",
-                encoding="utf-8",
-            )
+        (out / "verification_summary.csv").write_text(
+            "category,values_checked,passed\nVerification aborted before completion,1,0\n",
+            encoding="utf-8",
+        )
         raise
     report.to_csv(out / "verification.csv", index=False)
     counts = report.groupby("category")[["values_checked", "passed"]].sum()

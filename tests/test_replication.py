@@ -3,12 +3,12 @@
 import csv
 import json
 import runpy
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -388,15 +388,17 @@ class ReplicationTests(unittest.TestCase):
             staged = command[8]
             self.assertNotEqual(staged, output)
             self.assertFalse(output.exists())
+            content, status = response
             staged.write_bytes(content)
             return subprocess.CompletedProcess(command, status, "ok", "failed")
 
         with patch("subprocess.run", side_effect=simulate) as native:
-            for content, status, error in ((partial, 1, RuntimeError), (partial, 0, ValueError)):
+            for status, error in ((1, RuntimeError), (0, ValueError)):
+                response = partial, status
                 with self.assertRaises(error):
                     run(*args)
                 self.assertEqual(list(self.work.iterdir()), [])
-            content, status = complete, 0
+            response = complete, 0
             run(*args)
             self.assertEqual(output.read_bytes(), complete)
             self.assertIn("reused", run(*args))

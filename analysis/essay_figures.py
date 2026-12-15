@@ -18,17 +18,23 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from matplotlib import font_manager
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, NullFormatter
-import numpy as np
-import pandas as pd
+
+if not __package__:
+    from _checkout import source_package
+
+    __package__ = source_package()
+
+from .paths import PUBLISHED, figure_directory
 
 BarLabels = list[list[str]]
 MedianLabels = dict[tuple[int, str], str]
 TerritoryLabels = dict[tuple[str, str, str], str]
 
-ROOT = Path(__file__).resolve().parent.parent
 MAIN = ("hanson", "olson", "cook")
 PRIORS = ("Log-uniform", "Soft cutoff")
 PRIOR_LABELS = {"Log-uniform": "Log-uniform prior over μ₀", "Soft cutoff": "Soft-cutoff prior over μ₀"}
@@ -550,7 +556,7 @@ def render(
 ) -> dict[str, BarLabels | MedianLabels | TerritoryLabels]:
     """Draw the ten figures from the CSVs in `results`. Returns every printed label by file name."""
     results = Path(results)
-    figdir = Path(figdir) if figdir else results / "figures"
+    figdir = figure_directory(results, Path(figdir) if figdir else None)
     figdir.mkdir(parents=True, exist_ok=True)
     settings = style()
     if "font.family" not in settings:
@@ -585,15 +591,19 @@ def main() -> None:
         "results",
         nargs="?",
         type=Path,
-        default=ROOT / "replication_results",
+        default=PUBLISHED,
         help="directory holding the result CSVs",
     )
     cli.add_argument(
-        "--out", type=Path, help="directory for the PNGs (default: figures/ inside the results directory)"
+        "--out", type=Path, help="PNG directory (default: figures/ alongside verification reports)"
     )
     args = cli.parse_args()
-    labels = render(args.results, args.out)
-    print(f"Drew {len(labels)} figures in {args.out or args.results / 'figures'}.")
+    try:
+        figdir = figure_directory(args.results, args.out)
+    except ValueError as error:
+        cli.error(str(error))
+    labels = render(args.results, figdir)
+    print(f"Drew {len(labels)} figures in {figdir}.")
 
 
 if __name__ == "__main__":

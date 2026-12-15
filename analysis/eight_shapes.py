@@ -5,11 +5,11 @@ Only its uniform-speed loop is needed for the conditional-geometry figure.
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
@@ -17,6 +17,9 @@ if not __package__:  # Also support python analysis/eight_shapes.py
     from _checkout import source_package
 
     __package__ = source_package()
+
+import numpy as np
+import pandas as pd
 
 from .common import (
     BY_KEY,
@@ -26,12 +29,11 @@ from .common import (
     SHAPES,
     exact_evidence,
     executable_path,
+    geometry,
     simulation_cache,
     simulation_compiler,
 )
-import numpy as np
-import pandas as pd
-from .common import geometry
+from .paths import output_directory
 
 
 def simulate(
@@ -65,7 +67,7 @@ def simulate(
             with np.load(work / key / "geometry.npz") as saved:
                 g = dict(saved)
 
-            def one(i):
+            def one(i, key=key, g=g):
                 mu, v, u, empty, outside, inside, birth, arrival, distance, r, ref = estimate.spatial(
                     key, "uniform", i, power, work=work
                 )
@@ -139,11 +141,15 @@ if __name__ == "__main__":
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--shapes", nargs="+", choices=SHAPES, default=SHAPES)
     p.add_argument("--cache", type=Path, help="sample directory, required with --simulate")
-    p.add_argument("--out", type=Path, default=ROOT / "replication_results")
+    p.add_argument("--out", type=Path, default=Path.cwd() / "reproduced")
     p.add_argument("--workers", type=int, default=4)
     a = p.parse_args()
     if a.simulate:
         cache = simulation_cache(p, a.cache, (s + ".npz" for s in a.shapes))
         simulate(cache, a.shapes, a.workers)
     else:
+        try:
+            a.out = output_directory(a.out)
+        except ValueError as error:
+            p.error(str(error))
         summarize(a.cache or ROOT / "data" / "eight_shapes", a.out)

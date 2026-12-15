@@ -1,7 +1,7 @@
 """Check the exact set of PNGs in a fresh --figures run."""
 
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 from PIL import Image
 

@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -47,22 +48,25 @@ struct Cone {
     explicit Cone(const std::filesystem::path &inputs = ".")
         : data(read_binary((inputs / "cosmology.bin").string())),
           inv(read_binary((inputs / "inverse.bin").string())) {
+        // The largest signed moment index below is 4*n + 3.
+        constexpr int max_intervals = (std::numeric_limits<int>::max() - 3) / 4;
         if (data.size() < 10 ||
-            !(data[0] >= 1 && data[0] <= data.size() / 4 && data[0] == std::floor(data[0])) ||
+            !(data[0] >= 1 && data[0] <= max_intervals && data[0] == std::floor(data[0])) ||
             !(data[1] > 0 && std::isfinite(data[1])))
             throw std::runtime_error("Invalid header in cosmology.bin");
         if (inv.size() != 4 + 2 * (71 * 512 + 1))
             throw std::runtime_error("Invalid quantile table in inverse.bin");
-        n = int(data[0]);
+        n = static_cast<int>(data[0]);
         R = data[1];
         scale = n / R;
         I = data.data() + 2;
-        const size_t offset = 2 + 4 * (size_t(n) + 1);
-        if (data.size() < offset + 5 || data[offset] != data.size() - offset - 3 ||
+        const std::size_t offset = 2 + 4 * (static_cast<std::size_t>(n) + 1);
+        if (data.size() < offset + 5 || data.size() - offset - 3 > std::numeric_limits<int>::max() ||
+            data[offset] != static_cast<double>(data.size() - offset - 3) ||
             !(data[offset + 2] > data[offset + 1]))
             throw std::runtime_error("Invalid exposure table in cosmology.bin");
         const double *q = data.data() + offset;
-        nz = int(q[0]);
+        nz = static_cast<int>(data.size() - offset - 3);
         lo = q[1];
         dz = (nz - 1) / (q[2] - q[1]);
         logF = q + 3;
@@ -178,11 +182,14 @@ inline int run_probe(int argc, char **argv) try {
     }
     int batch = std::stoi(argv[1]), per_cell = std::stoi(argv[2]);
     int loarm = std::stoi(argv[3]), hiarm = std::stoi(argv[4]);
+    if (batch < 0 || per_cell < 1 || loarm < 0 || hiarm <= loarm || hiarm > 7)
+        throw std::runtime_error("Invalid batch, sample size or arm range");
     Cone cone(argc == 6 ? argv[5] : ".");
     for (int arm = loarm; arm < hiarm; ++arm) {
         for (int j = -1; j < 22; ++j) {
-            uint64_t seed =
-                92143753ULL + (batch + 1) * 104729ULL + (arm + 1) * 541007491ULL + (j + 2) * 190734863ULL;
+            uint64_t seed = 92143753 + (static_cast<uint64_t>(batch) + 1) * 104729 +
+                            static_cast<uint64_t>(arm + 1) * 541007491 +
+                            static_cast<uint64_t>(j + 2) * 190734863;
             Sampler run(cone, seed);
             std::array<double, 4> sums{};
             std::array<double, 4> squares{};
@@ -208,7 +215,7 @@ inline int run_probe(int argc, char **argv) try {
                 double a = base * std::log(10.) * (10. - t);
                 double b = base * std::log(10.) * (gaussian_primitive(7. - t) - gaussian_primitive(-3.));
                 std::array<double, 4> vals = {a, r > .1 ? a : 0., b, r > .1 ? b : 0.};
-                for (int c = 0; c < 4; ++c) {
+                for (std::size_t c = 0; c < vals.size(); ++c) {
                     sums[c] += vals[c];
                     squares[c] += vals[c] * vals[c];
                 }
