@@ -1,8 +1,10 @@
-include requirements.txt CITATION.cff
+include requirements.in requirements*.txt CITATION.cff SHA256SUMS *.md .clang-format
+include scripts/*.sh
+recursive-include tests *.py *.cpp *.sh
+recursive-include videos *.py *.c *.sh *.md *.txt *.npz
 include analysis/scientific_outputs.txt analysis/table_columns.json
 include model/*.cpp model/*.hpp
-recursive-include data *.npy *.npz *.json *.txt *.csv *.tsv *.zip
-recursive-include original *.py *.c *.cc *.cpp *.hpp *.sh *.csv *.tsv *.json *.npz *.npy *.txt *.zip
-recursive-include reference *.csv *.json *.npz *.txt
+recursive-include data *.npz *.txt *.csv *.tsv
+recursive-include original *.md *.py *.cc *.cpp *.sh *.csv *.tsv *.json *.npz *.npy *.txt *.zip
+recursive-include reference *.md *.csv *.json
 include replication_results/*.csv
-global-exclude *.py[cod]

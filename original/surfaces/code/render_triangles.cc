@@ -1,6 +1,9 @@
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <new>
 #include <vector>
 namespace {
 double ink(double d,double radius){return std::clamp(radius+.5-d,0.,1.);}
@@ -24,7 +27,7 @@ void face(const double* a,const double* b,const double* c,int w,int h,double dpi
         double u=ux*dx+uy*dy,v=vx*dx+vy*dy,t=1-u-v;
         if(std::min({u,v,t})<-1e-8)continue;
         double z=t*a[2]+u*b[2]+v*c[2];
-        int index=py*w+px;
+        const auto index=static_cast<std::size_t>(py)*w+px;
         if(z>=depth[index])continue;
         depth[index]=z;
         double wa=t*a[3],wb=u*b[3],wc=v*c[3],scale=1/(wa+wb+wc);
@@ -50,13 +53,23 @@ extern "C"
 #ifdef _WIN32
 __declspec(dllexport)
 #endif
-void render_surface(int w,int h,int ny,int nx,const double* vert,const double* palette,
+int render_surface(int w,int h,int ny,int nx,const double* vert,const double* palette,
                                double maxz,double dpi,std::uint8_t* pixels){
-    std::vector<double> depth(w*h,1e30);
+    if(w<=0 || h<=0 || nx<2 || ny<2) return 1;
+    const auto width=static_cast<std::size_t>(w), columns=static_cast<std::size_t>(nx);
+    std::vector<double> depth;
+    if(width>depth.max_size()/h || columns>std::numeric_limits<std::size_t>::max()/sizeof(double)/7/ny)
+        return 1;
+    try {
+        depth.assign(width*h,1e30);
+    } catch (const std::bad_alloc&) {
+        return 2;
+    }
     for(int iy=0;iy<ny-1;++iy)for(int ix=0;ix<nx-1;++ix){
-        auto a=vert+7*(iy*nx+ix);
-        auto b=a+7,c=a+7*nx,d=c+7;
+        auto a=vert+7*(iy*columns+ix);
+        auto b=a+7,c=a+7*columns,d=c+7;
         face(a,b,d,w,h,dpi,maxz,palette,depth.data(),pixels);
         face(a,d,c,w,h,dpi,maxz,palette,depth.data(),pixels);
     }
+    return 0;
 }

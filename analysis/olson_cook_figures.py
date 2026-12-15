@@ -7,6 +7,7 @@ from the essay. All heights come from the selected numerical results.
 
 import argparse
 from pathlib import Path
+from typing import TYPE_CHECKING, Literal, cast
 
 import matplotlib
 
@@ -20,9 +21,9 @@ from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 from matplotlib.patches import Polygon
 from matplotlib.ticker import FuncFormatter
-from mpl_toolkits.mplot3d import proj3d
+from mpl_toolkits.mplot3d import Axes3D, proj3d
 
-if not __package__:  # Also support python analysis/olson_cook_figures.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/olson_cook_figures.py
     from _checkout import source_package
 
     __package__ = source_package()
@@ -51,11 +52,14 @@ Z_MAX = {"olson": 25, "cook": 26}
 
 def _olson_panel(fig: Figure, left: float, bottom: float, title: str, heights: np.ndarray) -> None:
     """Draw one Olson joint posterior with the original 3D viewing angle."""
-    ax = fig.add_axes(
-        [left + 0.012, bottom + 0.044, 0.476, 0.419],
-        projection="3d",
-        proj_type="ortho",
-        computed_zorder=False,
+    ax = cast(
+        Axes3D,
+        fig.add_axes(
+            (left + 0.012, bottom + 0.044, 0.476, 0.419),
+            projection="3d",
+            proj_type="ortho",
+            computed_zorder=False,
+        ),
     )
     ax.view_init(elev=26, azim=-135)
     ax.set_box_aspect((1.35, 1.06, 0.98), zoom=1.105)
@@ -118,6 +122,9 @@ SLOPE = np.sin(np.deg2rad(26))
 ANGLE = np.degrees(np.arctan(SLOPE))
 
 
+Point = tuple[float, float] | tuple[float, float, float]
+
+
 def _project(x: float, y: float, z: float = 0) -> tuple[float, float]:
     """Orthographic view at elevation 26 degrees and azimuth −135 degrees."""
     return 956.2 + DX * x - DY * y, 1650.14 - SLOPE * (DX * x + DY * y) - DZ * z
@@ -129,7 +136,7 @@ def _cook_axes(ax: Axes, title: str) -> None:
     x0, x1, y0, y1 = -0.52, 10.52, -0.52, 9.52
     a, b, c, d = (x0, y0), (x1, y0), (x1, y1), (x0, y1)
 
-    def line(*points, color="#c5d8e7", width=0.49):
+    def line(*points: Point, color: str = "#c5d8e7", width: float = 0.49) -> None:
         ax.plot(
             *zip(*(_project(*p) for p in points), strict=True),
             color=color,
@@ -138,7 +145,15 @@ def _cook_axes(ax: Axes, title: str) -> None:
             zorder=1,
         )
 
-    def label(x, y, text, size=9.3, ha="center", color=TICK, rotation=0):
+    def label(
+        x: float,
+        y: float,
+        text: str,
+        size: float = 9.3,
+        ha: Literal["left", "center", "right"] = "center",
+        color: str = TICK,
+        rotation: float = 0,
+    ) -> None:
         ax.text(
             x,
             y,
@@ -152,7 +167,8 @@ def _cook_axes(ax: Axes, title: str) -> None:
             zorder=4,
         )
 
-    for face in [[a, b, c, d], [d, c, (*c, top), (*d, top)], [c, b, (*b, top), (*c, top)]]:
+    faces: list[list[Point]] = [[a, b, c, d], [d, c, (*c, top), (*d, top)], [c, b, (*b, top), (*c, top)]]
+    for face in faces:
         ax.add_patch(Polygon([_project(*p) for p in face], facecolor=PANE, edgecolor="none"))
     for i, tick in enumerate(Q_LABELS):
         line((i, y0), (i, y1))
@@ -169,7 +185,8 @@ def _cook_axes(ax: Axes, title: str) -> None:
     line((*d, top), (*c, top), (*b, top))
     line(b, (*b, top))
     line(c, (*c, top))
-    for start, end in [(a, b), (a, d), (d, (*d, top))]:
+    edges: list[tuple[Point, Point]] = [(a, b), (a, d), (d, (*d, top))]
+    for start, end in edges:
         line(start, end, color=EDGE, width=0.56)
     label(WIDTH / 2, 68.5, title, 21.7, color=TEXT)
     label(61, 981, Z_TITLE, 14, color=TEXT, rotation=90)
@@ -188,7 +205,7 @@ def _cook_panel(fig: Figure, left: float, bottom: float, title: str, heights: np
     faces, colors = [], []
     # Back to front, projecting only the three visible faces of each bar.
     for j, i in sorted(np.ndindex(heights.shape), key=lambda ji: -(ji[0] * DY + ji[1] * DX)):
-        z = heights[j, i]
+        z = float(heights[j, i])
         rgb = palette[j, i, :3]
         corners = [(i - dx, j - dy), (i + dx, j - dy), (i + dx, j + dy), (i - dx, j + dy)]
         base = [_project(*xy) for xy in corners]

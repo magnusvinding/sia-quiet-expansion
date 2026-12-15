@@ -1,6 +1,7 @@
 """Regression checks for the separately published calculations and video CLIs."""
 
 import csv
+import gc
 import io
 import os
 import runpy
@@ -74,7 +75,13 @@ class StandaloneTests(unittest.TestCase):
     def test_copies_in_standalone_production_directories_match(self):
         # The isolated run directories carry copies so that they can be staged independently.
         for paths in [
-            ("cook_grid/rates.py", "cook_speed/rates.py", "full_posterior/rates.py"),
+            (
+                "cook_grid/rates.py",
+                "cook_speed/rates.py",
+                "full_posterior/rates.py",
+                "decision_dates/inputs/cook_rate.py",
+            ),
+            ("olson_grid/rates.py", "decision_dates/inputs/olson_rate.py"),
             (
                 "hanson_grid/simulation_provenance/simulate_fast.cpp",
                 "hanson_production/sia_mu10/simulate_fast.cpp",
@@ -107,6 +114,20 @@ class StandaloneTests(unittest.TestCase):
         )
         self.assertIn("two-way", rows[-1][0])
 
+    def test_cosmological_figure_preserves_caller_style(self):
+        import matplotlib.pyplot as plt
+
+        from analysis.cosmological_constant_figure import make_figure
+
+        settings = {"axes.spines.top": True, "axes.labelsize": 20, "savefig.dpi": 72, "savefig.bbox": None}
+        with plt.rc_context(settings):
+            figure = make_figure()
+            try:
+                for key, value in settings.items():
+                    self.assertEqual(plt.rcParams[key], value)
+            finally:
+                plt.close(figure)
+
     def test_cosmological_constant(self):
         script = "analysis/cosmological_constant_figure.py"
         output = self.work / "plots"
@@ -123,6 +144,22 @@ class StandaloneTests(unittest.TestCase):
         self.assertAlmostEqual(median, 12.5, delta=0.05)
         self.assertAlmostEqual(high, 126, delta=0.5)
         self.assertAlmostEqual(below, 0.089, delta=0.0005)
+
+    def test_surface_renderer_rejects_invalid_dimensions(self):
+        require_compiler()
+        source = ROOT / "original/surfaces/code"
+        with patch.object(sys, "path", [str(source), *sys.path]):
+            compiled_renderer = runpy.run_path(str(source / "surface_renderer.py"))["compiled_renderer"]
+        vertices = np.zeros((2, 2, 7))
+        palette = np.zeros((256, 3))
+        pixels = np.zeros((2, 2, 4), dtype=np.uint8)
+        with compiled_renderer() as render:
+            for width, height in ((-1, 2), (2, 0), (2**31 - 1, 2**31 - 1)):
+                with (
+                    self.subTest(width=width, height=height),
+                    self.assertRaisesRegex(ValueError, "dimensions"),
+                ):
+                    render(width, height, 2, 2, vertices, palette, 1.0, 72.0, pixels)
 
     def test_surface_renderer(self):
         require_compiler()
@@ -159,6 +196,42 @@ class StandaloneTests(unittest.TestCase):
                 if name in ("emergence_rate", "same_universe", "scan_seeds"):
                     self.assertIn("usage:", self.invoke(script, status=2))
         self.assertIn("usage:", self.invoke("videos/emergence_rate.py", "sweep", "1", status=2))
+
+    @unittest.skipUnless(
+        os.name == "posix" and shutil.which(os.getenv("CC", "cc")), "Needs a POSIX C compiler"
+    )
+    def test_video_library_lifetime(self):
+        build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
+        library = build("qsim")
+        binary = Path(library._name)
+        build.cache_clear()
+        self.assertTrue(binary.is_file())
+        del library
+        gc.collect()
+        self.assertFalse(binary.parent.exists())
+
+    def test_failed_video_encode_preserves_target(self):
+        from videos import simcore
+
+        target = self.work / "scene.mp4"
+        target.write_bytes(b"old")
+        partial = self.work / "scene.mp4.part.mp4"
+
+        def frames():
+            partial.write_bytes(b"incomplete")
+            yield np.zeros((2, 2, 3), dtype=np.uint8)
+            raise ValueError("bad frame")
+
+        with patch.object(simcore.subprocess, "Popen") as process:
+            with self.assertRaisesRegex(ValueError, "bad frame"):
+                simcore.encode(frames(), target)
+            self.assertFalse(partial.exists())
+            partial.write_bytes(b"incomplete")
+            process.return_value.__enter__.return_value.returncode = 1
+            with self.assertRaisesRegex(RuntimeError, "FFmpeg failed"):
+                simcore.encode([], target)
+            self.assertFalse(partial.exists())
+            self.assertEqual(target.read_bytes(), b"old")
 
     def test_missing_video_prerequisites(self):
         from matplotlib import get_data_path

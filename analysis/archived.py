@@ -6,6 +6,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -48,9 +49,12 @@ def stage(work: Path, name: str, unpack: bool = False) -> Path:
     return target
 
 
-def read(path: Path) -> dict | list:
+def read(path: Path) -> dict:
     """Read a JSON export from a staged run."""
-    return json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected a JSON object in {path}")
+    return data
 
 
 def write(frame: pd.DataFrame, out: Path, name: str) -> None:
@@ -110,7 +114,7 @@ def hanson_tables(work: Path, out: Path) -> None:
         for q in (0.0, 0.0001, 0.1, 0.5, 0.9, 0.99, 1.0):
             if q == 0.0001:
                 # The rare-event estimate covers the entire interval, including its lower endpoint.
-                interval = intervals.loc[mu, q, 0.01]
+                interval = intervals.xs((mu, q, 0.01))
                 rows.append(
                     [
                         mu,
@@ -136,10 +140,10 @@ def hanson_tables(work: Path, out: Path) -> None:
             # log E[q^K (1-J)] is convex in log q. The denominator increases with q.
             # Use archived stochastic normalizers; this is a numerical bound estimate.
             at = np.log(0.1 / 0.05) / np.log(0.5 / 0.05)
-            shell = (1 - at) * cells.loc[0.05, "log_unoccupied_weight"] + at * cells.loc[
+            shell = (1 - at) * cells.at[0.05, "log_unoccupied_weight"] + at * cells.at[
                 0.5, "log_unoccupied_weight"
             ]
-            log_upper = shell - cells.loc[0.05, "logS"]
+            log_upper = shell - cells.at[0.05, "logS"]
             rows.append(
                 [
                     mu,
@@ -209,7 +213,7 @@ def ssa_comparison(sia: pd.DataFrame, out: Path) -> None:
             positive = eps * src.uniform_q_evidence
             positive_share = positive / (positive + (1 - eps) * src.atom_evidence)
             # Both events have zero joint probability on the all-grabby atom.
-            match = sia.loc[(shape, prior)]
+            match = cast(pd.Series, sia.loc[(shape, prior)])
             rows.append(
                 {
                     "q_prior": prior,
@@ -262,7 +266,7 @@ def speeds(work: Path, out: Path) -> None:
     invoke(directory, "qv_calculate.py")
     invoke(directory, "marginal_speed.py")
     all_rows = []
-    for r in read(directory / "all-speeds.json"):
+    for r in json.loads((directory / "all-speeds.json").read_text(encoding="utf-8")):
         if r["v"] in (0.1, 0.5, 0.9, "uniform"):
             all_rows.append(
                 ["hanson", PRIOR_NAMES[r["mu0_prior"]], r["q_prior"], str(r["v"]), 100 * r["P90"]]
@@ -304,7 +308,7 @@ def speeds(work: Path, out: Path) -> None:
         olson.loc[selected, "q_ge_90_percent"] = lookup.loc[
             pd.MultiIndex.from_frame(olson.loc[selected, keys])
         ].to_numpy()
-    all_rows.extend(olson.itertuples(index=False, name=None))
+    all_rows.extend(olson.to_numpy().tolist())
     primary = pd.DataFrame(all_rows, columns=independent.columns)
     write(primary, out, "benchmark_speed")
     selection_keys = ["shape", "mu0_prior", "q_prior", "speed"]
@@ -360,7 +364,6 @@ def speeds(work: Path, out: Path) -> None:
 
 
 def outcomes(work: Path, out: Path) -> None:
-    """Restore outcome probabilities for the three benchmark shapes."""
     """Combine the Hanson calculation with the Olson and Cook full outcomes in out."""
     for name in ("hanson_speed", "hanson_tables"):
         if not (work / name).is_dir():
@@ -370,22 +373,24 @@ def outcomes(work: Path, out: Path) -> None:
     invoke(path, "derive_four_outcomes.py")
     native = pd.read_csv(path / "four_outcome_probabilities.csv")
     den = pd.read_csv(path / "outcome_probabilities.csv")
-    rows = []
-    for row in native.itertuples():
-        prior = PRIOR_NAMES[row.mu0_prior]
+    rows: list[list[object]] = []
+    for row in native.to_dict("records"):
+        prior = PRIOR_NAMES[row["mu0_prior"]]
         # The archived integrator includes e from the all-grabby reference normalization.
-        total = den[(den.mu0_prior == row.mu0_prior) & (den.q_prior == row.q_prior)].evidence.item() / np.e
+        total = (
+            den[(den.mu0_prior == row["mu0_prior"]) & (den.q_prior == row["q_prior"])].evidence.item() / np.e
+        )
         zero, _, no_other = exact_evidence(prior)
-        inside = row.P_quiet_territory
+        inside = row["P_quiet_territory"]
         explanations = (inside, 1 - inside - zero / total, (zero - no_other) / total, no_other / total)
         own = (
-            row.P_intrinsic_inside_quiet,
-            row.P_prevented_by_quiet,
-            row.P_intrinsic_outside_quiet,
-            row.P_initiates_expansion,
+            row["P_intrinsic_inside_quiet"],
+            row["P_prevented_by_quiet"],
+            row["P_intrinsic_outside_quiet"],
+            row["P_initiates_expansion"],
         )
         for fig, values in enumerate((explanations, own), 1):
-            rows.extend(["hanson", prior, row.q_prior, fig, i + 1, 100 * v] for i, v in enumerate(values))
+            rows.extend(["hanson", prior, row["q_prior"], fig, i + 1, 100 * v] for i, v in enumerate(values))
     cols = ["shape", "mu0_prior", "q_prior", "figure", "category", "posterior_percent"]
     frames = [pd.DataFrame(rows, columns=cols)]
     frames.extend(pd.read_csv(out / (s + "_full_outcomes.csv")) for s in ("olson", "cook"))

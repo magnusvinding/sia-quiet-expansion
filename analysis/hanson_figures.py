@@ -10,12 +10,12 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.axis import Axis
 from matplotlib.colors import Normalize
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 from matplotlib.transforms import ScaledTranslation
 from mpl_toolkits.mplot3d import Axes3D
+from mpl_toolkits.mplot3d.axis3d import Axis
 
 from .common import PRIORS
 from .figure_style import style_axis
@@ -203,24 +203,26 @@ def _draw(
     """Render one set of Hanson panels, positioning the final labels after projection."""
     fig = plt.figure(figsize=figsize, facecolor="white", dpi=100)
     try:
+        axes: list[Axes3D] = []
         for prior, q_prior, title, position, heading in panels:
             heights = panel_heights(table, "hanson", variable, prior, q_prior, Z_MAX[variable])
             if q_prior == "Uniform":
                 heights = heights[:, 1:]  # Hanson omits the empty atom column.
             ax = fig.add_axes(position, projection="3d", computed_zorder=False)
+            axes.append(ax)
             _axes(ax, variable, q_prior == "Uniform")
             _bars(ax, heights, Z_MAX[variable])
             fig.text(*heading, title, ha="center", va="top", fontsize=25 if variable == "v" else 26)
 
         fig.canvas.draw()
         all_q_labels = []
-        for ax in fig.axes:
+        for ax in axes:
             q_labels = _q_labels(ax)
             all_q_labels.extend(q_labels)
             if variable != "log10_mu":
                 _label_axes(ax, q_labels)
         if variable == "log10_mu":
-            artists = [axis.label for ax in fig.axes for axis in (ax.xaxis, ax.yaxis, ax.zaxis)]
+            artists = [axis.label for ax in axes for axis in (ax.xaxis, ax.yaxis, ax.zaxis)]
             fig.savefig(
                 path,
                 dpi=190,

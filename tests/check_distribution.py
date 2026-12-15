@@ -1,0 +1,74 @@
+"""Check the sdist against tracked sources and the wheel against replay inputs."""
+
+import hashlib
+import subprocess
+import sys
+import tarfile
+import tomllib
+import zipfile
+from datetime import date
+from email.parser import BytesParser
+from pathlib import Path
+
+import yaml
+from packaging.requirements import Requirement
+from packaging.version import Version
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def require_files(expected: set[str], actual: set[str], archive: Path) -> None:
+    if missing := expected - actual:
+        raise ValueError(f"{archive.name} is missing {sorted(missing)}")
+
+
+def check_distribution(directory: Path) -> None:
+    tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+    (source,) = directory.glob("*.tar.gz")
+    with tarfile.open(source) as tar:
+        required = {p for p in tracked if not p.startswith(".") and not p.endswith("/.gitignore")}
+        require_files(required, {name.partition("/")[2] for name in tar.getnames()}, source)
+
+    (wheel,) = directory.glob("*.whl")
+    with zipfile.ZipFile(wheel) as archive:
+        inputs = {
+            p
+            for p in tracked
+            if p.startswith(
+                ("model/", "original/", "data/", "reference/", "replication_results/", "analysis/")
+            )
+            and not p.endswith((".md", ".gitignore"))
+        }
+        require_files(inputs, {p.removeprefix("sia_quiet_expansion/") for p in archive.namelist()}, wheel)
+        manifest = archive.read("sia_quiet_expansion/SHA256SUMS")
+        if manifest != (ROOT / "SHA256SUMS").read_bytes():
+            raise ValueError("The packaged binary manifest differs from the checked-out copy")
+        for line in manifest.decode("utf-8").splitlines():
+            expected_hash, path = line.split("  ", 1)
+            with archive.open("sia_quiet_expansion/" + path) as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != expected_hash:
+                    raise ValueError(f"Incorrect binary input in wheel: {path}")
+        (metadata,) = (p for p in archive.namelist() if p.endswith(".dist-info/METADATA"))
+        headers = BytesParser().parsebytes(archive.read(metadata), headersonly=True)
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    expected = {
+        Requirement(pin.replace("==", ">="))
+        for pin in (ROOT / "requirements.in").read_text().splitlines()
+        if pin and not pin.startswith("#")
+    }
+    if {Requirement(dep) for dep in headers.get_all("Requires-Dist", [])} != expected:
+        raise ValueError("Wheel dependency floors differ from the tested direct dependencies")
+    citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
+    if headers["Version"] != project["version"] or citation["version"] != project["version"]:
+        raise ValueError("Distribution and citation versions differ")
+    if set(citation["license"]) != set(project["license"].split(" AND ")):
+        raise ValueError("Distribution and citation licenses differ")
+    if Version(project["version"]).is_devrelease:
+        if "date-released" in citation:
+            raise ValueError("A development checkout cannot have a release date")
+    else:
+        date.fromisoformat(str(citation["date-released"]))
+
+
+if __name__ == "__main__":
+    check_distribution(Path(sys.argv[1]))

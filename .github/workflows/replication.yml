@@ -1,10 +1,15 @@
 name: Replication
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -38,7 +43,7 @@ jobs:
       - name: Check Python types, lint and formatting
         if: matrix.python == '3.12'
         run: |
-          mypy model
+          mypy model analysis
           ruff check .
           ruff format --check analysis model tests reproduce.py
           clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
@@ -70,6 +75,38 @@ jobs:
           python -O original/ssa/validate.py
           python -O original/ssa/run.py
           python tests/check_ssa.py fresh/ssa/results.csv
+
+  distribution:
+    name: Wheel from source archive and Clang spatial replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CXX: clang++
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Verify hashes and install pinned dependencies
+        run: >-
+          python -m pip install --only-binary=:all: --require-hashes
+          -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
+      - name: Build the source distribution and install its wheel
+        run: |
+          python -m build --no-isolation --outdir "$RUNNER_TEMP/packages"
+          python tests/check_distribution.py "$RUNNER_TEMP/packages"
+          python -m pip install --no-deps --no-index --force-reinstall "$RUNNER_TEMP"/packages/*.whl
+          python -m pip check
+      - name: Regenerate the benchmark samples and replay all tables outside the checkout
+        run: |
+          "$CXX" --version
+          cd "$RUNNER_TEMP"
+          sia-reproduce --resimulate-spatial
+          python "$GITHUB_WORKSPACE/analysis/compare_results.py" reproduced
 
   windows-cache:
     name: Windows replay, sampler streams and cache

@@ -1,5 +1,6 @@
 """Check small-q occupancy from the retained first-origin and tempered histories."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -45,6 +46,30 @@ def extended_log_normalizer(directory: Path, originals: list[np.ndarray]) -> flo
     return logsumexp(log_s) - np.log(len(log_s))
 
 
+def outside_log_weight(mu: float, hist: dict[str, np.ndarray], path: Path) -> Callable[[float], float]:
+    """Return the outside-weight estimator for one of the three low-q checks."""
+    if mu == 100:
+        # Direct unoccupied histories sampled under an unoccupied-cone proposal.
+        # At small q, the zero-origin contribution is analytic.
+        def direct(logq: float) -> float:
+            k, _, _, n, w, _ = hist["shell100low" if logq < np.log(0.16) else "shell100half"].T
+            if logq >= np.log(0.65):
+                k, _, n = hist["shell100high"].T
+                return -mu / 8 + logsumexp(np.log(n) + k * logq) - np.log(n.sum())
+            return np.logaddexp(-mu, logsumexp(np.log(w) + k * logq) - np.log(n.sum()))
+
+        return direct
+    if mu == 1000:
+        bx, lb = normalizer_nodes([np.loadtxt(path / "shell1000.tsv", skiprows=1)])
+
+        def tempered(logq: float) -> float:
+            i = min(len(bx) - 1, int(np.searchsorted(bx, logq)))
+            return lb[i]
+
+        return tempered
+    return lambda logq: -mu / 8
+
+
 def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
     """Compare low-q occupancy estimates with direct histories and slope extrapolations."""
     with np.load(path / "history_summaries.npz") as archive:
@@ -71,25 +96,7 @@ def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
         # line reduces the denominator, raising the outside estimate.
         secant = (np.interp(second, x, ls) - log1) / (second - first)
         slopes = np.array([tilted_mean, max(tilted_mean, secant)])
-        if mu == 100:
-            # Direct unoccupied histories sampled under an unoccupied-cone proposal.
-            # At small q, the zero-origin contribution is analytic.
-            def shell(logq, mu=mu):
-                k, _, _, n, w, _ = hist["shell100low" if logq < np.log(0.16) else "shell100half"].T
-                if logq >= np.log(0.65):
-                    k, _, n = hist["shell100high"].T
-                    return -mu / 8 + logsumexp(np.log(n) + k * logq) - np.log(n.sum())
-                return np.logaddexp(-mu, logsumexp(np.log(w) + k * logq) - np.log(n.sum()))
-        elif mu == 1000:
-            bx, lb = normalizer_nodes([np.loadtxt(path / "shell1000.tsv", skiprows=1)])
-
-            def shell(logq, bx=bx, lb=lb):
-                i = min(len(bx) - 1, np.searchsorted(bx, logq))
-                return lb[i]
-        else:
-
-            def shell(logq, mu=mu):
-                return -mu / 8
+        shell = outside_log_weight(mu, hist, path)
 
         for a, b in zip(intervals[:-1], intervals[1:], strict=True):
             upper = np.full(2, -np.inf)
@@ -154,7 +161,7 @@ def high_abundance(output: Path) -> None:
     _, time, eta = cosmology(65537)
     q = 0.0001
 
-    def integrate(mu, resolution):
+    def integrate(mu: float, resolution: int) -> float:
         # Split at the only jump so each quadrature sees a smooth integrand.
         onset, split = 5.0, 5.47
         left = np.linspace(onset, split, resolution // 4 + 1)
@@ -169,15 +176,15 @@ def high_abundance(output: Path) -> None:
         S = simpson(f[: cut + 1], x=left) + simpson(f[cut:], x=right)
         moment = []
         for j in range(4):
-            a = cumulative_trapezoid(1300 * h[: cut + 1] * z[: cut + 1] ** j, left, initial=0.0)
-            b = cumulative_trapezoid(0.003 * h[cut:] * z[cut:] ** j, right, initial=0.0) + a[-1]
+            a = cumulative_trapezoid(1300 * h[: cut + 1] * z[: cut + 1] ** j, left, initial=0)
+            b = cumulative_trapezoid(0.003 * h[cut:] * z[cut:] ** j, right, initial=0) + a[-1]
             moment.append(np.r_[a, b[1:]])
         cone = np.maximum(
             0, (z**3 * moment[0] - 3 * z * z * moment[1] + 3 * z * moment[2] - moment[3]) / (8 * S)
         )
         u = f * np.exp(-mu * cone) / S
 
-        def factor(m):
+        def factor(m: float) -> float:
             return m * np.log(m / q) - m + 1
 
         cost = mu * (factor(1300) * simpson(u[: cut + 1], x=left) + factor(0.003) * simpson(u[cut:], x=right))

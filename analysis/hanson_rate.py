@@ -37,7 +37,7 @@ def load_rate(
     u = PchipInterpolator(time, eta)(t)
     u -= u[0]
     R = u[-1] - u
-    h = raw_shape(t) / raw_shape(t0)
+    h = np.asarray(raw_shape(t) / raw_shape(t0))
     measure = h * (4 * np.pi / 3) * R**3
     cdf = cumulative(measure, t)
     S = cdf[-1]

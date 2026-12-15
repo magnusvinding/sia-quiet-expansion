@@ -3,11 +3,12 @@
 import argparse
 import csv
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
-if not __package__:  # Also support python analysis/compare_results.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/compare_results.py
     from _checkout import source_package
 
     __package__ = source_package()
@@ -37,7 +38,7 @@ def compare_table(name: str, fresh: pd.DataFrame, published: pd.DataFrame) -> No
     if not fresh.columns.equals(published.columns):
         raise ValueError("column names or order differ")
     fresh, published = (table.sort_values(keys, ignore_index=True) for table in (fresh, published))
-    for column in published:
+    for column in published.columns:
         got, expected = fresh[column], published[column]
         if got.dtype != expected.dtype:
             raise ValueError(f"{column} changed type from {expected.dtype} to {got.dtype}")

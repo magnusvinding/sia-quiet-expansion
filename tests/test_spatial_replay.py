@@ -18,8 +18,8 @@ if __package__:
 else:
     from native_support import compile_driver, require_compiler
 
-from analysis.common import BY_KEY, simulation_cache
-from analysis.spatial import arrays_match, save_sample
+from analysis.common import BY_KEY, MAIN, SHAPES, simulation_cache
+from analysis.spatial import arrays_match, replay_main, save_sample
 from model.geometry import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +39,33 @@ class SpatialReplayTests(unittest.TestCase):
             save_sample(target, {"samples": np.arange(3)})
             with np.load(target) as saved:
                 np.testing.assert_array_equal(saved["samples"], np.arange(3))
+
+    def test_replay_main_validates_before_copying_other_shapes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            reference = Path(tmp) / "reference"
+            reference.mkdir()
+            for shape in SHAPES:
+                save_sample(reference / f"{shape}.npz", {"moment": np.array([1.0])})
+
+            for case in ("exact", "roundoff", "missing", "changed"):
+                with self.subTest(case=case):
+                    scratch = Path(tmp) / case
+                    scratch.mkdir()
+                    value = {"roundoff": 1 + 1e-14, "changed": 2.0}.get(case, 1.0)
+                    for shape in MAIN:
+                        key = "missing" if case == "missing" and shape == MAIN[-1] else "moment"
+                        save_sample(scratch / f"{shape}.npz", {key: np.array([value])})
+                    with patch("analysis.spatial.simulate") as simulate:
+                        if case in ("missing", "changed"):
+                            with self.assertRaisesRegex(ValueError, "Spatial replay failed"):
+                                replay_main(reference, scratch)
+                            self.assertEqual({f.stem for f in scratch.iterdir()}, set(MAIN))
+                        else:
+                            self.assertEqual(replay_main(reference, scratch), (scratch, len(MAIN)))
+                            for shape in SHAPES:
+                                with np.load(scratch / f"{shape}.npz") as sample:
+                                    self.assertEqual(sample["moment"].item(), value if shape in MAIN else 1.0)
+                        simulate.assert_called_once_with(scratch, MAIN, batches=32, power=15, workers=4)
 
     def test_roundoff_and_substantive_changes(self):
         ref = np.array([3.0, 1e-21, 0.0])

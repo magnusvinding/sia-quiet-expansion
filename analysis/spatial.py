@@ -13,6 +13,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -20,7 +21,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 
-if not __package__:  # Also support python analysis/spatial.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/spatial.py
     from _checkout import source_package
 
     __package__ = source_package()
@@ -88,7 +89,7 @@ def batch(
         if prior == PRIORS[0]:
             y0 = lower + u0 * (10.0 - lower)
         else:
-            y0 = np.interp((1 - u0) * tail, prior_tail(MUGRID, prior)[::-1], MUGRID[::-1])
+            y0 = np.interp((1 - u0) * tail, np.asarray(prior_tail(MUGRID, prior))[::-1], MUGRID[::-1])
         mu0 = 10.0**y0
         p = mu / mu0
         w = tail / len(mu)
@@ -148,7 +149,7 @@ def simulate(
             model_geometry.prepare(BY_KEY[shape], work / shape)
             with np.load(work / shape / "geometry.npz") as d:
                 geometry = dict(d)
-            saved = {"batches": batches, "power": power}
+            saved: dict[str, int | np.ndarray] = {"batches": batches, "power": power}
             modes = MODES if shape in MAIN else ("uniform",)
             for mode in modes:
                 draw = partial(batch, work, shape, mode, power=power, geometry=geometry)
@@ -205,7 +206,8 @@ def replay_main(reference: Path, scratch: Path) -> tuple[Path, int]:
 
 def summarize(cache: Path, output: Path) -> None:
     """Combine independent batches into the speed comparisons and spatial posterior estimates."""
-    speeds, occupancy, outcomes, medians, qv, speed_tail = [], [], [], [], [], []
+    outcomes: list[tuple[str, str, str, str, int, float]] = []
+    speeds, occupancy, medians, qv, speed_tail = [], [], [], [], []
     for shape in SHAPES:
         with np.load(cache / (shape + ".npz")) as data:
             hist = data["hist"]

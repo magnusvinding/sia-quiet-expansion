@@ -11,7 +11,7 @@ while IFS= read -r -d '' source; do
     "$BASE_CXX" "${warnings[@]}" -fopenmp -fsyntax-only "$source"
 done < <(git ls-files -z '*.cpp' '*.cc')
 while IFS= read -r -d '' source; do
-    "${CC:-gcc}" -std=gnu11 -Wall -Wextra -Wpedantic -Wshadow -Werror -fsyntax-only "$source"
+    "${CC:-gcc}" -std=c99 -Wall -Wextra -Wpedantic -Wshadow -Werror -fsyntax-only "$source"
 done < <(git ls-files -z '*.c')
 
 # Keep the normal Python launchers and the inputs used by the Windows job.
