@@ -88,7 +88,7 @@ def check_fixed_cells(
 
 
 def check_cook_joint(result: Result, check: Check) -> None:
-    """Compare the historical 24-point and maintained 32-point integrations bin by bin."""
+    """Compare Cook's 24-point and 32-point integrations for bins and aggregate probabilities."""
     table = result("fixed_q_mu_joint")
     panel = table[table["shape"] == "cook"]
     keys = ["mu0_prior", "q_prior", "log10_mu_lower", "log10_mu_upper", "q_atom", "q_lower", "q_upper"]
@@ -103,6 +103,25 @@ def check_cook_joint(result: Result, check: Check) -> None:
         "joint cell integration",
         visible.index,
     )
+    headlines = result("fixed_headlines")
+    current = headlines[(headlines["shape"] == "cook") & (headlines.p == "1")]
+    standalone = result("cook_fixed_p1").rename(columns={"mu_prior": "mu0_prior"})
+    summary = pair(current, standalone, ["mu0_prior", "q_prior"], 8).set_index(["mu0_prior", "q_prior"])
+    # The unreached term also uses different shell estimators in the two paths.
+    for field, column, tolerance in (
+        ("q_ge_90_percent", "Pr_q_ge_90", 1e-8),
+        ("q_zero_percent", "Pr_q_zero", 1e-8),
+        ("inside_percent", "Pr_inside_quiet", 1e-6),
+    ):
+        check(
+            "Cook 24-point vs 32-point " + column,
+            100 * summary[column],
+            summary[field],
+            tolerance,
+            "percentage points",
+            "unbinned prior integration",
+            summary.index,
+        )
 
 
 def check_fixed(result: Result, check: Check) -> None:
@@ -615,8 +634,9 @@ def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[Oc
             "Cook fixed-p posterior " + column,
             cooked[column + "_x"],
             cooked[column + "_y"],
-            # The frozen export predates the Poisson and bin-width constraints.
-            1e-7,
+            # Only the historical soft-cutoff high-q comparison needs an
+            # extra allowance for the old interpolation below mu=100.
+            np.where((column == "Pr_q_ge_90") & (cooked.mu_prior == "Soft cutoff"), 3e-7, 1e-7),
             "probability",
             "archived pre-bound integration",
         )
@@ -792,7 +812,9 @@ def check_point_weights(result: Result, check: Check, low_rates: list[OccupancyR
         "original histories",
     )
 
-    for sh, tolerance in (("olson", 0.00001), ("cook", 0.000001)):
+    # These archived plot data predate the direct Cook mixture. Every current
+    # cell is separately reconstructed with relative tolerance 1e-8.
+    for sh, tolerance in (("olson", 0.00001), ("cook", 0.000004)):
         source = reference(sh + "_fixed_joint").copy()
         source.q_prior = source.q_prior.replace(
             {"Skeptical": "A", "Very skeptical": "B", "Extremely skeptical": "C"}
@@ -808,9 +830,7 @@ def check_point_weights(result: Result, check: Check, low_rates: list[OccupancyR
             sh + " fixed q and intrinsic joint bars",
             t.posterior_percent_y,
             t.posterior_percent_x,
-            # The original Cook plot extrapolated above one in the top q bin.
-            # Only that bin needs extra room against the pre-bound archive.
-            np.where((sh == "cook") & (t.q == Q_EDGES[-2]), 3e-6, tolerance),
+            tolerance,
             "percentage points",
             "archived numerical plot data",
         )

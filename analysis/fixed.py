@@ -84,6 +84,20 @@ def olson_launch_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
     return direct, diag
 
 
+def poisson_mixture(conditional: np.ndarray, curve: Kernel) -> Kernel:
+    """Use the fixed-count simulations through μ=100 and the grid interpolator above it."""
+    counts = np.arange(len(conditional))
+
+    def evaluate(y: np.ndarray) -> np.ndarray:
+        lower = y <= 2.0
+        result = np.empty((len(y), len(WIDTH)))
+        result[lower] = poisson.pmf(counts, 10.0 ** y[lower, None]) @ conditional
+        result[~lower] = curve(y[~lower])
+        return result
+
+    return evaluate
+
+
 def olson_kernel() -> Kernel:
     """Build the fixed-speed Olson likelihood from the archived launch-count samples."""
     folder = ROOT / "original" / "olson_grid" / "results"
@@ -113,15 +127,38 @@ def olson_kernel() -> Kernel:
             values.append(b + np.average(np.maximum(residual, 0.0), weights=frame.histories, axis=0))
     bins = np.array(values)
     curve = positive_interpolator(np.asarray(logs), bins, bins.sum(axis=1))
+    return poisson_mixture(conditional, curve)
 
-    def evaluate(y: np.ndarray) -> np.ndarray:
-        lower = y <= 2.0
-        result = np.empty((len(y), len(WIDTH)))
-        result[lower] = poisson.pmf(counts, 10.0 ** y[lower, None]) @ conditional
-        result[~lower] = curve(y[~lower])
-        return result
 
-    return evaluate
+def cook_kernel() -> Kernel:
+    """Use Cook's existing strata, including the separately integrated one-launch mass."""
+    with np.load(ROOT / "original/cook_grid/results/posterior_kernels.npz") as data:
+        if "by_count" not in data:
+            raise ValueError("Missing Cook fixed-count kernels for N=0 through 208")
+        x, nodes, by_count = data["x"], data["nodes"], data["by_count"]
+    # Columns after the bins are the full-q and low-q integrals.
+    if by_count.shape != (209, len(WIDTH) + 2) or not np.isfinite(by_count).all():
+        raise ValueError("Expected finite Cook kernels for N=0 through 208")
+    bins = by_count[:, :-2]
+    # K <= N in each stratum. At N=0 and N=1 the counts agree exactly.
+    # The archived and maintained formulas differ slightly for very narrow q bins.
+    no_blocking, _ = history_bins(np.arange(len(bins)))
+    if (
+        (bins < no_blocking * (1 - 1e-9)).any()
+        or not np.allclose(bins[:2], no_blocking[:2], rtol=1e-9, atol=0)
+        or (bins > WIDTH * (1 + 1e-12)).any()
+        or not np.allclose(bins.sum(axis=1), by_count[:, -2], rtol=1e-12, atol=0)
+        or not np.allclose(bins[:, :3].sum(axis=1), by_count[:, -1], rtol=1e-12, atol=0)
+    ):
+        raise ValueError("Invalid Cook fixed-count bin integrals")
+    curve = positive_interpolator(x, nodes[:, :-2], nodes[:, -2])
+    direct = poisson_mixture(bins, curve)
+    low = x <= 2.0
+    if not np.array_equal(x[low], np.arange(-1, 2.25, 0.25)) or not np.allclose(
+        direct(x[low]), nodes[low, :-2], rtol=1e-9, atol=0
+    ):
+        raise ValueError("Cook fixed-count mixture disagrees with the archived abundance grid")
+    return direct
 
 
 def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
@@ -138,8 +175,7 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
             # Normalize bin fractions to the independently controlled full-q integral.
             return values[:, :10] * (values[:, 10] / values[:, :10].sum(axis=1))[:, None]
     elif shape == "cook":
-        with np.load(ROOT / "original" / "cook_grid" / "results" / "posterior_kernels.npz") as d:
-            regular = positive_interpolator(d["x"], d["nodes"][:, :10], d["nodes"][:, 10])
+        regular = cook_kernel()
     elif shape == "olson":
         regular = olson_kernel()
     else:
@@ -148,14 +184,20 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
     def poisson_bins(mu: np.ndarray) -> np.ndarray:
         return np.exp(-mu[:, None] * (1 - Q_EDGES[1:])) * (-np.expm1(-mu[:, None] * WIDTH)) / mu[:, None]
 
-    correction = (regular(np.array([-1.0]))[0] - poisson_bins(np.array([0.1]))[0]) / 0.1**2
+    # The direct Cook mixture also covers mu below 0.1 when p is integrated out.
+    correction = None
+    if shape != "cook":
+        correction = (regular(np.array([-1.0]))[0] - poisson_bins(np.array([0.1]))[0]) / 0.1**2
 
     def evaluate(y: np.ndarray) -> np.ndarray:
-        low = y < -1
-        result = np.empty((len(y), len(WIDTH)))
-        mu = 10.0 ** y[low]
-        result[low] = poisson_bins(mu) + mu[:, None] ** 2 * correction
-        result[~low] = regular(y[~low])
+        if correction is None:
+            result = regular(y)
+        else:
+            low = y < -1
+            result = np.empty((len(y), len(WIDTH)))
+            mu = 10.0 ** y[low]
+            result[low] = poisson_bins(mu) + mu[:, None] ** 2 * correction
+            result[~low] = regular(y[~low])
         # For N ~ Poisson(mu), K <= N implies exp(-mu*(1-q)) <= E[q**K] <= 1.
         # Interpolation can violate either bound, even for the separate all-q fit.
         np.clip(result, poisson_bins(10.0**y), WIDTH, out=result)

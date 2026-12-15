@@ -108,7 +108,15 @@ e^{-\mu(1-b)}\frac{1-e^{-\mu(b-a)}}{\mu}
 \le \int_a^b E[q^K]\,dq \le b-a .
 $$
 
-Between sampled abundances, interpolation can cross either bound. The [fixed-speed calculation](analysis/fixed.py) and [separate Cook analysis](original/cook_grid/analyze.py) move any offending value to the nearest bound before integrating over abundance. They then sum the constrained bins. Renormalizing to the original fitted sum could reintroduce a violation. This correction limits the interpolation error without recovering missed rare histories. The largest change to a fixed-speed headline was less than 0.000075 percentage points.
+For Cook at $0 < \mu \le 100$, the [main analysis](analysis/fixed.py) and [standalone calculation](original/cook_grid/analyze.py) average the fixed-count simulations directly at every integration point. With $G_n(a,b)=E[\int_a^b q^K\,dq\mid N=n]$, they use
+
+$$
+\sum_{n=0}^{208} e^{-\mu}\frac{\mu^n}{n!}G_n(a,b).
+$$
+
+The first two terms use $K=N$. For larger counts, the calculation retains the separate one-launch contribution and the reached and unreached strata. The omitted Poisson probability is largest at μ = 100, where it is about 1.4 × 10⁻²¹. Using the fixed counts removes interpolation in μ over this range. Sampling uncertainty in the conditional probabilities remains. The change from the bounded interpolator moved every Cook headline by less than 0.00017 percentage points.
+
+Above μ = 100 the Cook calculation uses the original grid interpolator. Wherever an interpolated bin integral crosses one of the bounds above, the calculation moves it to the nearest bound before summing the bins. Renormalizing to the original fitted sum could reintroduce a violation. These bounds cannot recover missing rare histories.
 
 Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The same conservative reporting limits apply across shapes and priors.
 
@@ -121,7 +129,9 @@ Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave thei
 
 The log interpolation of bin fractions uses a positive floor of 10⁻³⁰⁰. For each of the last three rows the cutoff starts at the earliest decade in which changing the floor to 10⁻²⁵⁰ or 10⁻²⁰⁰ affected a reported cell in any shape at relative tolerance 10⁻⁸. This rule also hides numerical underflows in those tails. For Hanson, the correction to the launch-count approximation is held at its last fitted value once its baseline becomes too small to estimate the correction. The point mass at q = 0 always uses the analytic likelihood exp(−μ), which can round to zero.
 
-The [tests](tests/test_mathematics.py) vary the floor and check both bounds between nodes. The [verifier](analysis/verify.py) reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook cross-check uses a relative tolerance of 2 × 10⁻⁶ between different quadrature orders. The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) predate the constraints. For these historical comparisons only, the tolerances are 10⁻⁷ in probability for the two summary quantities and 3 × 10⁻⁶ percentage points for the top q bin of the Cook intrinsic plot. Its other bins retain the 10⁻⁶ percentage point tolerance.
+The [tests](tests/test_mathematics.py) check both bounds, vary the interpolation floor and use a separate Poisson recurrence on both sides of the switch at μ = 100. The [verifier](analysis/verify.py) reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook 24-point and 32-point integrations share the underlying simulations. Their reported joint cells must agree within relative tolerance 2 × 10⁻⁶. For p = 1 the allowed differences are 10⁻⁸ percentage points for the high-q and zero-q probabilities and 10⁻⁶ percentage points for occupancy, which uses different shell estimates.
+
+The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) use the earlier interpolation. For those historical comparisons, the tolerance is 4 × 10⁻⁶ percentage points for the q and intrinsic non-expansion plot. The summary tolerance is 10⁻⁷ in probability, except for the soft-cutoff high-q comparison, which allows 3 × 10⁻⁷.
 
 ### Checking the odds boost
 

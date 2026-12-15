@@ -164,6 +164,20 @@ class ReplicationTests(unittest.TestCase):
             self.assertIn(table + " cells / hanson / Log-uniform / A", error)
         self.assertIn("4 checks failed", error)
 
+    def test_cook_rejects_the_old_interpolated_headline(self):
+        self.copy_results()
+        prior = dict(mu_prior="Soft cutoff", q_prior="A")
+        # A match to the frozen archive alone does not validate the current estimator.
+        old = next(
+            row
+            for row in read_rows(ROOT / "reference/cook_fixed_p1.csv")
+            if all(row[k] == v for k, v in prior.items())
+        )
+        self.change("cook_fixed_p1", "Pr_q_ge_90", old["Pr_q_ge_90"], **prior)
+        error = self.verify(False)
+        self.assertIn("Cook 24-point vs 32-point Pr_q_ge_90", error)
+        self.assertNotIn("Cook fixed-p posterior Pr_q_ge_90", error)
+
     def test_tiny_resolved_cell_cannot_be_zeroed(self):
         self.copy_results()
         self.change(
