@@ -54,6 +54,8 @@ def stage(work: Path, name: str, unpack: bool = False) -> Path:
             directory.chmod(mode | stat.S_IWUSR)
     if name in {"cook_grid", "olson_grid"}:
         shutil.copyfile(ORIGINAL / "grid_batches.py", target / "grid_batches.py")
+    if name == "cook_grid":
+        shutil.copyfile(ROOT / "analysis/kernel_bounds.py", target / "kernel_bounds.py")
     if unpack:
         with zipfile.ZipFile(target / "histories.zip") as archive:
             archive.extractall(target)

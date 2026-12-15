@@ -1,6 +1,8 @@
 """Estimate the fixed-speed, fixed-expansion-probability Cook results."""
 import csv
 import json
+import sys
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +16,14 @@ from rates import START, L, H, D, U, V, load_rate, raw_cook
 from geometry import quiet_lower, fine_slab_bound, prepare_slices
 from run import tasks
 from run_first import FIRST_JOBS, read_first_batch
+
+# A staged replay places the shared bounds beside this file.
+here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here if (here / "kernel_bounds.py").is_file() else here.parents[1] / "analysis"))
+try:
+    from kernel_bounds import bounded_bins
+finally:
+    sys.path.pop(0)
 
 OUT=Path('results')
 GRID=np.loadtxt('grid.txt', encoding='utf-8')
@@ -223,6 +233,23 @@ def posterior_nodes(half=None, details=False):
     return np.array(node), np.array(outside), by_count, outside_by_count
 
 
+@cache
+def launch_means(abundances):
+    """Integrate the surviving potential launches in cosmic time at each quadrature node."""
+    t, _, _, _, _, measure, _, volume, tau = load_rate()
+    # The 8,192 uniform time intervals reproduce the full 65,536-interval
+    # means to within 2e-11 relative error over the abundance range.
+    t, measure, tau = t[::8], measure[::8], tau[::8]
+    mu = np.array(abundances)
+    result = np.empty_like(mu)
+    for start in range(0, len(mu), 32):
+        block = slice(start, start + 32)
+        density = measure * np.exp(-mu[block, None] * tau)
+        result[block] = mu[block] * simpson(density, x=t, axis=1) / volume
+    result.setflags(write=False)
+    return result
+
+
 def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     if mask is None:mask=np.ones(len(X),dtype=bool)
     grid=X[mask]; n=nodes[mask]
@@ -239,7 +266,10 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     def cond(ys):
         highx=X[mf][-1]; r=cout(np.minimum(ys,highx))
         return np.clip(np.exp(r),0,1)
-    z,w=roots_legendre(24); edges=np.unique(np.r_[grid,np.arange(-1.,11.)])
+    # Refine the abundance integration independently of the fitted grid,
+    # including when every other simulation node is withheld.
+    fine = np.r_[np.arange(2, 8, .0625), np.arange(8, 10, .03125)]
+    z,w=roots_legendre(24); edges=np.unique(np.r_[grid,np.arange(-1.,11.),fine])
     y=((edges[1:,None]+edges[:-1,None])/2+(edges[1:,None]-edges[:-1,None])*z/2).ravel()
     dy=((edges[1:,None]-edges[:-1,None])*w/2).ravel(); mu=10**y
     # Mix N=0,...,208 directly at each low-abundance quadrature point,
@@ -261,9 +291,7 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     unreached[direct] = pn @ outside_by_count
     unreached[~direct] = np.exp(-mu[~direct] * V**3) * cond(high_y)
     # The 24-point quadrature uses the same physical bounds as analysis/fixed.py.
-    widths = np.diff(EDGES)
-    floor = np.exp(-mu[:, None] * (1 - EDGES[1:])) * (-np.expm1(-mu[:, None] * widths)) / mu[:, None]
-    bins = np.clip(integrals, floor, widths)
+    bins = bounded_bins(integrals, mu, launch_means(tuple(mu)), EDGES)
     # This script also runs in isolation. Verification matches these cells
     # by both bin edges against the independently integrated 32-point table.
     unresolved_from = {0.1: 1, 0.5: 3, 0.9: 4, 0.99: 8}

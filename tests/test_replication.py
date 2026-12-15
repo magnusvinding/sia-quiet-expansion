@@ -164,6 +164,37 @@ class ReplicationTests(unittest.TestCase):
             self.assertIn(table + " cells / hanson / Log-uniform / A", error)
         self.assertIn("4 checks failed", error)
 
+    def test_swapping_inside_and_outside_probabilities_breaks_identity(self):
+        self.copy_results()
+        keys = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="B", figure="1")
+        table = "benchmark_outcomes"
+        rows = read_rows(self.out / (table + ".csv"))
+        values = {
+            r["category"]: r["posterior_percent"] for r in rows if all(r[k] == v for k, v in keys.items())
+        }
+        self.change(table, "posterior_percent", values["3"], category="1", **keys)
+        self.change(table, "posterior_percent", values["1"], category="3", **keys)
+        self.assertIn("benchmark_outcomes inside vs two civilization outcomes", self.verify(False))
+
+    def test_standalone_analyzers_invalidate_only_verification_reports(self):
+        self.out.mkdir()
+        notes = self.out / "verification_notes.csv"
+        notes.write_text("keep", encoding="utf-8")
+        for script, args in (
+            ("spatial", ()),
+            ("eight_shapes", ()),
+            ("fixed", ()),
+            ("rebuild_full", ("hanson",)),
+        ):
+            with self.subTest(script=script):
+                reports = [self.out / name for name in ("verification.csv", "verification_summary.csv")]
+                for report in reports:
+                    report.write_text("old", encoding="utf-8")
+                self.run_script("analysis/" + script + ".py", *args, "--out", self.out)
+                for report in reports:
+                    self.assertFalse(report.exists())
+                self.assertEqual(notes.read_text(encoding="utf-8"), "keep")
+
     def test_cook_rejects_the_old_interpolated_headline(self):
         self.copy_results()
         prior = dict(mu_prior="Soft cutoff", q_prior="A")
@@ -204,6 +235,8 @@ class ReplicationTests(unittest.TestCase):
         self.assertEqual(sum(int(r["passed"]) for r in ranges), 15045)
         cells = [r for r in report if r["comparison"] == "joint cell integration"]
         self.assertEqual(sum(int(r["passed"]) for r in cells), 5744)
+        for label, count in (("inside vs two civilization outcomes", 112), ("binwise Jensen bound", 30)):
+            self.assertEqual(sum(int(r["passed"]) for r in report if label in r["calculation"]), count)
         worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
         self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
 

@@ -7,14 +7,14 @@ hanson,Soft cutoff,A,0.1,14.094215747354083
 hanson,Soft cutoff,B,0.1,1.6305956580671306
 hanson,Soft cutoff,C,0.1,0.1656591795662029
 hanson,Soft cutoff,Uniform,0.1,88.52924848381856
-hanson,Log-uniform,A,0.5,97.16922682682632
-hanson,Log-uniform,B,0.5,77.63787872039994
-hanson,Log-uniform,C,0.5,25.79302107167746
-hanson,Log-uniform,Uniform,0.5,99.9346876098398
-hanson,Soft cutoff,A,0.5,65.2497716538565
-hanson,Soft cutoff,B,0.5,15.954454592777688
-hanson,Soft cutoff,C,0.5,1.864957061704299
-hanson,Soft cutoff,Uniform,0.5,98.84423779278674
+hanson,Log-uniform,A,0.5,97.16922701984028
+hanson,Log-uniform,B,0.5,77.63787887461797
+hanson,Log-uniform,C,0.5,25.79302112291259
+hanson,Log-uniform,Uniform,0.5,99.9346878083469
+hanson,Soft cutoff,A,0.5,65.24977393168395
+hanson,Soft cutoff,B,0.5,15.954455149737962
+hanson,Soft cutoff,C,0.5,1.864957126808831
+hanson,Soft cutoff,Uniform,0.5,98.844241243373
 hanson,Log-uniform,A,0.9,99.05636094190038
 hanson,Log-uniform,B,0.9,91.4199977685707
 hanson,Log-uniform,C,0.9,51.62314829780325
@@ -79,14 +79,14 @@ olson,Soft cutoff,Uniform,0.1,83.47200330995577
 olson,Soft cutoff,A,0.1,9.698042803920236
 olson,Soft cutoff,B,0.1,1.0734218693016602
 olson,Soft cutoff,C,0.1,0.1085014578972886
-olson,Log-uniform,Uniform,0.5,99.97197110630412
-olson,Log-uniform,A,0.5,98.74114819917168
-olson,Log-uniform,B,0.5,88.80203682001817
-olson,Log-uniform,C,0.5,44.25536250348262
-olson,Soft cutoff,Uniform,0.5,98.90328465070534
-olson,Soft cutoff,A,0.5,66.01759503874044
-olson,Soft cutoff,B,0.5,16.41102327522971
-olson,Soft cutoff,C,0.5,1.9275012517301289
+olson,Log-uniform,Uniform,0.5,99.97197110631149
+olson,Log-uniform,A,0.5,98.74114819917897
+olson,Log-uniform,B,0.5,88.80203682002474
+olson,Log-uniform,C,0.5,44.25536250348591
+olson,Soft cutoff,Uniform,0.5,98.90328465096464
+olson,Soft cutoff,A,0.5,66.01759503892097
+olson,Soft cutoff,B,0.5,16.411023275277376
+olson,Soft cutoff,C,0.5,1.9275012517358223
 olson,Log-uniform,Uniform,0.9,99.99346161042747
 olson,Log-uniform,A,0.9,99.718788827502
 olson,Log-uniform,B,0.9,97.28929174901393

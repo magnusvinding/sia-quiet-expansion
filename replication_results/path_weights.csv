@@ -1,25 +1,25 @@
 shape,mu0_prior,available_paths,relative_weight
 hanson,Log-uniform,neither,1.0
-hanson,Log-uniform,q_only,57078.168933517256
+hanson,Log-uniform,q_only,57078.16893351457
 hanson,Log-uniform,p_only,25.977608348178098
-hanson,Log-uniform,both,90364.03235844988
+hanson,Log-uniform,both,90364.03235845317
 hanson,Soft cutoff,neither,1.0
-hanson,Soft cutoff,q_only,2079.9985834979266
+hanson,Soft cutoff,q_only,2079.998583498103
 hanson,Soft cutoff,p_only,18.342385617585915
-hanson,Soft cutoff,both,3526.9740662140134
+hanson,Soft cutoff,both,3526.97406621426
 olson,Log-uniform,neither,1.0
-olson,Log-uniform,q_only,178020.7166517291
+olson,Log-uniform,q_only,178020.71665172902
 olson,Log-uniform,p_only,25.977608348178098
-olson,Log-uniform,both,206317.92537287774
+olson,Log-uniform,both,206317.92537287786
 olson,Soft cutoff,neither,1.0
-olson,Soft cutoff,q_only,3000.4302409680504
+olson,Soft cutoff,q_only,3000.430240967908
 olson,Soft cutoff,p_only,18.342385617585915
-olson,Soft cutoff,both,3645.388003213941
+olson,Soft cutoff,both,3645.3880032151765
 cook,Log-uniform,neither,1.0
-cook,Log-uniform,q_only,34083.06790878956
+cook,Log-uniform,q_only,34083.06790880451
 cook,Log-uniform,p_only,25.977608348178098
-cook,Log-uniform,both,65194.84781850134
+cook,Log-uniform,both,65194.84781853631
 cook,Soft cutoff,neither,1.0
-cook,Soft cutoff,q_only,1848.7290754482071
+cook,Soft cutoff,q_only,1848.7290754504002
 cook,Soft cutoff,p_only,18.342385617585915
-cook,Soft cutoff,both,3477.321110898893
+cook,Soft cutoff,both,3477.3211108510163

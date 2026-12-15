@@ -257,6 +257,35 @@ class StandaloneTests(unittest.TestCase):
                 lines,
             )
 
+        full = pd.read_csv(ROOT / "replication_results/full_headlines.csv")
+        ranges = []
+        for prior in ("Soft cutoff", "Log-uniform"):
+            rows = full[(full.mu0_prior == prior) & (full.q_prior == "A")]
+            self.assertCountEqual(rows["shape"], ["hanson", "olson", "cook"])
+            p = rows.high_q_given_evidence_pct
+            ranges.append(f"{p.min():.1f}–{p.max():.1f}%")
+        self.assertIn(f"from {ranges[0]} to {ranges[1]}", " ".join(lines))
+
+    def test_hanson_marks_only_unresolved_bars(self):
+        plt = load_pyplot()
+        from analysis.hanson_figures import _bars
+        from analysis.joint_bins import panel_heights
+
+        table = pd.read_csv(ROOT / "replication_results/fixed_q_mu_joint.csv", float_precision="round_trip")
+        fig = plt.figure()
+        self.addCleanup(plt.close, fig)
+        ax = fig.add_subplot(projection="3d")
+        for prior in ("Log-uniform", "Soft cutoff"):
+            heights = panel_heights(table, "hanson", "log10_mu", prior, "A", 60)
+            with patch.object(ax, "scatter") as mark, patch.object(ax, "bar3d") as bar:
+                _bars(ax, heights, 60)
+            mark.assert_called_once()
+            self.assertEqual(mark.call_args.kwargs["marker"], "x")
+            x, y = mark.call_args.args[:2]
+            self.assertEqual(len(x), 24)
+            np.testing.assert_array_equal(np.column_stack((y, x)), np.argwhere(np.isnan(heights)))
+            self.assertEqual(bar.call_count, np.count_nonzero(heights > 0))
+
     def test_decision_date_plot_matches_all_points_and_labels(self):
         from analysis.plots import decision_dates
 

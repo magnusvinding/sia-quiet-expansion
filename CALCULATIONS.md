@@ -116,9 +116,16 @@ $$
 
 The first two terms use $K=N$. For larger counts, the calculation retains the separate one-launch contribution and the reached and unreached strata. The omitted Poisson probability is largest at μ = 100, where it is about 1.4 × 10⁻²¹. Using the fixed counts removes interpolation in μ over this range. Sampling uncertainty in the conditional probabilities remains. The change from the bounded interpolator moved every Cook headline by less than 0.00017 percentage points.
 
-Above μ = 100 the Cook calculation uses the original grid interpolator. Wherever an interpolated bin integral crosses one of the bounds above, the calculation moves it to the nearest bound before summing the bins. Renormalizing to the original fitted sum could reintroduce a violation. These bounds cannot recover missing rare histories.
+Above μ = 100 the Cook calculation uses the original grid interpolator. For each shape the calculation first limits the bin integrals to the interval given by the Poisson bound and the bin width. A second lower bound follows from the convexity of $q^K$ in $K$ at fixed positive $q$. With $m=E[K]$ from the [geometric survival integral](analysis/common.py), Jensen’s inequality gives
 
-Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The same conservative reporting limits apply across shapes and priors.
+$$
+\int_a^b E[q^K]\,dq \ge \int_a^b q^m\,dq
+= \frac{b^{m+1}-a^{m+1}}{m+1}.
+$$
+
+At each abundance the [calculation](analysis/kernel_bounds.py) raises any deficient bin to the larger lower bound. To preserve the previous total, it reduces the other bins by a common percentage, stopping each at its own lower bound. If the total is too small to meet every bound, each bin takes its lower bound. Above μ = 100 both abundance integrations divide each grid interval into four parts to resolve changes in which bounds apply. These constraints cannot recover missing rare histories.
+
+Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The Hanson q–μ figures mark them with × to distinguish them from zeros. The same conservative reporting limits apply across shapes and priors.
 
 | Positive q interval | First unresolved μ decade starts at | Reason |
 | --- | ---: | --- |
@@ -129,9 +136,9 @@ Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave thei
 
 The log interpolation of bin fractions uses a positive floor of 10⁻³⁰⁰. For each of the last three rows the cutoff starts at the earliest decade in which changing the floor to 10⁻²⁵⁰ or 10⁻²⁰⁰ affected a reported cell in any shape at relative tolerance 10⁻⁸. This rule also hides numerical underflows in those tails. For Hanson, the correction to the launch-count approximation is held at its last fitted value once its baseline becomes too small to estimate the correction. The point mass at q = 0 always uses the analytic likelihood exp(−μ), which can round to zero.
 
-The [tests](tests/test_mathematics.py) check both bounds, vary the interpolation floor and use a separate Poisson recurrence on both sides of the switch at μ = 100. The [verifier](analysis/verify.py) reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook 24-point and 32-point integrations share the underlying simulations. Their reported joint cells must agree within relative tolerance 2 × 10⁻⁶. For p = 1 the allowed differences are 10⁻⁸ percentage points for the high-q and zero-q probabilities and 10⁻⁶ percentage points for occupancy, which uses different shell estimates.
+The [tests](tests/test_mathematics.py) check the bin constraints, vary the interpolation floor and use a separate Poisson recurrence on both sides of the switch at μ = 100. The [verifier](analysis/verify.py) evaluates the Jensen bound using the launch-count integral for each bin, allowing a relative shortfall of 10⁻⁹ for roundoff. It reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook 24-point and 32-point integrations share the underlying simulations. Their reported joint cells must agree within relative tolerance 2 × 10⁻⁶. For p = 1 the allowed differences are 10⁻⁸ percentage points for the high-q and zero-q probabilities and 10⁻⁶ percentage points for occupancy, which uses different shell estimates.
 
-The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) use the earlier interpolation. For those historical comparisons, the tolerance is 4 × 10⁻⁶ percentage points for the q and intrinsic non-expansion plot. The summary tolerance is 10⁻⁷ in probability, except for the soft-cutoff high-q comparison, which allows 3 × 10⁻⁷.
+The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) use the earlier interpolation. To check the historical q and intrinsic non-expansion plots, the verifier reconstructs the bars before applying the Jensen adjustment. The tolerances are 10⁻⁵ percentage points for [Olson](reference/olson_fixed_joint.csv) and 4 × 10⁻⁶ for Cook. The Cook summary tolerance is 10⁻⁷ in probability, except for the soft-cutoff high-q comparison, which allows 3 × 10⁻⁷.
 
 ### Checking the odds boost
 
@@ -151,7 +158,7 @@ For uniform $p$, the numerical lower bounds and [estimated odds multipliers](rep
 | Olson | 7,940.12 | 7,942.14 | 198.16 | 198.74 |
 | Cook | 2,508.92 | 2,509.66 | 188.95 | 189.58 |
 
-The inequality is exact. The displayed bounds depend on numerical quadrature. They concern the evidence for a uniform quiet fraction relative to $q=0$. A bound on the posterior probability of $qgeq 0.9$ would also require information about how the evidence is distributed across $q$.
+The inequality is exact. The displayed bounds depend on numerical quadrature. They concern the evidence for a uniform quiet fraction relative to $q=0$. A bound on the posterior probability of $q \geq 0.9$ would also require information about how the evidence is distributed across $q$.
 
 ## Rare-launch bounds
 

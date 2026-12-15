@@ -57,6 +57,13 @@ def output_directory(path: Path, pattern: str = "*.csv") -> Path:
     return path
 
 
+def clear_reports(out: Path) -> None:
+    """An interrupted or failed run must never inherit an earlier pass."""
+    out = output_directory(out, "verification*.csv")
+    for name in ("verification_summary.csv", "verification.csv"):
+        (out / name).unlink(missing_ok=True)
+
+
 def report_directory(results: Path, requested: Path | None = None) -> Path:
     """Checking bundled tables must also work in a read-only installation."""
     if requested is None:

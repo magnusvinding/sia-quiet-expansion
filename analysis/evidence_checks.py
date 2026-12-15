@@ -7,25 +7,11 @@ import numpy as np
 import pandas as pd
 
 from .ancillary import PLANETS_PER_MW
-from .common import BY_KEY, MAIN, PRIORS, ROOT, geometry, prior_density, prior_tail
+from .common import MAIN, PRIORS, ROOT, launch_geometry, prior_density, prior_tail
 from .fixed import quadrature
 
 Result = Callable[[str], pd.DataFrame]
 Check = Callable[..., None]
-
-
-def launch_geometry(shape: str, mu: np.ndarray) -> tuple[float, np.ndarray]:
-    """Recover H/(S ρ) and E[K] at half speed from light-cone integrals in conformal time."""
-    u, _, _, extent, formation = geometry.formation_grid(BY_KEY[shape], geometry.TIME_POINTS)
-    _, _, mass, volume, duration, exposure = geometry.cell_moments(u, extent, formation)
-    _, _, _, _, depth, weights = geometry.exposure_table(extent, formation, exposure, mass, duration)
-    # A would-be launch at depth B survives with probability exp(-mu B / 8).
-    # Limit the size of the temporary array for the full abundance quadrature.
-    mean = np.empty_like(mu, dtype=float)
-    for start in range(0, len(mu), 64):
-        block = slice(start, start + 64)
-        mean[block] = mu[block] * (np.exp(-(mu[block, None] / 8) * depth) @ weights)
-    return duration / (volume * geometry.stellar_density()), mean
 
 
 def jensen_bounds(y: np.ndarray, dy: np.ndarray, mean: np.ndarray, prior: str) -> tuple[float, float]:

@@ -36,7 +36,7 @@ from .common import (
     geometry,
     simulation_cache,
 )
-from .paths import output_directory
+from .paths import clear_reports, output_directory
 
 
 def simulate(
@@ -127,6 +127,7 @@ def summarize(cache: Path, output: Path) -> None:
                         [0.05, 0.5, 0.95], np.maximum.accumulate(cdf), np.linspace(lo, hi, len(cdf))
                     )
                     medians.append([shape, prior, name, *q])
+    clear_reports(output)
     output.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(
         occupancy, columns=["shape", "mu0_prior", "q_prior", "inside_percent", "mc_se_percentage_points"]
