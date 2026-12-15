@@ -42,6 +42,24 @@ class StandaloneTests(unittest.TestCase):
             self.assertAlmostEqual(float(row["prior_either_pct"]), 0.1999)
             self.assertAlmostEqual(float(row["posterior_either_pct"]), expected, places=8)
 
+    def test_redirected_speed_reports_use_utf8(self):
+        # A Windows pipe can use a legacy code page even when the console
+        # displays Unicode. Exercise both scripts without the replay wrapper.
+        env = dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp1252:strict",
+                   OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+        for folder, script, report in (
+            ("hanson_speed", "marginal_speed.py", "summary_table.md"),
+            ("cook_speed", "posterior.py", "Cook-speed-posterior.csv"),
+        ):
+            with self.subTest(script=script):
+                work = self.work / folder
+                shutil.copytree(ROOT / "original" / folder, work, ignore=shutil.ignore_patterns(report))
+                if folder == "cook_speed":
+                    shutil.unpack_archive(work / "histories.zip", work)
+                printed = subprocess.check_output([sys.executable, script], cwd=work, env=env)
+                self.assertIn("Prior over μ₀", printed.decode("utf-8"))
+                self.assertIn("Prior over μ₀", (work / report).read_text(encoding="utf-8"))
+
     def test_copies_in_standalone_production_directories_match(self):
         # The isolated run directories carry copies so that they can be staged independently.
         for paths in [

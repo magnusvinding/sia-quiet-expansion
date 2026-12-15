@@ -6,6 +6,7 @@ No expansion simulation is run. q=0 prior mass is included exactly.
 from pathlib import Path
 import csv
 import json
+import sys
 import numpy as np
 from scipy.interpolate import PchipInterpolator, PPoly
 from scipy.optimize import brentq
@@ -63,7 +64,7 @@ def records_from_curves(curves):
 
 
 def main():
-    data = json.loads((ROOT/'qv_posterior_results.json').read_text())
+    data = json.loads((ROOT/'qv_posterior_results.json').read_text(encoding='utf-8'))
     curves = curves_from_qv(data)
     rows = records_from_curves(curves)
     for row in rows:
@@ -81,13 +82,13 @@ def main():
                   v_prior='Uniform on (0,1)', p_prior='Uniform on (0,1)',
                   method='Marginalize mu0,p,q, including the atom q=0; integrate the unnormalized speed weights before normalizing.',
                   rows=rows)
-    (ROOT/'speed_posterior_results.json').write_text(json.dumps(result, indent=2)+'\n')
+    (ROOT/'speed_posterior_results.json').write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
     fields = [k for k in rows[0] if k!='v_bin_probabilities']
-    with (ROOT/'speed_posterior_summary.csv').open('w', newline='') as f:
+    with (ROOT/'speed_posterior_summary.csv').open('w', encoding='utf-8', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         writer.writerows({k:r[k] for k in fields} for r in rows)
-    with (ROOT/'speed_posterior_bins.csv').open('w', newline='') as f:
+    with (ROOT/'speed_posterior_bins.csv').open('w', encoding='utf-8', newline='') as f:
         writer=csv.writer(f)
         writer.writerow(['mu0_prior','q_prior','v_lower','v_upper','posterior_probability'])
         for r in rows:
@@ -95,8 +96,11 @@ def main():
                 writer.writerow([r['mu0_prior'],r['q_prior'],i/10,(i+1)/10,prob])
     header='| Prior over μ₀ | Prior over q | P(v > 0.5) | Mean v | Median v | P(v > 0.9) | BF: upper / lower half |\n|---|---|---:|---:|---:|---:|---:|\n'
     table=header+'\n'.join(f"| {PRIOR_NAMES[r['mu0_prior']]} | {r['q_prior']} | {100*r['P_v_gt_0_5']:.1f}% | {r['mean_v']:.3f} | {r['median_v']:.3f} | {100*r['P_v_gt_0_9']:.1f}% | {r['Bayes_factor_upper_half_vs_lower_half']:.2f} |" for r in rows)
-    (ROOT/'summary_table.md').write_text(table+'\n')
+    (ROOT/'summary_table.md').write_text(table+'\n', encoding='utf-8')
     print(table)
 
 if __name__=='__main__':
+    # Redirected tables include Greek letters and subscripts.
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

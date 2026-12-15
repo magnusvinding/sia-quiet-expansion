@@ -1,6 +1,5 @@
 """Replay archived analyses in a temporary tree and give their tables stable names."""
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -9,7 +8,7 @@ import zipfile
 import numpy as np
 import pandas as pd
 
-from common import MAIN, Q_PRIORS, ROOT, exact_evidence
+from common import MAIN, Q_PRIORS, ROOT, exact_evidence, replay_environment
 from rare import checks as small_q_checks, high_abundance
 
 ORIGINAL = ROOT / "original"
@@ -19,8 +18,8 @@ SHAPE_NAMES = {"Hanson et al.": "hanson", "Olson": "olson", "Cook": "cook"}
 
 def invoke(directory, *arguments):
     run = subprocess.run([sys.executable, *map(str, arguments)], cwd=directory,
-                         env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                         env=replay_environment(),
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
     if run.returncode:
         raise RuntimeError(f"{directory.name}/{arguments[0]} failed\n{run.stdout[-5500:]}")
 
@@ -35,7 +34,7 @@ def stage(work, name, unpack=False):
 
 
 def read(path):
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def write(frame, out, name):
@@ -169,8 +168,8 @@ def newer_tables(work, out):
 def speeds(work,out):
     directory=stage(work,"hanson_speed")
     invoke(directory,"-c","import json,analyze_speed as a; from pathlib import Path; "
-           "x=a.posterior(a.integrate(json.loads(Path('node_results.json').read_text()))); "
-           "Path('all-speeds.json').write_text(json.dumps(x))")
+           "x=a.posterior(a.integrate(json.loads(Path('node_results.json').read_text(encoding='utf-8')))); "
+           "Path('all-speeds.json').write_text(json.dumps(x), encoding='utf-8')")
     invoke(directory,"qv_calculate.py")
     invoke(directory,"marginal_speed.py")
     all_rows=[]

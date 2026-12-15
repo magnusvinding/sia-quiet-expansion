@@ -1,13 +1,12 @@
 """Re-run the recovered full-posterior and realized-origin estimators for a benchmark shape."""
 import argparse
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 
-from common import MAIN, PRIORS, ROOT, simulation_cache, simulation_compiler
+from common import MAIN, PRIORS, ROOT, replay_environment, simulation_cache, simulation_compiler
 
 ENGINE = ROOT/"original"/"full_posterior"
 DEFAULT_CACHE = ROOT/"data"/"full"
@@ -31,7 +30,7 @@ def cache_source(shape, base=None):
 def invoke(directory, *args, quiet=False):
     subprocess.run([sys.executable, *map(str, args)], cwd=directory,
                    stdout=subprocess.DEVNULL if quiet else None,
-                   env={**os.environ, "OPENBLAS_NUM_THREADS":"1", "OMP_NUM_THREADS":"1"}, check=True)
+                   env=replay_environment(), check=True)
 
 
 def setup(directory, shape):

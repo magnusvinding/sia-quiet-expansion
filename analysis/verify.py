@@ -360,7 +360,7 @@ def numerical_checks(out):
             "original histories",
         )
 
-    low_rates = json.loads((REF / "hanson_occupancy.json").read_text())["rows"]
+    low_rates = json.loads((REF / "hanson_occupancy.json").read_text(encoding="utf-8"))["rows"]
     archived = pd.DataFrame(
         [(row["mu"], cell["q"], cell["quiet_probability"]) for row in low_rates for cell in row["cells"]],
         columns=["mu", "q", "quiet_probability"],
@@ -482,7 +482,7 @@ def numerical_checks(out):
             "relative",
             "original histories",
         )
-    h = json.loads((REF / "hanson_tables.json").read_text())
+    h = json.loads((REF / "hanson_tables.json").read_text(encoding="utf-8"))
     check_examples(tables, check, h["point_weights"]["results"])
     t = pair(pd.DataFrame(h["point_weights"]["results"]), result("hanson_point_weights"), ["mu", "q"], 144)
     # This point uses the weight archived with the stratified occupation run.

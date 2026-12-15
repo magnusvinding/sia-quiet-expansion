@@ -45,12 +45,11 @@ jobs:
         run: python analysis/compare_results.py reproduced
 
   windows-cache:
-    name: Windows sampler streams, cache and verification
+    name: Windows replay, sampler streams and cache
     runs-on: windows-2025
     timeout-minutes: 10
     env:
       CXX: g++
-      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,3 +64,10 @@ jobs:
         run: python -m unittest discover -s tests -p test_spatial_replay.py -k binary_stream -k archive_replacement -v
       - name: Verify the bundled results
         run: python reproduce.py --verify-only
+      - name: Replay with Python UTF-8 mode off and a legacy output encoding
+        env:
+          PYTHONUTF8: "0"
+          PYTHONIOENCODING: "cp1252:strict"
+        run: python reproduce.py --out reproduced
+      - name: Compare with the published tables
+        run: python analysis/compare_results.py reproduced
