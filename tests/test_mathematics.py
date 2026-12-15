@@ -24,6 +24,31 @@ from original.full_posterior.quantile_inversion import (
     positive_tail,
     project,
 )
+from original.ssa.validate import forward_integrals, paired_comparison
+
+
+class TestForwardSimulation(unittest.TestCase):
+    def test_sia_integrates_empty_and_single_launch_histories(self):
+        # With mu <= 0.1 all of the abundance prior is available. The two
+        # histories have empty-sky likelihoods 1 and q, and only the latter is reached.
+        _, sia = forward_integrals(
+            np.array([0.05, 0.1]), np.ones(2), np.ones(2), np.array([0, 1]), np.array([0, 1])
+        )
+        np.testing.assert_allclose(sia, [0.75, (0.1 + 0.095) / 2, 0.25], rtol=1e-14)
+
+    def test_forward_comparison_uses_paired_errors_and_rejects_bias(self):
+        # Large common batch fluctuations cancel in the paired differences.
+        reference = np.arange(12.0).reshape(4, 3) + 10
+        primary = reference + np.array([-0.25, 0.25, 0.25, -0.25])[:, None]
+        pairs = np.stack((reference, primary), axis=1)
+        report = paired_comparison("Olson SSA", pairs)
+        np.testing.assert_allclose(report["difference_SE"], 0.25 / np.sqrt(3))
+        pairs[:, 1, 2] += 1
+        with self.assertRaisesRegex(ValueError, "Olson SSA joint_inside"):
+            paired_comparison("Olson SSA", pairs)
+        pairs[0, 1, 2] = np.nan
+        with self.assertRaisesRegex(ValueError, "invalid forward"):
+            paired_comparison("Olson SSA", pairs)
 
 
 class TestNumericalMethods(unittest.TestCase):

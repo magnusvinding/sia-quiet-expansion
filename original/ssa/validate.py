@@ -1,4 +1,4 @@
-"""Cross-check SSA with direct prior integration and a small-cone forward simulation."""
+"""Check SSA prior integration and compare SSA and SIA to small-cone forward simulations."""
 import argparse
 import json
 import os
@@ -12,12 +12,23 @@ if __name__ == "__main__":
     for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ[variable] = "1"
 
-import run as s
 import numpy as np
-from scipy.integrate import cumulative_simpson
-from scipy.interpolate import PchipInterpolator
 from scipy.special import ndtr, roots_legendre
 from scipy.stats import qmc
+
+if __package__:
+    from . import run as s
+    from .forward_geometry import light_cone
+else:
+    import run as s
+    from forward_geometry import light_cone
+
+from analysis.common import prior_tail
+
+FORWARD_BATCHES = 24
+FORWARD_POWER = 16
+FORWARD_LIMIT = 4.5
+METRICS = ("evidence", "joint_high_q", "joint_inside")
 
 
 def original_prior_atom(p_mode, soft, fixed):
@@ -41,38 +52,30 @@ def original_prior_atom(p_mode, soft, fixed):
     return float(wy @ sky @ wv)
 
 
-def write_radius_quantiles(work):
-    _, age, eta = s.geometry.cosmology(131073)
-    t = np.linspace(5., age[-1], 131073)
-    r = eta[-1] - PchipInterpolator(age, eta)(t)
-    cumulative = cumulative_simpson(s.raw(t, s.BY_KEY["hanson"]) * r**3, x=t, initial=0.)
-    cumulative /= cumulative[-1]
-    keep = np.r_[True, np.diff(cumulative) > 0.]
-    target = work / "forward_radii.bin"
-    np.interp(np.linspace(0., 1., 131073), cumulative[keep], r[keep]).astype("<f8").tofile(target)
-    return target
+def write_radius_quantiles(folder, key, info):
+    """Check the independent conversion from emergence rate to count before sampling."""
+    age, cone, radii = light_cone(key)
+    if not (abs(age - info["t0"]) < 1e-7 and abs(cone / info["S"] - 1) < 1e-7):
+        raise ValueError(f"{key} forward geometry disagrees with primary age or cone volume")
+    if not (np.isfinite(radii).all() and (np.diff(radii) <= 0).all() and radii[-1] == 0):
+        raise ValueError(f"{key} invalid forward radius distribution")
+    radii.astype("<f8").tofile(folder / "forward_radii.bin")
+    return float(cone / info["S"] - 1)
 
 
-def forward_batch(work, radii, idx, power=16):
-    sample = qmc.Sobol(7, scramble=True, bits=52, seed=510908 + 65537 * idx).random_base2(power)
-    width = (np.log10(30.) + 2.) / 12.
-    sample[:, 0] *= width
-    y = 12. * sample[:, 0] - 2.
-    mu = np.where(y < -1., .1 * (y + 2.), 10.**y)
-    jacobian = width * np.where(y < -1., 1.2, 12. * s.LN10 * mu)
-    v = sample[:, 1]
-    result = subprocess.run(
-        [str(s.executable_path(work, "forward_check")), str(radii), str(1421009 + 74131 * idx)],
-        input=np.column_stack((mu, v)).astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
-    )
-    k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(len(sample), 2).T
+def forward_integrals(mu, v, jacobian, k, reached):
+    """Integrate over the uniform quiet fraction for directly sampled launch histories."""
     unclaimed = np.exp(-mu * v**3)
     claimed = -np.expm1(-mu * v**3)
-    weights = jacobian * s.prior_factors(mu, False, "uniform")[0]
+    # Integrate out uniform p directly. At fixed mu, SSA integrates 1/mu0^2,
+    # whereas SIA's extra factor of mu0 leaves 1/mu0.
+    lower = np.maximum(.1, mu)
+    weights = jacobian * (1 / lower - 1e-10) / np.log(1e11)
+    sia_weights = jacobian * np.log(1e10 / lower) / np.log(1e11)
     # The K=0 contribution is known exactly. Integrate the remaining histories over q.
     zero = np.exp(-mu)
-    total = zero * (mu * v**3 / claimed)
-    high = zero * (-np.log1p(-.1 * claimed) / claimed)
+    total = zero * np.divide(mu * v**3, claimed, out=np.ones_like(mu), where=claimed > 0)
+    high = zero * np.divide(-np.log1p(-.1 * claimed), claimed, out=np.full_like(mu, .1), where=claimed > 0)
     inside = np.zeros_like(mu)
     nodes, gauss = roots_legendre(16)
     for lo, hi in ((0., .0001), (.0001, .01), (.01, .1), (.1, .9), (.9, 1.)):
@@ -82,18 +85,62 @@ def forward_batch(work, radii, idx, power=16):
             inside += reached * term
             if lo >= .9:
                 high += term
-    direct = np.array([np.mean(weights * x) for x in (total, high, inside)])
+    direct_ssa = [np.mean(weights * x) for x in (total, high, inside)]
+    # Under SIA integrate q^K exactly over [0,1] and [0.9,1].
+    sky = 1. / (k + 1.)
+    direct_sia = [np.mean(sia_weights * sky * x) for x in (1., 1. - .9**(k + 1.), reached)]
+    return direct_ssa, direct_sia
+
+
+def forward_batch(work, key, idx):
+    """Pair batches on the same abundance and speed draws, with separate simulation seeds."""
+    sample = qmc.Sobol(7, scramble=True, bits=52, seed=510908 + 65537 * idx).random_base2(FORWARD_POWER)
+    width = (np.log10(30.) + 2.) / 12.
+    sample[:, 0] *= width
+    y = 12. * sample[:, 0] - 2.
+    mu = np.where(y < -1., .1 * (y + 2.), 10.**y)
+    jacobian = width * np.where(y < -1., 1.2, 12. * np.log(10.) * mu)
+    v = sample[:, 1]
+    result = subprocess.run(
+        [str(s.executable_path(work, "forward_check")), "forward_radii.bin", str(1421009 + 74131 * idx)],
+        cwd=work / key,
+        input=np.column_stack((mu, v)).astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
+    )
+    k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(len(sample), 2).T
+    direct_ssa, direct_sia = forward_integrals(mu, v, jacobian, k, reached)
 
     result = subprocess.run(
-        [str(s.executable_path(work, "spatial")), str(85629 + 89999 * idx), "uniform"], cwd=work / "hanson",
+        [str(s.executable_path(work, "spatial")), str(85629 + 89999 * idx), "uniform"], cwd=work / key,
         input=sample.astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
     )
-    m, _, _, _, out, ins, _, _, _, loud, _ = np.frombuffer(result.stdout, dtype="<f8").reshape(len(sample), 11).T
-    if not (np.allclose(mu, m)):
-        raise ValueError("Forward and primary simulations sampled different abundances")
-    w = width * s.prior_factors(mu, False, "uniform")[0] / (1. - loud + loud * unclaimed)
-    primary = np.array([np.mean(w * x) for x in (ins + out, (ins + out) * (loud <= .1), ins)])
-    return direct, primary
+    m, speed, _, empty, out, ins, _, _, _, loud, _ = np.frombuffer(result.stdout, dtype="<f8").reshape(len(sample), 11).T
+    if not (np.allclose(mu, m, rtol=1e-12, atol=0.) and np.array_equal(v, speed)):
+        raise ValueError(f"{key} forward and primary simulations sampled different abundances or speeds")
+    unclaimed = s.unclaimed(work / key, "our_date", m * speed**3)
+    w = width * s.prior_factors(m, False, "uniform")[0] / (1. - loud + loud * unclaimed)
+    primary_ssa = [np.mean(w * x) for x in (ins + out, (ins + out) * (loud <= .1), ins)]
+    w_sia = width * prior_tail(np.log10(m), s.PRIORS[0])
+    primary_sia = [np.mean(w_sia * x) for x in (empty, empty * (loud <= .1), ins)]
+    return (direct_ssa, primary_ssa), (direct_sia, primary_sia)
+
+
+def paired_comparison(label, data):
+    """Report each paired difference in units of its across-batch standard error."""
+    diff = data[:, 0, :] - data[:, 1, :]
+    se = diff.std(axis=0, ddof=1) / np.sqrt(len(data))
+    if not (np.isfinite(data).all() and np.isfinite(se).all() and (se > 0).all()):
+        raise ValueError(f"{label} invalid forward estimates or standard errors")
+    z = diff.mean(axis=0) / se
+    for metric, score in zip(METRICS, z, strict=True):
+        if not abs(score) < FORWARD_LIMIT:
+            raise ValueError(f"{label} {metric} differs by {score:.3f} standard errors")
+    return {
+        "columns": list(METRICS),
+        "independent": data[:, 0, :].mean(axis=0).tolist(),
+        "primary": data[:, 1, :].mean(axis=0).tolist(),
+        "difference_SE": se.tolist(),
+        "z_scores": z.tolist(),
+    }
 
 
 def check_between_knots(work, key, info):
@@ -133,11 +180,11 @@ def validate(work):
                 atoms.append(abs(float(main) - direct))
     if not (max(atoms) < 2e-8):
         raise ValueError("Independent all-grabby evidence differs from the main calculation")
-    interpolation = {"hanson": check_between_knots(work, "hanson", s.prepare(work, "hanson"))}
+    geometry = {key: s.prepare(work, key) for key in s.MAIN}
+    interpolation = {key: check_between_knots(work, key, info) for key, info in geometry.items()}
     clocks = {}
     for key in ("olson", "cook"):
-        info = s.prepare(work, key)
-        interpolation[key] = check_between_knots(work, key, info)
+        info = geometry[key]
         _, log_b, total, cone = s.survival_table(key, 320., info["t0"], 200001)
         with np.load(work / key / "all_dates.npz") as production:
             clocks[key] = dict(
@@ -151,28 +198,24 @@ def validate(work):
 
     s.compile_sampler(s.ROOT / "model/spatial.cpp", s.executable_path(work, "spatial"))
     s.compile_sampler(s.HERE / "forward_check.cpp", s.executable_path(work, "forward_check"))
-    radii = write_radius_quantiles(work)
-    batches = 24
+    volume_errors = {}
+    forward = {}
     # Initialize the shared Sobol direction numbers before workers start.
     qmc.Sobol(7, scramble=False, bits=52, seed=1)
     with ThreadPoolExecutor(4) as pool:
-        data = np.asarray(list(pool.map(partial(forward_batch, work, radii), range(batches))))
-    diff = data[:, 0, :] - data[:, 1, :]
-    se = diff.std(axis=0, ddof=1) / np.sqrt(batches)
-    z = diff.mean(axis=0) / se
-    if not (np.max(np.abs(z)) < 4.5):
-        raise ValueError("Forward and primary estimates disagree by at least 4.5 standard errors")
+        for key, info in geometry.items():
+            volume_errors[key] = write_radius_quantiles(work / key, key, info)
+            data = np.asarray(list(pool.map(partial(forward_batch, work, key), range(FORWARD_BATCHES))))
+            forward[f"forward_check_{key}_mu_le_30"] = paired_comparison(f"{key} SSA", data[:, 0])
+            forward[f"sia_forward_check_{key}_mu_le_30"] = paired_comparison(f"{key} SIA", data[:, 1])
     return {
         "largest_absolute_atom_evidence_difference": max(atoms),
         "between_knots_and_doubled_atom_orders": interpolation,
         "future_horizon_240_to_320_Gyr_and_finer_grid": clocks,
-        "forward_check_hanson_mu_le_30": {
-            "columns": ["evidence", "joint_high_q", "joint_inside"],
-            "independent": data[:, 0, :].mean(axis=0).tolist(),
-            "primary": data[:, 1, :].mean(axis=0).tolist(),
-            "difference_SE": se.tolist(),
-            "z_scores": z.tolist(),
-        },
+        "forward_relative_cone_errors": volume_errors,
+        "forward_batches": FORWARD_BATCHES,
+        "forward_draws_per_batch": 2**FORWARD_POWER,
+        **forward,
     }
 
 
