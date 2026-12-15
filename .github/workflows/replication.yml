@@ -58,7 +58,7 @@ jobs:
           test -s reproduced/published/verification_summary.csv
           git -C "$GITHUB_WORKSPACE" diff --exit-code -- replication_results
       - name: Test replication, point masses, Appendix B and the cosmological constant
-        run: python -m unittest discover -s tests -v
+        run: python -X warn_default_encoding -W error::EncodingWarning -m unittest discover -s tests -v
       - name: Reproduce and verify the calculations and all 19 figures
         run: |
           python reproduce.py --out reproduced --figures
@@ -134,6 +134,11 @@ jobs:
         run: python -m unittest discover -s tests -p test_spatial_replay.py -k binary_stream -k archive_replacement -k repeated_eight_shape -k symlinked_reference_targets -v
       - name: Check atomic grid and Hanson outputs and launch-count limits
         run: python -m unittest discover -s tests -p test_native_inputs.py -k grid -k hanson_drivers -v
+      - name: Check Windows executable selection and dependency file line endings
+        shell: bash
+        run: |
+          python -X warn_default_encoding -W error::EncodingWarning -m unittest discover -s tests -p test_decision_dates.py -k stale_binary -v
+          python -X warn_default_encoding -W error::EncodingWarning -m unittest discover -s tests -p test_dependencies.py -v
       - name: Run small native samples through the Windows wrappers
         shell: bash
         run: |

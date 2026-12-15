@@ -13,6 +13,27 @@ PROJECT = '[project]\nname = "example"\ndependencies = [\n    "numpy>=2.2",\n]\n
 
 
 class DependencyTests(unittest.TestCase):
+    def test_missing_uv_reports_a_setup_error_before_staging(self):
+        with tempfile.TemporaryDirectory() as temp, patch("shutil.which", return_value=None):
+            root = Path(temp)
+            with self.assertRaisesRegex(SystemExit, "requires uv.*PATH"):
+                refresh(root)
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_updated_bounds_keep_the_checkout_line_endings(self):
+        for newline in ("\n", "\r\n"):
+            with self.subTest(newline=newline), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                project = root / "pyproject.toml"
+                project.write_text(PROJECT, encoding="utf-8", newline=newline)
+                (root / "requirements.in").write_text("numpy==2.3.5\n", encoding="utf-8")
+                for name in ("requirements-dev.txt", "requirements.txt", "requirements-ci.txt"):
+                    (root / name).touch()
+                with patch("shutil.which", return_value="uv"), patch("subprocess.run"):
+                    refresh(root)
+                expected = PROJECT.replace("numpy>=2.2", "numpy>=2.3.5").replace("\n", newline)
+                self.assertEqual(project.read_bytes(), expected.encode("utf-8"))
+
     def test_only_direct_bounds_change(self):
         updated = update_bounds(PROJECT, "numpy==2.3.5\n# plotting\nPillow==13.0.0\n")
         self.assertEqual(
@@ -41,7 +62,10 @@ class DependencyTests(unittest.TestCase):
             root = Path(temp)
             for name, content in originals.items():
                 (root / name).write_text(content, encoding="utf-8")
-            with patch("scripts.refresh_dependencies.subprocess.run", side_effect=compile_lockfile):
+            with (
+                patch("shutil.which", return_value="uv"),
+                patch("subprocess.run", side_effect=compile_lockfile),
+            ):
                 with self.assertRaises(subprocess.CalledProcessError):
                     refresh(root)
             self.assertEqual({p.name: p.read_text(encoding="utf-8") for p in root.iterdir()}, originals)

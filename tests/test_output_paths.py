@@ -35,7 +35,7 @@ class OutputTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, self.project / script, *args],
             cwd=self.work,
-            text=True,
+            encoding="utf-8",
             capture_output=True,
         )
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
@@ -91,7 +91,7 @@ class OutputTests(unittest.TestCase):
             self.assertIn(table.name, error)
             self.assertEqual(self.snapshot(), before)
             self.assertFalse((reports / "verification.csv").exists())
-            self.assertIn("aborted", (reports / "verification_summary.csv").read_text())
+            self.assertIn("aborted", (reports / "verification_summary.csv").read_text(encoding="utf-8"))
         finally:
             table.write_bytes(saved)
 

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
@@ -26,6 +27,16 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def load_pyplot():
+    # Matplotlib 3.10.8 opens its own font cache without an explicit encoding.
+    # Keep that warning visible while testing our own file handling strictly.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("default", category=EncodingWarning, module=r"^matplotlib\.font_manager$")
+        import matplotlib.pyplot as plt
+
+    return plt
+
+
 class StandaloneTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -36,7 +47,7 @@ class StandaloneTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, ROOT / script, *args],
             cwd=self.work,
-            text=True,
+            encoding="utf-8",
             capture_output=True,
             env=dict(os.environ, MPLBACKEND="Agg", PYTHONUTF8="1"),
         )
@@ -135,10 +146,9 @@ class StandaloneTests(unittest.TestCase):
         self.assertIn("two-way", rows[-1][0])
 
     def test_cosmological_figure_preserves_caller_style(self):
-        import matplotlib.pyplot as plt
-
         from analysis.cosmological_constant_figure import make_figure
 
+        plt = load_pyplot()
         settings = {"axes.spines.top": True, "axes.labelsize": 20, "savefig.dpi": 72, "savefig.bbox": None}
         with plt.rc_context(settings):
             figure = make_figure()
@@ -192,10 +202,9 @@ class StandaloneTests(unittest.TestCase):
             image.verify()
 
     def test_decision_date_plot_restores_settings_after_error(self):
-        import matplotlib.pyplot as plt
-
         from analysis.plots import decision_dates
 
+        plt = load_pyplot()
         settings = {"axes.spines.top": True, "axes.spines.right": True, "font.size": 13}
         with (
             plt.rc_context(settings),

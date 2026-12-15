@@ -143,8 +143,12 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
     if shape == "cook":
         import zipfile
 
+        shells = []
         with zipfile.ZipFile(ROOT / "original/cook_grid/histories.zip") as archive:
-            counts = pd.concat([pd.read_csv(archive.open(f"runs/shell_{i}.csv")) for i in (0, 1)])
+            for i in (0, 1):
+                with archive.open(f"runs/shell_{i}.csv") as stream:
+                    shells.append(pd.read_csv(stream))
+        counts = pd.concat(shells)
         tables = counts.rename(columns={"N": "n", "K": "k", "histories": "count"})
         fn = [np.array([1.0, 0.1]), np.array([0.5, 0.095])]
         for n, tab in tables.groupby("n"):

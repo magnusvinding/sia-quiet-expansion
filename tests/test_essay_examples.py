@@ -116,7 +116,7 @@ class EssayExamplesTests(unittest.TestCase):
                 fnc_example(epsilon)
 
     def test_printed_examples(self):
-        text = subprocess.check_output([sys.executable, SCRIPT], text=True)
+        text = subprocess.check_output([sys.executable, SCRIPT], encoding="utf-8")
         # Match complete rows, ignoring alignment. A substring check for
         # "4.8613%" also accepts "14.8613%" or a value on the wrong row.
         lines = [" ".join(line.split()) for line in text.splitlines()]
@@ -145,7 +145,7 @@ class EssayExamplesTests(unittest.TestCase):
             self.assertIn(f"{case} {row}", lines)
 
     def test_csv_examples(self):
-        report = subprocess.check_output([sys.executable, SCRIPT, RESULTS, "--csv"], text=True)
+        report = subprocess.check_output([sys.executable, SCRIPT, RESULTS, "--csv"], encoding="utf-8")
         rows = list(csv.DictReader(io.StringIO(report)))
         values = {(r["example"], r["case"], r["quantity"], r["unit"]): float(r["value"]) for r in rows}
         self.assertEqual(len(rows), 58)
@@ -189,7 +189,7 @@ class EssayExamplesTests(unittest.TestCase):
                 self.check_cli_error(path, str(path))
 
     def check_cli_error(self, path, message):
-        run = subprocess.run([sys.executable, SCRIPT, path, "--csv"], capture_output=True, text=True)
+        run = subprocess.run([sys.executable, SCRIPT, path, "--csv"], capture_output=True, encoding="utf-8")
         self.assertEqual(run.returncode, 2, run.stderr)
         self.assertEqual(run.stdout, "")
         self.assertNotIn("Traceback", run.stderr)

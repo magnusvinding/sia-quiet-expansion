@@ -2,6 +2,7 @@
 
 import io
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -25,7 +26,10 @@ SOURCE = Path(__file__).resolve().parents[1] / "original" / "decision_dates"
 
 class DecisionDateTests(unittest.TestCase):
     def test_schedule_matches_every_archived_batch(self):
-        jobs = [tuple(map(int, row.split())) for row in (SOURCE / "inputs/jobs.csv").read_text().splitlines()]
+        jobs = [
+            tuple(map(int, row.split()))
+            for row in (SOURCE / "inputs/jobs.csv").read_text(encoding="utf-8").splitlines()
+        ]
         self.assertEqual(len(jobs), 55)
         self.assertEqual([n for n, _ in jobs], sorted({n for n, _ in jobs}))
         for speed, cap in runner.SPEEDS:
@@ -42,13 +46,13 @@ class DecisionDateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "ROOT", Path(tmp)):
             jobs = Path(tmp) / "inputs/jobs.csv"
             jobs.parent.mkdir()
-            schedule = (SOURCE / "inputs/jobs.csv").read_text().rstrip()
+            schedule = (SOURCE / "inputs/jobs.csv").read_text(encoding="utf-8").rstrip()
             for cut in (schedule.rsplit("\n", 1)[0], schedule[:-1]):
                 with (
                     self.subTest(last_job=cut.splitlines()[-1]),
                     patch.object(runner.subprocess, "run") as launch,
                 ):
-                    jobs.write_text(cut)
+                    jobs.write_text(cut, encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, "55 decision-date jobs"):
                         runner.main()
                     launch.assert_not_called()
@@ -68,7 +72,9 @@ class DecisionDateTests(unittest.TestCase):
             shutil.copytree(
                 SOURCE,
                 work,
-                ignore=shutil.ignore_patterns("outputs", "__pycache__", "outside_histograms", "radii.bin"),
+                ignore=shutil.ignore_patterns(
+                    "outputs", "__pycache__", "outside_histograms", "outside_histograms.exe", "radii.bin"
+                ),
             )
             reference = work / "quiet-expansion-by-date.csv"
             reference.write_bytes(b"untouched reference")
@@ -80,10 +86,12 @@ class DecisionDateTests(unittest.TestCase):
 
     def test_stale_binary_cannot_replace_histories(self):
         def simulate(args, **kwargs):
+            name = "outside_histograms.exe" if os.name == "nt" else "outside_histograms"
+            self.assertEqual(Path(args[0]), runner.ROOT / name)
             target = Path(args[3])
             # All other files are complete. One bad file must invalidate the set.
             if target.name == "uniform-29450291.csv":
-                target.write_text("n,batch,scenario,k,histories\n" + row)
+                target.write_text("n,batch,scenario,k,histories\n" + row, encoding="utf-8")
             else:
                 shutil.copyfile(SOURCE / "histories" / target.name, target)
 
@@ -115,12 +123,12 @@ class DecisionDateTests(unittest.TestCase):
             for contents in (None, "", "2 4\n3", "2 4\n3 0", "2 4\n2 5", "36 4"):
                 with self.subTest(contents=contents):
                     if contents is not None:
-                        jobs.write_text(contents)
+                        jobs.write_text(contents, encoding="utf-8")
                     run = subprocess.run(
                         [str(exe), "1.5", "927731", str(target), "0.9", "35"],
                         cwd=work,
                         capture_output=True,
-                        text=True,
+                        encoding="utf-8",
                     )
                     self.assertNotEqual(run.returncode, 0)
                     self.assertIn("inputs/jobs.csv", run.stderr)

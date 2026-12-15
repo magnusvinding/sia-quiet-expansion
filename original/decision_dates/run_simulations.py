@@ -17,8 +17,8 @@ def run(spec, staging, jobs):
     speed, cap, seed, fraction = spec
     target = staging / f"{speed}-{seed}.csv"
     environment = dict(os.environ, OMP_NUM_THREADS="4")
-    args=[str(ROOT/"outside_histograms"), str(fraction), str(seed), str(target),
-          speed, str(cap)]
+    executable = ROOT / ("outside_histograms.exe" if os.name == "nt" else "outside_histograms")
+    args = [str(executable), str(fraction), str(seed), str(target), speed, str(cap)]
     subprocess.run(args, check=True, cwd=ROOT, env=environment)
     read_histogram(target, jobs)
     print(f"Finished v={speed}, seed {seed}",flush=True)
