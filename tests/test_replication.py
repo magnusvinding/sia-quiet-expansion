@@ -76,11 +76,28 @@ class ReplicationTests(unittest.TestCase):
             "0.0001833736896514",
             mu="1000000000.0",
         )
+        # Observed on ARM64 when subtracting two estimates near 99.95%.
+        speed = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="Uniform", speed="uniform")
+        self.change("speed_estimators", "difference_percentage_points", "9.654160493255404e-06", **speed)
         path = self.out / "front_distance_example.csv"
         header, *rows = path.read_text(encoding="utf-8").splitlines()
         path.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
         self.run_script("analysis/compare_results.py", self.out)
 
+        self.change("speed_estimators", "difference_percentage_points", "0.0", **speed)
+        error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
+        self.assertIn("speed_estimators.csv: difference_percentage_points", error)
+        self.change("speed_estimators", "difference_percentage_points", "9.654160493255404e-06", **speed)
+        # A shared estimate has an exactly zero difference, even on another CPU.
+        self.change(
+            "speed_estimators",
+            "difference_percentage_points",
+            "1e-14",
+            shape="olson",
+            mu0_prior="Log-uniform",
+            q_prior="Uniform",
+            speed="0.1",
+        )
         # Neither the distance nor this tiny empty-sky probability is
         # independently checked by --verify-only.
         self.change(
@@ -90,6 +107,7 @@ class ReplicationTests(unittest.TestCase):
         error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
         self.assertIn("front_distance_example.csv: comoving_radius_Gly", error)
         self.assertIn("olson_point_weights.csv: probability_empty", error)
+        self.assertIn("speed_estimators.csv: difference_percentage_points at shape=olson", error)
 
     def test_included_results_pass(self):
         self.copy_results()

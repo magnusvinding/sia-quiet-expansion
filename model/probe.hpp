@@ -1,5 +1,6 @@
 #pragma once
 #include "binary_table.hpp"
+#include "cli_path.hpp"
 // Unbiased coupled correction for the quiet-sky probability at arbitrary speed.
 // A loud candidate is harmless if there is a quiet candidate in its past cone.
 // A quiet candidate that was itself prevented from launching has an earlier
@@ -46,8 +47,7 @@ struct Cone {
     double R, scale, dz, lo;
     const double *I, *logF;
     explicit Cone(const std::filesystem::path &inputs = ".")
-        : data(read_binary((inputs / "cosmology.bin").string())),
-          inv(read_binary((inputs / "inverse.bin").string())) {
+        : data(read_binary(inputs / "cosmology.bin")), inv(read_binary(inputs / "inverse.bin")) {
         // The largest signed moment index below is 4*n + 3.
         constexpr int max_intervals = (std::numeric_limits<int>::max() - 3) / 4;
         if (data.size() < 10 ||
@@ -184,7 +184,7 @@ inline int run_probe(int argc, char **argv) try {
     int loarm = std::stoi(argv[3]), hiarm = std::stoi(argv[4]);
     if (batch < 0 || per_cell < 1 || loarm < 0 || hiarm <= loarm || hiarm > 7)
         throw std::runtime_error("Invalid batch, sample size or arm range");
-    Cone cone(argc == 6 ? argv[5] : ".");
+    Cone cone(argc == 6 ? cli_path(argc, argv, 5) : ".");
     for (int arm = loarm; arm < hiarm; ++arm) {
         for (int j = -1; j < 22; ++j) {
             uint64_t seed = 92143753 + (static_cast<uint64_t>(batch) + 1) * 104729 +

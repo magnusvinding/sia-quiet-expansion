@@ -177,7 +177,7 @@ def main():
         moments = {}
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            subprocess.run([compiler,"-std=c++17","-O3",str(MODEL/"spatial.cpp"),
+            subprocess.run([compiler,"-std=c++17","-O3","-ffp-contract=off",str(MODEL/"spatial.cpp"),
                             "-o",str(work / SPATIAL)],check=True)
             with ThreadPoolExecutor(max_workers=min(3,args.workers)) as pool:
                 list(pool.map(lambda s: prepare(BY_KEY[s],work/s),SHAPES))

@@ -149,6 +149,23 @@ os.execv(sys.argv[1], sys.argv[1:])
             self.assertEqual(target.stat().st_size, 16)
             self.assertFalse(list(work.glob("sample.bin.tmp-*")))
 
+            # The Windows command line and the exclusive staging file must both
+            # preserve characters outside the active ANSI code page.
+            inputs = work / "inputs μ₀"
+            inputs.mkdir()
+            for name in ("grid.txt", "split.txt", "inverse.bin"):
+                (work / name).rename(inputs / name)
+            output = work / "results μ₀" / "試料 ₀.bin"
+            command = [*args[:-1], output, inputs]
+            failed = subprocess.run(command, cwd=work, capture_output=True)
+            self.assertEqual(failed.returncode, 2, failed.stderr)
+            self.assertIn(output.name.encode("utf-8"), failed.stderr)
+            output.parent.mkdir()
+            output.write_bytes(b"old")
+            subprocess.run(command, cwd=work, check=True)
+            self.assertEqual(output.read_bytes(), target.read_bytes())
+            self.assertEqual(list(output.parent.iterdir()), [output])
+
     def test_invalid_inputs_and_failed_writes(self):
         grid = ("fixed", "2", "4", "93")
         for source, lookup, args in (

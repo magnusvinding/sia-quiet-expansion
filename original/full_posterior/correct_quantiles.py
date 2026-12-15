@@ -150,7 +150,7 @@ def simulate(workers, limit, *, tail=False, broad=False):
         with out.open("rb") as stream:
             stream.seek(-1, os.SEEK_END)
             if stream.read(1) != b"\n":
-                raise ValueError("Unterminated last record in spatial_draws.txt")
+                raise ValueError(f"Unterminated last record in {out.name}")
     use = df[(df.mu > 0) & ~(df.id.isin(existing)) & (df.rep < limit)]
     use = use.sample(frac=1, random_state=708901).reset_index(drop=True)
     batches = [use.iloc[i : i + 6] for i in range(0, len(use), 6)]

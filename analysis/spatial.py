@@ -35,11 +35,11 @@ from .common import (
     RHO,
     ROOT,
     SHAPES,
+    compile_sampler,
     exact_evidence,
     executable_path,
     prior_tail,
     simulation_cache,
-    simulation_compiler,
 )
 from .common import geometry as model_geometry
 from .paths import output_directory
@@ -132,17 +132,7 @@ def simulate(
     cache.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        subprocess.run(
-            [
-                simulation_compiler(),
-                "-O3",
-                "-std=c++17",
-                str(ROOT / "model" / "spatial.cpp"),
-                "-o",
-                str(executable_path(work, "spatial")),
-            ],
-            check=True,
-        )
+        compile_sampler(ROOT / "model/spatial.cpp", executable_path(work, "spatial"))
         # Load the Sobol direction numbers once at the workers' precision.
         qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
         for shape in shapes:

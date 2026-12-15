@@ -10,7 +10,7 @@ using sia::Lookup;
 // from four independent seeds so numerical sampling errors can be assessed.
 int main(int argc, char** argv) try {
     if (argc != 4) return 1;
-    std::ifstream config(argv[1]);
+    std::ifstream config(sia::cli_path(argc, argv, 1));
     int id = std::stoi(argv[2]), job, reps;
     double speed;
     uint64_t seed;
@@ -19,7 +19,7 @@ int main(int argc, char** argv) try {
            >> par.Fsplit >> par.ssplit >> par.Gsplit >> par.sstop >> reps >> seed) {
         if (job != id) continue;
         const Lookup table(speed);
-        sia::SampleOutput out(argv[3]);
+        sia::SampleOutput out(sia::cli_path(argc, argv, 3));
         for (int batch=0; batch<4; ++batch) {
             Simulation sim(table,par,seed + uint64_t(batch)*958246181ULL);
             for (int i=0; i<reps; ++i) {

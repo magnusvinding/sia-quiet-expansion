@@ -26,6 +26,10 @@ def absolute_tolerance(column: str, published: pd.DataFrame) -> float | np.ndarr
         return 2e-15 * published["mu"].to_numpy()
     if column in {"independent_q_bin_closure", "quadrature_relative_change"}:
         return 1e-14
+    if column == "difference_percentage_points":
+        # Two estimates near 100% can differ by only a few millionths of a
+        # percentage point. Reusing the same estimate must still give exact zero.
+        return np.where(published["separate_estimate"].to_numpy(), 1e-12, 0.0)
     if column.endswith("_diff_pp"):
         return 1e-12
     # A nonzero probability can be far smaller than machine epsilon.

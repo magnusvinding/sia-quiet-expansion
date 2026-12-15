@@ -41,7 +41,7 @@ An additional compatibility check on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1,
 
 Five ZIPs inside `original/` are numerical inputs. The default run reads two archives of Cook simulation histories. The optional three-shape surface plot reads the other three archives. Keep all five alongside the code.
 
-All 43 binary inputs are included in an ordinary clone so the replay works offline. To check them on Linux, run `sha256sum --check SHA256SUMS` from the repository root. On macOS, use `shasum -a 256 -c SHA256SUMS`. The [manifest](SHA256SUMS) covers the NumPy files and ZIPs, including those used only by the optional figures and videos.
+An ordinary clone includes all binary inputs listed in [SHA256SUMS](SHA256SUMS), so the replay works offline. To check them on Linux, run `sha256sum --check SHA256SUMS` from the repository root. On macOS, use `shasum -a 256 -c SHA256SUMS`. The manifest covers the NumPy files and ZIPs, including those used only by the optional figures and videos.
 
 ## Additional runs and figures
 
@@ -53,11 +53,11 @@ python reproduce.py --resimulate-spatial --out resampled
 
 This option needs a C++17 compiler. The wrapper looks for `g++`, `clang++` or `c++` on your path. Set `CXX` to choose a compiler explicitly. Some historical production simulations also require OpenMP.
 
-The fast run uses 32 scrambles of 32,768 samples at each of four speed choices per benchmark shape. It checks every array before integration and reports whether the arrays match bit for bit or within numerical tolerance. CPU settings, compilers and math libraries can affect floating-point rounding even with identical package versions. The [simulation guide](SIMULATIONS.md#eight-shape-estimates-and-independent-speed-calculations) gives the tolerances and commands for independent sampling. After a successful check, the replay integrates the fresh arrays for the three benchmark shapes and the saved arrays for the other five.
+The fast run uses 32 scrambles of 32,768 samples at each of four speed choices per benchmark shape. It checks every array before integration and reports whether the arrays match bit for bit or within numerical tolerance. The sampler is compiled with `-ffp-contract=off` to keep multiply and add operations separate across architectures. CPU settings, compilers and math libraries can still affect floating-point rounding even with identical package versions. The [simulation guide](SIMULATIONS.md#eight-shape-estimates-and-independent-speed-calculations) gives the tolerances and commands for independent sampling. After a successful check, the replay integrates the fresh arrays for the three benchmark shapes and the saved arrays for the other five.
 
 ### Checking results
 
-The replay treats [replication_results/](replication_results/) as read-only. It rejects that directory and its subdirectories as output destinations before clearing any reports. When checking your own tables, use `--report-dir` to leave existing reports untouched.
+The replay treats [replication_results/](replication_results/) as read-only. It rejects that directory and its subdirectories as output destinations before clearing any reports. Choose a separate directory for generated files and simulation caches, outside the source, test, video and input directories. When checking your own tables, use `--report-dir` to leave existing reports untouched.
 
 | Command | Tables checked | Where reports go |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ The replay treats [replication_results/](replication_results/) as read-only. It 
 
 Verification checks the [columns and data types](analysis/table_columns.json), row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
-The separate command `python analysis/compare_results.py reproduced` compares every cell in all 51 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero.
+The separate command `python analysis/compare_results.py reproduced` compares every cell in all 51 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero. In [speed_estimators.csv](replication_results/speed_estimators.csv), subtracting two nearly equal percentages can amplify relative roundoff. For the difference between separate estimates, the comparison also allows an absolute error of 10⁻¹² percentage points. When both columns use the same estimate, their difference must be exactly zero.
 
 Of the [4,451 numerical comparisons](replication_results/verification_summary.csv), 3,327 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
@@ -110,7 +110,7 @@ The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay use
 
 ```sh
 python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
-mypy model analysis
+mypy
 ruff check .
 ruff format --check analysis model tests reproduce.py
 clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
@@ -118,9 +118,9 @@ clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 
 [requirements.in](requirements.in) specifies the directly tested versions. Keep the lower bounds in [pyproject.toml](pyproject.toml) in sync. Regenerate [requirements.txt](requirements.txt) with the `uv pip compile` command at its top to pin the full runtime environment. After changing that file or [requirements-dev.txt](requirements-dev.txt), use the command at the top of [requirements-ci.txt](requirements-ci.txt) to refresh the SHA-256 hashes for the combined environment.
 
-CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 51 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
+On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 51 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
 
-CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the checkout.
+CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 
 On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization. [Dependabot](.github/dependabot.yml) checks monthly for Python dependency and GitHub Actions updates.
 

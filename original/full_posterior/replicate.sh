@@ -16,9 +16,9 @@ if [ "${1:-retained}" = "recompute" ]; then
     python3 prepare_speed.py
     python3 geometry_tables.py
     python3 prepare_spatial.py
-    "${CXX:-c++}" -O3 -std=c++17 "$source_dir/full_history.cpp" -o full_history
-    "${CXX:-c++}" -O3 -std=c++17 "$source_dir/measure_origins.cpp" -o measure_origins
-    "${CXX:-c++}" -O3 -std=c++17 -DDIAGNOSTIC_HOST "$source_dir/measure_origins.cpp" -o validation_origins
+    "${CXX:-c++}" -O3 -ffp-contract=off -std=c++17 "$source_dir/full_history.cpp" -o full_history
+    "${CXX:-c++}" -O3 -ffp-contract=off -std=c++17 "$source_dir/measure_origins.cpp" -o measure_origins
+    "${CXX:-c++}" -O3 -ffp-contract=off -std=c++17 -DDIAGNOSTIC_HOST "$source_dir/measure_origins.cpp" -o validation_origins
     python3 run_posterior.py --batches 128 --power 17
     python3 summarize.py
     python3 correct_quantiles.py prepare

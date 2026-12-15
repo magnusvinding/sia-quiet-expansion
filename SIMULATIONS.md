@@ -298,7 +298,7 @@ The [speed figure calculation](original/hanson_speed/qv_calculate.py) integrates
 
 Run `python analysis/olson_cook_figures.py` from the repository root to draw just the two four-panel figures of q and 1 − p. To verify all results and render the full set of plots, run `python reproduce.py --verify-only --figures`.
 
-The [plotting code](analysis/olson_cook_figures.py) reads `posterior_percent` from [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) in the selected results directory and writes the PNGs to its `figures/` subdirectory.
+The [plotting code](analysis/olson_cook_figures.py) reads `posterior_percent` from [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) and saves the PNGs to `reproduced/published/figures/` by default. If you supply a separate results directory, the PNGs go in its `figures/` subdirectory. Use `--out` to choose another destination.
 
 | Shape | Archived probabilities | Generated PNG |
 | --- | --- | --- |

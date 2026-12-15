@@ -23,10 +23,10 @@ from .common import (
     MAIN,
     PRIORS,
     ROOT,
+    compile_sampler,
     executable_path,
     replay_environment,
     simulation_cache,
-    simulation_compiler,
 )
 from .paths import output_directory
 
@@ -116,6 +116,7 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
             ENGINE / "full_history.cpp",
             ENGINE / "measure_origins.cpp",
             *(ROOT / "model").glob("*.hpp"),
+            Path(__file__).with_name("common.py"),
             Path(__file__),
         ]
         metadata = {
@@ -188,12 +189,8 @@ def simulate(directory: Path, shape: str, args: argparse.Namespace) -> None:
     invoke(directory, "prepare_speed.py")
     invoke(directory, "geometry_tables.py", "--age-padding-gyr", AGE_PADDING_GYR[shape])
     invoke(directory, "prepare_spatial.py")
-    compiler = simulation_compiler()
     for name in ("full_history", "measure_origins"):
-        binary = executable_path(directory, name)
-        subprocess.run(
-            [compiler, "-O3", "-std=c++17", ENGINE / (name + ".cpp"), "-o", binary], cwd=directory, check=True
-        )
+        compile_sampler(ENGINE / (name + ".cpp"), executable_path(directory, name))
     invoke(
         directory,
         "run_posterior.py",

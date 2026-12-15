@@ -1,6 +1,7 @@
 #pragma once
 // Chronological launch simulations for Cook, Olson and the full posterior.
 #include "binary_table.hpp"
+#include "cli_path.hpp"
 #include "sample_output.hpp"
 #include "sampling.hpp"
 #include <algorithm>
@@ -21,13 +22,13 @@ struct Lookup {
     double v;
     int nf;
     std::vector<double> tab;
-    explicit Lookup(double speed = .5, const std::string &file = "inverse.bin") : v(speed) {
+    explicit Lookup(double speed = .5, const std::filesystem::path &file = "inverse.bin") : v(speed) {
         tab = read_binary(file);
         constexpr std::size_t offset = 4 + 4 * length;
         if (tab.size() < offset + 2 || tab.size() - offset > std::numeric_limits<int>::max() ||
             tab[3] != static_cast<double>(tab.size() - offset) ||
             !(tab[0] > 0 && tab[1] > 0 && tab[2] > 0 && v > 0 && v <= 1))
-            throw std::runtime_error("Invalid inverse lookup in " + file);
+            throw std::runtime_error("Invalid inverse lookup in " + file.u8string());
         R = tab[0];
         smax = tab[1] * (2 * v);
         Gmax = tab[2];
@@ -157,11 +158,11 @@ struct Domain {
                     return true;
             return false;
         }
-        int near = (ax > 0) + 2 * (ay > 0) + 4 * (az > 0);
+        const int near_octant = (ax > 0) + 2 * (ay > 0) + 4 * (az > 0);
         double h = .5 * half;
         constexpr int order[8] = {0, 1, 2, 4, 3, 5, 6, 7};
         for (int d : order) {
-            int k = near ^ d;
+            int k = near_octant ^ d;
             if (search(node * 8 + 1 + static_cast<std::size_t>(k), level - 1, cx + ((k & 1) ? h : -h),
                        cy + ((k & 2) ? h : -h), cz + ((k & 4) ? h : -h), h, p))
                 return true;
@@ -310,15 +311,15 @@ inline int run_grid(int argc, char **argv, const std::string &file) {
         std::cerr << "Usage: simulate [grid|fixed] index trials seed output [INPUT_DIR]\n";
         return 1;
     }
-    const std::filesystem::path inputs = argc == 7 ? argv[6] : ".";
-    const Lookup lookup(.5, (inputs / file).string());
+    const std::filesystem::path inputs = argc == 7 ? cli_path(argc, argv, 6) : ".";
+    const Lookup lookup(.5, inputs / file);
     const auto grid = read_grid(inputs);
     const int id = std::stoi(argv[2]), tries = std::stoi(argv[3]);
     const bool fixed = std::string(argv[1]) == "fixed";
     if (id < 0 || tries < 1 || (!fixed && static_cast<std::size_t>(id) >= grid.size()))
         throw std::runtime_error("Invalid grid index or trial count");
     const auto seed = std::stoull(argv[4]);
-    SampleOutput out(argv[5]);
+    SampleOutput out(cli_path(argc, argv, 5));
     Simulation sim(lookup, grid[fixed ? 0 : static_cast<std::size_t>(id)], seed);
     for (int i = 0; i < tries; ++i)
         out.write(fixed ? sim.fixed(id) : sim.run());
