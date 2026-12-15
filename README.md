@@ -50,6 +50,8 @@ The fast run uses 32 scrambles of 32,768 samples at each of four speed choices p
 
 Use `python reproduce.py --verify-only` to check an existing results directory. It checks row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
+After running `python reproduce.py --out reproduced`, use `python analysis/compare_results.py reproduced` to compare every cell of those 51 tables with the published results. GitHub Actions runs this comparison on both Linux jobs. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero.
+
 Of the [4,415 numerical comparisons](replication_results/verification_summary.csv), 3,291 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
 Verification clears earlier reports before checking the tables. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.

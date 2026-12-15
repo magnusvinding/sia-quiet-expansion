@@ -15,7 +15,7 @@ from scipy.constants import light_year, parsec
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
-from essay_examples import DotCounts, expansion_outcomes, fnc_example, h1_posteriors, hanson_examples
+from essay_examples import DotCounts, calculate, expansion_outcomes, fnc_example, h1_posteriors, hanson_examples
 from geometry import RHO, stellar_density
 from result_tables import read_table
 
@@ -102,20 +102,63 @@ class EssayExamplesTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fnc_example(epsilon)
 
-    def test_text_and_csv(self):
+    def test_printed_examples(self):
         text = subprocess.check_output([sys.executable, SCRIPT], text=True)
-        self.assertIn("SIA doomsday comparison", text)
+        # Match complete rows, ignoring alignment. A substring check for
+        # "4.8613%" also accepts "14.8613%" or a value on the wrong row.
+        lines = [" ".join(line.split()) for line in text.splitlines()]
+        self.assertIn("Milky Way stellar masses per comoving Gly^3 = 172,931.3074", lines)
+        self.assertIn("Hanson, v = 0.5", lines)
+        self.assertIn("At mu = 10^10 and q = 99.999%, 4.8613% of potential observers see empty skies.", lines)
+        self.assertIn("At mu0 = 10,000 and 99.9% non-grabby, the 3D quiet/intrinsic weight ratio is 6,610.22.", lines)
+        self.assertIn("SIA odds multiplier for uniform q versus q = 0, with uniform p", lines)
+        self.assertIn("Log-uniform 3,478.535", lines)
+        self.assertIn("Soft cutoff 192.285", lines)
+        self.assertIn("SIA and approximate FNC. Odds multiplier for A over B = 3", lines)
+        self.assertIn("Inside quiet territory in A = 75%, in B = 25%", lines)
+        examples = calculate(RESULTS)
+        self.assertIn("SIA doomsday comparison with uniform p and v", lines)
+        self.assertIn("mu0 prior q prior Shape P(would expand) P(expand) P(inside) P(inside | would expand)", lines)
+        for prior, q, shape, *values in examples.expansion:
+            row = " ".join(f"{value:.4f}%" for value in values)
+            self.assertIn(f"{prior} {q} {shape} {row}", lines)
+        self.assertIn("Probability of H1 SSA (matches) SSA (all) SIA", lines)
+        for case, values in examples.regions:
+            row = " ".join(f"{value:.4%}" for value in values)
+            self.assertIn(f"{case} {row}", lines)
+
+    def test_csv_examples(self):
         report = subprocess.check_output([sys.executable, SCRIPT, RESULTS, "--csv"], text=True)
         rows = list(csv.DictReader(io.StringIO(report)))
         values = {(r["example"], r["case"], r["quantity"], r["unit"]): float(r["value"]) for r in rows}
         self.assertEqual(len(rows), 58)
         self.assertEqual(len(values), len(rows))
         self.assertTrue(all(math.isfinite(x) for x in values.values()))
-        self.assertAlmostEqual(values["Hanson", "mu=1e10, q=0.99999", "empty_skies", "percent"],
-                               100 * hanson_examples(RESULTS).empty_probability, places=12)
-        self.assertEqual(values["SIA_FNC", "B", "inside", "percent"], 25.)
-        self.assertAlmostEqual(values["H1", "Independent regions, n = 2", "SSA_all", "percent"],
-                               100 * 19/37)
+
+        # The numerical verifier checks the calculations independently. Check
+        # that every CSV label, unit and unrounded result survives export.
+        examples = calculate(RESULTS)
+        expected = {
+            ("stellar_density", "common", "stellar_mass_density", "MW_per_Gly3"): examples.density,
+            ("Hanson", "mu=1e10, q=0.99999", "empty_skies", "percent"): 100 * examples.hanson.empty_probability,
+            ("Hanson", "mu0=10000, 99.9% non-grabby", "quiet_over_intrinsic", "ratio"): examples.hanson.weight_ratio,
+            ("SIA_FNC", "A over B", "odds_multiplier", "ratio"): 3.,
+            ("SIA_FNC", "A", "inside", "percent"): 75.,
+            ("SIA_FNC", "B", "inside", "percent"): 25.,
+        }
+        for prior, odds in examples.hanson.odds_multipliers.items():
+            expected["Hanson", prior, "uniform_q_over_q_zero", "ratio"] = odds
+        for prior, q, shape, *outcomes in examples.expansion:
+            quantities = ("would_expand", "expand", "inside", "inside_given_would_expand")
+            for name, value in zip(quantities, outcomes, strict=True):
+                expected["expansion", f"{shape}, {prior}, {q}", name, "percent"] = value
+        for case, posteriors in examples.regions:
+            for name, value in zip(("SSA_matches", "SSA_all", "SIA"), posteriors, strict=True):
+                expected["H1", case, name, "percent"] = 100 * value
+        self.assertEqual(values.keys(), expected.keys())
+        for key, value in expected.items():
+            with self.subTest(key=key):
+                self.assertTrue(math.isclose(values[key], value, rel_tol=1e-12), (values[key], value))
 
     def test_missing_results(self):
         with tempfile.TemporaryDirectory() as tmp:

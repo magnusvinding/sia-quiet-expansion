@@ -60,6 +60,25 @@ class ReplicationTests(unittest.TestCase):
         self.assertEqual(all(r["passed"] == r["values_checked"] for r in summary), succeeds, output)
         return output
 
+    def test_compare_published_tables(self):
+        self.copy_results()
+        # A diagnostic based on subtracting two large numbers can vary
+        # slightly between CPUs. Reordering uniquely keyed rows is harmless.
+        self.change("hanson_high_abundance_occupancy_bound", "absolute_quadrature_change",
+                    "0.0001833736896514", mu="1000000000.0")
+        path = self.out / "front_distance_example.csv"
+        header, *rows = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
+        self.run_script("analysis/compare_results.py", self.out)
+
+        # Neither the distance nor this tiny empty-sky probability is
+        # independently checked by --verify-only.
+        self.change("front_distance_example", "comoving_radius_Gly", "99.0", age_Gyr="4.0", speed_over_c="0.25")
+        self.change("olson_point_weights", "probability_empty", "0.0", mu="562.341325190349", q="0.0")
+        error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
+        self.assertIn("front_distance_example.csv: comoving_radius_Gly", error)
+        self.assertIn("olson_point_weights.csv: probability_empty", error)
+
     def test_included_results_pass(self):
         self.copy_results()
         self.verify(True)
