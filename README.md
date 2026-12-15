@@ -92,6 +92,8 @@ The separate command `python analysis/compare_results.py reproduced` compares ev
 
 Of the [4,451 numerical comparisons](replication_results/verification_summary.csv), 3,327 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
+For a separate [forward simulation](original/ssa/README.md#independent-checks-and-supplementary-runs), run `python original/ssa/validate.py` with a C++17 compiler available. For Hanson, Olson and Cook it generates every potential launch in small light cones (μ ≤ 30) and compares the resulting SIA and same-date SSA estimates with the main spatial sampler.
+
 Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 
 To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The native sampler tests run when the required compilers are available. [GitHub Actions](.github/workflows/replication.yml) runs the tests and reproduces the results on Python 3.12 and 3.13 for pull requests to `main` and pushes to `main`.
@@ -120,7 +122,9 @@ Cosmic time is in Gyr, distance is comoving, and the speed of light is one. The 
 
 The log-uniform and soft-cutoff abundance priors both have support −1 ≤ log₁₀ μ₀ ≤ 10. Their densities in log₁₀ μ₀ are constant and proportional to Φ(7 − log₁₀ μ₀), respectively. Priors A, B and C place 99%, 99.9% and 99.99% at q = 0 and distribute the remainder uniformly. The alternative prior puts 50% at zero, 49% uniformly below 0.999 and 1% uniformly above it.
 
-The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra, and Claude Fable 5.2. Gemini Neon was also used to review the code. The historical simulations and their analysis scripts are in [original/](original/). The [analysis directory](analysis/) contains the entry points that generate and check the repository’s numerical results.
+The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra, and Claude Fable 5.2. Gemini Neon was also used to review the code.
+
+The [first public upload](https://github.com/magnusvinding/sia-quiet-expansion/tree/19950c87def0b9beb90dd4790013a5aa78c40491) preserves the code as of 30 November 2026. The historical drivers in [original/](original/) include subsequent corrections. The [analysis scripts](analysis/) reuse some of those drivers to generate and check the current results.
 
 The main Hanson curve shifts the clock by 5 Gyr. For $t>5$ Gyr its normalized rate is $h(t)=((t-5)/(t_0-5))^5$, with zero rate at earlier dates. At $p=1$ the conversion is $\mu\approx74.5448000 A$. The historical Hanson launch table uses 74.5447738, a difference of about 0.35 parts per million.
 
@@ -142,7 +146,7 @@ On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged fil
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 
-On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization.
+On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SIA and SSA checks and compares all 224 newly sampled SSA rows with the archived estimates under Python optimization.
 
 [Dependabot](.github/dependabot.yml) checks GitHub Actions and the separate video dependencies monthly. Routine upgrades to the replication environment use the refresh script above because its runtime and development packages must resolve together. The limit on routine pull requests leaves Dependabot security updates available. Check any proposed security fix against both lockfiles and the package lower bounds before merging.
 

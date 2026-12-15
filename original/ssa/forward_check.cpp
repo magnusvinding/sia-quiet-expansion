@@ -1,4 +1,4 @@
-// Small-cone SSA cross-check. Generate every potential origin and test earlier fronts directly.
+// Small-cone SIA and SSA cross-check. Generate every potential origin and test earlier fronts directly.
 #include "../../model/binary_stdio.hpp"
 #include <algorithm>
 #include <array>
