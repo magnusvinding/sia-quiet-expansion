@@ -107,18 +107,22 @@ class EssayExamplesTests(unittest.TestCase):
         # Match complete rows, ignoring alignment. A substring check for
         # "4.8613%" also accepts "14.8613%" or a value on the wrong row.
         lines = [" ".join(line.split()) for line in text.splitlines()]
-        self.assertIn("SIA doomsday comparison", text)
         self.assertIn("Milky Way stellar masses per comoving Gly^3 = 172,931.3074", lines)
+        self.assertIn("Hanson, v = 0.5", lines)
         self.assertIn("At mu = 10^10 and q = 99.999%, 4.8613% of potential observers see empty skies.", lines)
         self.assertIn("At mu0 = 10,000 and 99.9% non-grabby, the 3D quiet/intrinsic weight ratio is 6,610.22.", lines)
+        self.assertIn("SIA odds multiplier for uniform q versus q = 0, with uniform p", lines)
         self.assertIn("Log-uniform 3,478.535", lines)
         self.assertIn("Soft cutoff 192.285", lines)
         self.assertIn("SIA and approximate FNC. Odds multiplier for A over B = 3", lines)
         self.assertIn("Inside quiet territory in A = 75%, in B = 25%", lines)
         examples = calculate(RESULTS)
+        self.assertIn("SIA doomsday comparison with uniform p and v", lines)
+        self.assertIn("mu0 prior q prior Shape P(would expand) P(expand) P(inside) P(inside | would expand)", lines)
         for prior, q, shape, *values in examples.expansion:
             row = " ".join(f"{value:.4f}%" for value in values)
             self.assertIn(f"{prior} {q} {shape} {row}", lines)
+        self.assertIn("Probability of H1 SSA (matches) SSA (all) SIA", lines)
         for case, values in examples.regions:
             row = " ".join(f"{value:.4%}" for value in values)
             self.assertIn(f"{case} {row}", lines)
