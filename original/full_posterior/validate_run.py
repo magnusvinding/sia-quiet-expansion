@@ -48,7 +48,7 @@ def fixed_cells():
                 capture_output=True,
                 check=True,
             )
-            a = np.frombuffer(r.stdout, dtype="<f8").reshape(-1, 11)
+            a = np.frombuffer(r.stdout, dtype="<f8").reshape(len(s), 11)
         jac = 12 * np.log(10) * mu
         wq = a[:, 3] / jac
         oq = a[:, 4] / jac

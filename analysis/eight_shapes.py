@@ -29,6 +29,8 @@ from geometry import prepare
 
 
 def simulate(out, keys, workers):
+    from spatial import save_sample
+
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         os.environ["SIA_SHAPE_WORK"] = tmp
@@ -84,7 +86,7 @@ def simulate(out, keys, workers):
                 for h, m in pool.map(one, range(4400, 4464)):
                     hist += h
                     mom.append(m)
-            np.savez_compressed(out / (key + ".npz"), hist=hist, moments=mom)
+            save_sample(out / (key + ".npz"), {"hist": hist, "moments": mom})
             print("Original seed series finished for", key, flush=True)
 
 

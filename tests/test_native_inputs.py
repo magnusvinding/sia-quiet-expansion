@@ -1,19 +1,74 @@
 """Archived grid runs must fail cleanly if a binary input or output is unavailable."""
 
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
+if __package__:
+    from .native_support import compile_driver
+else:
+    from native_support import compile_driver
+
 ROOT = Path(__file__).resolve().parents[1]
-COMPILER = shutil.which(os.environ.get("CXX") or "c++")
 
 
-@unittest.skipUnless(COMPILER, "A C++17 compiler is required for archived simulation tests")
 class LookupTests(unittest.TestCase):
+    def test_cook_drivers_reject_unwritable_paths_before_sampling(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            subprocess.run([sys.executable, ROOT / "original/cook_grid/prepare.py"], cwd=work, check=True)
+            (work / "speeds.txt").write_text("0.5\n")
+            for name, args in (
+                ("cook_grid/shell.cpp", ["15", "0"]),
+                ("cook_grid/first_origin.cpp", ["0", "1", "15"]),
+                ("cook_speed/small_counts.cpp", ["0"]),
+            ):
+                with self.subTest(driver=name):
+                    exe = compile_driver(ROOT / "original" / name, work)
+                    result = subprocess.run(
+                        [exe, *args, "missing/out.csv"], cwd=work, capture_output=True, timeout=10
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"Cannot open output", result.stderr)
+
+    def test_hanson_drivers_report_open_and_write_errors(self):
+        source = ROOT / "original"
+        high = source / "hanson_production/sia_highmu"
+        low = high / "prior/extracted/sia_shifted_run"
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            cdf = "first_birth_cdf.tsv"
+            for name, rows in (
+                (cdf, "0 0\n1 1\n"),
+                ("first_ha.tsv", "0 1\n1 1\n"),
+                ("first_quadrature.tsv", "0 2\n"),
+                ("cells", "0 1 0 1 1\n"),
+                ("job", "1 .5 7 19 1 1\n0 1\n0 1\n1\n"),
+            ):
+                (work / name).write_text(rows)
+            tree = [cdf, "1", ".5", "1", "7", "19", "1", "OUTPUT", "0"]
+            fast = [*tree, "2"]
+            for path, args in (
+                (low / "simulate.cpp", [cdf, "job", "OUTPUT", "1", "compact"]),
+                (low / "first_origin.cpp", ["cells", "OUTPUT", "1", ".2", "0", ".5", "7", "19", "1", "32", "./"]),
+                (high / "simulate_tree.cpp", tree),
+                (source / "hanson_production/sia_mu10/simulate_fast.cpp", fast),
+                (source / "hanson_speed/simulate_fast.cpp", fast),
+                (source / "hanson_speed/simulate_outside.cpp", fast),
+            ):
+                with self.subTest(driver=path):
+                    exe = compile_driver(path, work, openmp=True)
+                    cases = [("missing/out.tsv", b"Cannot open output")]
+                    if Path("/dev/full").exists():
+                        cases.append(("/dev/full", b"Cannot write output"))
+                    for target, message in cases:
+                        command = [exe, *(target if arg == "OUTPUT" else arg for arg in args)]
+                        run = subprocess.run(command, cwd=work, capture_output=True, timeout=10)
+                        self.assertNotEqual(run.returncode, 0)
+                        self.assertIn(message, run.stderr)
+
     def test_invalid_inputs_and_failed_writes(self):
         grid = ("fixed", "2", "4", "93")
         for source, lookup, args in (
@@ -24,8 +79,7 @@ class LookupTests(unittest.TestCase):
         ):
             with self.subTest(source=source), tempfile.TemporaryDirectory() as temp:
                 work = Path(temp)
-                exe = work / "driver"
-                subprocess.run([COMPILER, "-std=c++17", ROOT / "original" / source, "-o", exe], check=True)
+                exe = compile_driver(ROOT / "original" / source, work)
                 (work / "jobs.txt").write_text("0 .5 0 1 1 1 1 1 1 1 4 65\n")
                 for data in (None, b"", b"truncated", bytes(64)):
                     if data is not None:

@@ -12,6 +12,11 @@ from unittest.mock import patch
 
 import pandas as pd
 
+if __package__:
+    from .native_support import compile_driver
+else:
+    from native_support import compile_driver
+
 SOURCE = Path(__file__).resolve().parents[1] / "original" / "decision_dates"
 sys.path.insert(0, str(SOURCE))
 import run_simulations as runner
@@ -90,18 +95,9 @@ class DecisionDateTests(unittest.TestCase):
                     self.assertEqual(saved.read_bytes(), b"existing history")
 
     def test_invalid_schedule_fails_before_output_is_opened(self):
-        compiler = shutil.which("g++")
-        if not compiler:
-            self.skipTest("The optional decision-date sampler requires an OpenMP compiler")
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            exe = work / "outside_histograms"
-            probe = subprocess.run([compiler, "-fopenmp", "-x", "c++", "-", "-o", str(exe)],
-                                   input=b"#include <omp.h>\nint main() { return 0; }", capture_output=True)
-            if probe.returncode:
-                self.skipTest("OpenMP is unavailable")
-            subprocess.run([compiler, "-std=c++17", "-fopenmp", str(SOURCE / "outside_histograms.cpp"),
-                            "-o", str(exe)], check=True)
+            exe = compile_driver(SOURCE / "outside_histograms.cpp", work, openmp=True)
             jobs = work / "inputs" / "jobs.csv"
             jobs.parent.mkdir()
             target = work / "saved.csv"

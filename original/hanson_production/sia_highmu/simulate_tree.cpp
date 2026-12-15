@@ -70,7 +70,13 @@ int main(int argc,char**argv){
   }
   ks[rep]=tree.accepted.size();js[rep]=J;
  }
- std::ofstream o(argv[8]);o<<"K\tJ\tN\n";for(int i=0;i<n;i++)o<<ks[i]<<'\t'<<js[i]<<'\t'<<ns[i]<<'\n';
+ std::ofstream out(argv[8]);
+ if (!out) { std::cerr << "Cannot open output " << argv[8] << "\n"; return 3; }
+ out << "K\tJ\tN\n";
+ for (int i = 0; i < n; ++i)
+     out << ks[i] << '\t' << js[i] << '\t' << ns[i] << '\n';
+ out.close();
+ if (!out) { std::cerr << "Cannot write output " << argv[8] << "\n"; return 3; }
  double secs=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();double mean=0;for(int k:ks)mean+=k/double(n);
  std::cout<<"mu="<<mu<<" n="<<n<<" meanK="<<std::setprecision(10)<<mean<<" seconds="<<secs<<" check="<<check<<"\n";
 }

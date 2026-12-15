@@ -22,6 +22,8 @@ int main(int argc,char** argv) try {
     }
     Random rng(285211093ULL + batch*21023363ULL);
     const Lookup table(.5);
+    std::ofstream out(argv[2]);
+    if (!out) { std::cerr << "Cannot open output " << argv[2] << "\n"; return 3; }
     vector<Point> points(maxn);
     vector<int> histogram(nv+1);
     // Nested prefix lengths share random draws while preserving the exact law for each N.
@@ -53,7 +55,6 @@ int main(int argc,char** argv) try {
             }
         }
     }
-    std::ofstream out(argv[2]);
     out<<"n,v,trials,sum_k,sum_k2,sum_all,sum_low\n"<<std::setprecision(17);
     for(int n=1;n<=maxn;++n)for(int s=0;s<nv;++s){
         const auto& z=sums[n*nv+s];
