@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import subprocess
 from argparse import ArgumentParser
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -12,7 +13,7 @@ from scipy.integrate import quad
 from scipy.special import ndtr
 
 from .paths import ROOT as ROOT
-from .paths import is_published
+from .paths import is_protected
 
 # Direct checkouts and installed distributions use the same analysis modules.
 if TYPE_CHECKING or __package__ == "analysis":
@@ -42,12 +43,9 @@ def simulation_cache(parser: ArgumentParser, cache: Path | None, targets: Iterab
     if cache is None:
         parser.error("--simulate requires --cache, for example --cache fresh/run.")
     cache = cache.resolve()
-    protected = ((ROOT / "data").resolve(), (ROOT / "original" / "full_posterior").resolve())
     destinations = [cache] + [(cache / name).resolve() for name in targets]
-    if any(
-        is_published(path) or any(path.is_relative_to(root) for root in protected) for path in destinations
-    ):
-        parser.error("Choose a --cache outside data/, original/full_posterior/ and replication_results/.")
+    if any(is_protected(path) for path in destinations):
+        parser.error("Choose a --cache outside the source, bundled data and reference results directories.")
     return cache
 
 
@@ -64,6 +62,14 @@ def simulation_compiler() -> str:
         if compiler:
             return compiler
     raise SystemExit("The optional simulation needs a C++17 compiler. Set CXX to its executable path.")
+
+
+def compile_sampler(source: Path, binary: Path) -> None:
+    """Avoid fused rounding that can change rejection decisions and subsequent random draws."""
+    subprocess.run(
+        [simulation_compiler(), "-O3", "-ffp-contract=off", "-std=c++17", str(source), "-o", str(binary)],
+        check=True,
+    )
 
 
 SHAPES = ("cook1", "cook", "hanson", "cook4", "olson", "hanson12", "hanson_undelayed", "cook_unadjusted")

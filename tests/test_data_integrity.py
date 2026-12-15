@@ -73,6 +73,30 @@ class DataIntegrityTests(unittest.TestCase):
             history_inputs.write_jobs(self.work, jobs.assign(seed=43))
         self.assertEqual(path.read_bytes(), original)
 
+    def test_unterminated_record_names_the_affected_draw_file(self):
+        source = ROOT / "data/full/olson"
+        rebuild_full.setup(self.work, "olson")
+        for name in ("geometry.npz", "summary.npz", "quantile_jobs.csv"):
+            shutil.copyfile(source / name, self.work / name)
+        for command, name in (
+            ("simulate", "spatial_draws.txt"),
+            ("supplement", "tail_draws.txt"),
+            ("broad", "broad_draws.txt"),
+        ):
+            with self.subTest(name=name):
+                with (source / name).open("rb") as stream:
+                    fragment = stream.readline().rstrip(b"\r\n")
+                (self.work / name).write_bytes(fragment)
+                run = subprocess.run(
+                    [sys.executable, "correct_quantiles.py", command, "--limit", "0"],
+                    cwd=self.work,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(run.returncode, 2, run.stderr)
+                self.assertIn(f"Unterminated last record in {name}", run.stderr)
+                self.assertEqual((self.work / name).read_bytes(), fragment)
+
     def test_damaged_and_mislabeled_cache_rejected_by_replay(self):
         cache = self.work / "hanson"
         cache.mkdir()

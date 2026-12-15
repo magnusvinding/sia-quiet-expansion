@@ -60,6 +60,22 @@ class OutputTests(unittest.TestCase):
                 self.assertIn("separate output", error)
         self.assertEqual(self.snapshot(), before)
 
+    def test_source_directories_are_protected_in_either_checkout(self):
+        for name in ("tests", "videos", "scripts"):
+            for root in (ROOT, self.project):
+                with (
+                    self.subTest(root=root, name=name),
+                    self.assertRaisesRegex(ValueError, "separate output"),
+                ):
+                    output_directory(root / name / "nested")
+            # An unrelated directory with the same name is a valid destination.
+            self.assertEqual(output_directory(self.work / name), (self.work / name).resolve())
+        self.assertIn("separate output", self.run_cli("--out", self.project / "tests"))
+        self.assertIn(
+            "--cache outside",
+            self.run_cli("--simulate", "--cache", self.project / "scripts", script="analysis/spatial.py"),
+        )
+
     def test_verification_leaves_bundled_results_untouched_even_when_aborted(self):
         before = self.snapshot()
         self.run_cli("--verify-only", status=0)

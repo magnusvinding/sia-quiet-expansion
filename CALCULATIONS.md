@@ -1,6 +1,6 @@
 # Calculations in the essay
 
-Look up a calculation below or open the [section-by-section exhibit index](EXHIBITS.md) for individual tables, figures and videos. The [video guide](videos/) explains which calculations use simplified 2D models and how the animated curves are estimated. The default run writes its results to [replication_results/](replication_results/). Columns ending in `_percent` or `_pct` use a 0–100 scale. Probability columns normally use 0–1. Each CSV includes its column names.
+Look up a calculation below or open the [section-by-section exhibit index](EXHIBITS.md) for individual tables, figures and videos. The [video guide](videos/) explains which calculations use simplified 2D models and how the animated curves are estimated. Running `python reproduce.py` writes fresh tables to `reproduced/` and leaves the [bundled reference tables](replication_results/) unchanged. Columns ending in `_percent` or `_pct` use a 0–100 scale. Probability columns normally use 0–1. Each CSV includes its column names.
 
 | Essay section | Calculation | Implementation | Numerical output |
 | --- | --- | --- | --- |

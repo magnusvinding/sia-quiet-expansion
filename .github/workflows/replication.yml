@@ -43,7 +43,7 @@ jobs:
       - name: Check Python types, lint and formatting
         if: matrix.python == '3.12'
         run: |
-          mypy model analysis
+          mypy
           ruff check .
           ruff format --check analysis model tests reproduce.py
           clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
@@ -77,8 +77,12 @@ jobs:
           python tests/check_ssa.py fresh/ssa/results.csv
 
   distribution:
-    name: Wheel from source archive and Clang spatial replay
-    runs-on: ubuntu-24.04
+    name: Wheel from source archive and Clang spatial replay (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     env:
       CXX: clang++

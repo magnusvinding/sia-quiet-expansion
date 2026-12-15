@@ -1,10 +1,12 @@
 """Reproduce the numerical tables accompanying SIA favors quiet expansion."""
 
 import argparse
+import io
 import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[var] = "1"
@@ -13,7 +15,7 @@ for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
 def main() -> None:
     """Replay the tables or verify an existing set, optionally regenerating the figures."""
     # Redirected progress messages may contain paths outside a legacy code page.
-    if not sys.stdout.isatty():
+    if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
         sys.stdout.reconfigure(errors="backslashreplace")
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
@@ -49,13 +51,14 @@ def main() -> None:
     if args.report_dir and not args.verify_only:
         cli.error("--report-dir requires --verify-only. Use --out for a fresh replay.")
 
-    if __package__:
-        from .analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
-    else:
+    if TYPE_CHECKING or not __package__:
         from analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
+    else:
+        from .analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
 
     default = paths.PUBLISHED if args.verify_only else Path.cwd() / "reproduced"
     out = (args.out or default).resolve()
+    figures: Path | None = None
     try:
         if not args.verify_only:
             paths.output_directory(out)
@@ -99,7 +102,7 @@ def main() -> None:
                 archived.invoke(paths.ROOT, "analysis/rebuild_full.py", shape, "--out", out)
             archived.outcomes(work, out)
     verify.verify(out, spatial_replays=compared, report_dir=reports)
-    if args.figures:
+    if figures is not None:
         plots.render(out, figures)
     print("Finished. Reports in", reports, flush=True)
 

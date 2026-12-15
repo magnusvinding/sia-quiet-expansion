@@ -160,11 +160,11 @@ class SpatialReplayTests(unittest.TestCase):
             ("original/full_posterior/full_history.cpp", 12, []),
         )
         with tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp)
+            work = Path(tmp) / "geometry μ₀"
             prepare(BY_KEY["hanson"], work)
             for source, width, mode in drivers:
                 with self.subTest(source=source):
-                    exe = compile_driver(ROOT / source, work)
+                    exe = compile_driver(ROOT / source, Path(tmp))
                     invalid_args = [[], ["17", "unifrom"]] if mode else [[]]
                     for args in invalid_args:
                         with self.subTest(args=args):

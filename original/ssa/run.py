@@ -21,7 +21,7 @@ from scipy.stats import qmc
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-from analysis.common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, executable_path, simulation_compiler
+from analysis.common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, compile_sampler, executable_path
 from model import geometry
 from model.shapes import BY_KEY, raw
 
@@ -249,11 +249,6 @@ def summarize(work, results, key, speed_mode):
     return rows
 
 
-def compile_cpp(source, binary):
-    subprocess.run([simulation_compiler(), "-O3", "-std=c++17", str(source), "-o", str(binary)],
-                   check=True)
-
-
 @contextmanager
 def output_file(path):
     """Replace the requested output only after the complete file has been written."""
@@ -286,7 +281,7 @@ def main():
     rows = []
     with tempfile.TemporaryDirectory(prefix="quiet-ssa-") as directory:
         work = Path(directory)
-        compile_cpp(ROOT / "model/spatial.cpp", executable_path(work, "spatial"))
+        compile_sampler(ROOT / "model/spatial.cpp", executable_path(work, "spatial"))
         for key in args.shapes:
             prepare(work, key)
             for speed in args.speeds:

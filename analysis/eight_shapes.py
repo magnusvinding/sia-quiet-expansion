@@ -6,7 +6,6 @@ Only its uniform-speed loop is needed for the conditional-geometry figure.
 
 import argparse
 import os
-import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -28,11 +27,11 @@ from .common import (
     Q_PRIORS,
     ROOT,
     SHAPES,
+    compile_sampler,
     exact_evidence,
     executable_path,
     geometry,
     simulation_cache,
-    simulation_compiler,
 )
 from .paths import output_directory
 
@@ -49,17 +48,7 @@ def simulate(
 
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        subprocess.run(
-            [
-                simulation_compiler(),
-                "-O3",
-                "-std=c++17",
-                str(ROOT / "model" / "spatial.cpp"),
-                "-o",
-                str(executable_path(work, "spatial")),
-            ],
-            check=True,
-        )
+        compile_sampler(ROOT / "model/spatial.cpp", executable_path(work, "spatial"))
         estimate.preload_sobol()
         out.mkdir(exist_ok=True, parents=True)
         for key in keys:

@@ -144,8 +144,8 @@ def validate(work):
         if not (clocks[key]["max_relative_change_B"] < 2e-6):
             raise ValueError("Refined survival integral failed to converge")
 
-    s.compile_cpp(s.ROOT / "model/spatial.cpp", s.executable_path(work, "spatial"))
-    s.compile_cpp(s.HERE / "forward_check.cpp", s.executable_path(work, "forward_check"))
+    s.compile_sampler(s.ROOT / "model/spatial.cpp", s.executable_path(work, "spatial"))
+    s.compile_sampler(s.HERE / "forward_check.cpp", s.executable_path(work, "forward_check"))
     radii = write_radius_quantiles(work)
     batches = 24
     with ThreadPoolExecutor(4) as pool:

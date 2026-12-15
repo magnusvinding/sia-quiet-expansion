@@ -10,7 +10,7 @@ int main(int argc, char **argv) try {
     }
     const bool fixed = mode == "fixed";
     const uint64_t seed = std::stoull(argv[1]);
-    return sia::run_spatial(seed, fixed, 12., 1.2, argc == 4 ? argv[3] : ".");
+    return sia::run_spatial(seed, fixed, 12., 1.2, argc == 4 ? sia::cli_path(argc, argv, 3) : ".");
 } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
     return 2;
