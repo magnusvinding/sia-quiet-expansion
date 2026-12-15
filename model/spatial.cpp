@@ -3,14 +3,14 @@
 #include <string_view>
 
 int main(int argc, char **argv) try {
-    const std::string_view mode = argc == 3 ? argv[2] : "";
+    const std::string_view mode = (argc == 3 || argc == 4) ? argv[2] : "";
     if (mode != "fixed" && mode != "uniform") {
-        std::cerr << "Usage: " << argv[0] << " SEED {fixed|uniform}\n";
+        std::cerr << "Usage: " << argv[0] << " SEED {fixed|uniform} [INPUT_DIR]\n";
         return 1;
     }
     const bool fixed = mode == "fixed";
     const uint64_t seed = std::stoull(argv[1]);
-    return run_spatial(seed, fixed, 12., 1.2);
+    return sia::run_spatial(seed, fixed, 12., 1.2, argc == 4 ? argv[3] : ".");
 } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
     return 2;

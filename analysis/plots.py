@@ -1,17 +1,17 @@
 """Draw figures from the regenerated tables. Plot inputs are available as CSV."""
 
+from pathlib import Path
 import pandas as pd
 
-from common import MAIN, PRIORS
+from .common import MAIN, PRIORS
 
 
-def render(out):
+def render(out: Path) -> None:
+    """Render the 19 replay figures from a validated result directory."""
     import matplotlib
 
     matplotlib.use("Agg")
-    import essay_figures
-    import hanson_figures
-    import olson_cook_figures
+    from . import essay_figures, hanson_figures, olson_cook_figures
 
     figdir = out / "figures"
     figdir.mkdir(exist_ok=True)
@@ -21,7 +21,8 @@ def render(out):
     decision_dates(out, figdir)
 
 
-def decision_dates(out, figdir):
+def decision_dates(out: Path, figdir: Path) -> None:
+    """Draw the decision-date comparison without changing the caller’s plot settings."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
 
@@ -33,16 +34,19 @@ def decision_dates(out, figdir):
         fig, axes = plt.subplots(1, 2, figsize=(9, 3.9), sharex=True, sharey=True, layout="constrained")
         try:
             fig.suptitle("Quiet expansion given empty skies and an independent launch")
-            for ax, prior in zip(axes, PRIORS):
-                for shape, name, color in zip(MAIN, names, colors):
+            for ax, prior in zip(axes, PRIORS, strict=True):
+                for shape, name, color in zip(MAIN, names, colors, strict=True):
                     d = dates[(dates["shape"] == shape) & (dates.mu0_prior == prior)].sort_values("date_Gyr")
                     ax.plot(d.date_Gyr, d.posterior_percent, "o-", label=name, color=color, markersize=4)
                 ax.set(
-                    title=prior, xlabel="Cosmic age (Gyr)", ylim=(0, 54),
-                    xticks=[5.5, 6, 8, 10, 13.79], xticklabels=["5.5", "6", "8", "10", "13.79"],
+                    title=prior,
+                    xlabel="Cosmic age (Gyr)",
+                    ylim=(0, 54),
+                    xticks=[5.5, 6, 8, 10, 13.79],
+                    xticklabels=["5.5", "6", "8", "10", "13.79"],
                 )
                 ax.yaxis.set_major_formatter(PercentFormatter(100))
-                ax.grid(axis="y", alpha=.2)
+                ax.grid(axis="y", alpha=0.2)
             axes[0].set_ylabel("Probability that q ≥ 90%")
             axes[1].legend(loc="lower right", frameon=False)
             fig.savefig(figdir / "decision_dates.png", dpi=160)

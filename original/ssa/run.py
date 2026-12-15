@@ -20,10 +20,10 @@ from scipy.special import hyp1f1, ndtr, roots_legendre
 from scipy.stats import qmc
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "analysis"))
-from common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, executable_path, simulation_compiler
-import geometry
-from shapes import BY_KEY, raw
+sys.path.insert(0, str(HERE.parents[1]))
+from analysis.common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, executable_path, simulation_compiler
+from model import geometry
+from model.shapes import BY_KEY, raw
 
 P_MODES = ("uniform", "one")
 SPEED_MODES = ("uniform", "half")
@@ -106,8 +106,10 @@ def prepare(work, key):
     info = geometry.prepare(BY_KEY[key], folder)
     for label, horizon in horizons(key).items():
         x, log_b, total, cone = survival_table(key, horizon, info["t0"])
-        assert abs(cone / info["S"] - 1.) < 3e-7
-        assert np.all(np.diff(log_b) < 1e-12) and np.min(log_b) > -700
+        if not (abs(cone / info["S"] - 1.) < 3e-7):
+            raise ValueError("Survival cone differs from reference geometry")
+        if not (np.all(np.diff(log_b) < 1e-12) and np.min(log_b) > -700):
+            raise ValueError("Invalid survival function")
         np.savez(folder / (label + ".npz"), x=x, logB=log_b, total_h=total, S=cone)
     return info
 
@@ -173,7 +175,7 @@ def sample_batch(work, key, speed_mode, power, batch):
     folder = work / key
     result = subprocess.run(
         [str(executable_path(work, "spatial")), str(seed), "uniform"], cwd=folder,
-        input=sample.astype("<f8").tobytes(), capture_output=True, check=True,
+        input=sample.astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
     )
     mu, v, _, plain, outside, inside, _, _, _, loud, _ = np.frombuffer(
         result.stdout, dtype="<f8"
@@ -216,14 +218,16 @@ def summarize(work, results, key, speed_mode):
         continuous = np.array([b[label, p_mode, prior] for b in results])
         args = (work / key, label, speed_mode, p_mode, prior)
         all_grabby = atom(*args)
-        assert np.allclose(all_grabby, atom(*args, order=12), rtol=2e-6, atol=5e-10)
+        if not (np.allclose(all_grabby, atom(*args, order=12), rtol=2e-6, atol=5e-10)):
+            raise ValueError("All-grabby quadrature failed to converge")
         avg = continuous.mean(axis=0)
         leave_one_out = (batches * avg[None, :] - continuous) / (batches - 1)
         for name, eps in Q_PRIORS.items():
             center = mixture_metrics(avg, all_grabby, eps)
             errors = mixture_metrics(leave_one_out, all_grabby, eps).std(axis=0, ddof=1)
             errors = errors * (batches - 1) / np.sqrt(batches)
-            assert np.all((center[:-1] >= -1e-10) & (center[:-1] <= 1. + 1e-10))
+            if not (np.all((center[:-1] >= -1e-10) & (center[:-1] <= 1. + 1e-10))):
+                raise ValueError("SSA probability outside [0, 1]")
             row = dict(shape=key, reference=label, speed=speed_mode, p_prior=p_mode,
                        mu0_prior=prior, q_prior=name)
             for metric, val, err in zip((*METRICS[1:], "q_positive", "BF_positive_vs_zero"),

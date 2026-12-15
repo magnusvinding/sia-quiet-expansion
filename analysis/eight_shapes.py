@@ -9,11 +9,16 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
-from common import (
+
+if not __package__:  # Also support python analysis/eight_shapes.py
+    from _checkout import source_package
+
+    __package__ = source_package()
+
+from .common import (
     BY_KEY,
     PRIORS,
     Q_PRIORS,
@@ -26,16 +31,18 @@ from common import (
 )
 import numpy as np
 import pandas as pd
-from geometry import prepare
+from .common import geometry
 
 
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-
-def simulate(out, keys, workers, *, batches=64, power=17):
-    from original.eight_shapes import estimate
-    from spatial import save_sample
+def simulate(
+    out: Path, keys: list[str] | tuple[str, ...], workers: int, *, batches: int = 64, power: int = 17
+) -> None:
+    """Run independent Sobol batches and publish each completed shape as a single archive."""
+    if __package__ == "analysis":
+        from original.eight_shapes import estimate
+    else:
+        from ..original.eight_shapes import estimate
+    from .spatial import save_sample
 
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -53,7 +60,7 @@ def simulate(out, keys, workers, *, batches=64, power=17):
         estimate.preload_sobol()
         out.mkdir(exist_ok=True, parents=True)
         for key in keys:
-            prepare(BY_KEY[key], work / key)
+            geometry.prepare(BY_KEY[key], work / key)
             # A shape name alone does not identify a temporary run.
             with np.load(work / key / "geometry.npz") as saved:
                 g = dict(saved)
@@ -94,8 +101,9 @@ def simulate(out, keys, workers, *, batches=64, power=17):
             print("Original seed series finished for", key, flush=True)
 
 
-def summarize(cache, output):
-    from spatial import FIELDS, RANGES
+def summarize(cache: Path, output: Path) -> None:
+    """Estimate occupancy and conditional territory percentiles for the eight emergence curves."""
+    from .spatial import FIELDS, RANGES
 
     medians = []
     occupancy = []
@@ -111,7 +119,7 @@ def summarize(cache, output):
                     # Delta-method SE using the paired empty/outside moments per scramble.
                     delta = 100 * (eps / den) * ((1 - prob) * batch[:, 0] - batch[:, 1])
                     occupancy.append([shape, prior, qp, 100 * prob, delta.std(ddof=1) / np.sqrt(len(batch))])
-                for name, row, (lo, hi) in zip(FIELDS, d["hist"][j], RANGES):
+                for name, row, (lo, hi) in zip(FIELDS, d["hist"][j], RANGES, strict=True):
                     cdf = np.r_[0.0, row.cumsum()] / row.sum()
                     q = 10 ** np.interp(
                         [0.05, 0.5, 0.95], np.maximum.accumulate(cdf), np.linspace(lo, hi, len(cdf))

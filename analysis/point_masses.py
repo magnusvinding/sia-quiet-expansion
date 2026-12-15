@@ -1,14 +1,22 @@
 """SIA with independent 0.1% point masses at p = 0 and q = 1 (Hanson, v = 0.5)."""
+
 import csv
 import sys
 
 import numpy as np
 
-from common import LN10, PRIORS, prior_tail
-from fixed import likelihood, quadrature
+
+if not __package__:  # Also support python analysis/point_masses.py
+    from _checkout import source_package
+
+    __package__ = source_package()
+
+from .common import LN10, PRIORS, prior_tail
+from .fixed import likelihood, quadrature
 
 
-def main():
+def main() -> None:
+    """Print the endpoint and continuous-prior weights as a CSV table."""
     mass = 0.001
     either = 2 * mass - mass**2  # Count the intersection only once.
     y, dy = quadrature()  # y = log10(mu), where mu = p * mu0
@@ -16,8 +24,16 @@ def main():
     empty_sky = likelihood("hanson")(y).sum(axis=1)
 
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(["mu0_prior", "prior_each_pct", "prior_either_pct",
-                     "endpoint_weight", "continuous_weight", "posterior_either_pct"])
+    writer.writerow(
+        [
+            "mu0_prior",
+            "prior_each_pct",
+            "prior_either_pct",
+            "endpoint_weight",
+            "continuous_weight",
+            "posterior_either_pct",
+        ]
+    )
     for prior in PRIORS:
         # With uniform p, mu0 dp = dmu. Integrating out mu0 leaves its
         # upper-tail probability at mu, multiplied by dmu.
@@ -28,8 +44,7 @@ def main():
         endpoint = weights.sum()
         evidence = either * endpoint + (1 - either) * continuous
         posterior = either * endpoint / evidence
-        writer.writerow([prior, 100 * mass, 100 * either,
-                         endpoint, continuous, 100 * posterior])
+        writer.writerow([prior, 100 * mass, 100 * either, endpoint, continuous, 100 * posterior])
 
 
 if __name__ == "__main__":

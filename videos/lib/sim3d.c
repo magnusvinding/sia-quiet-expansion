@@ -11,7 +11,12 @@ int sim3d(int n,const float*x,const float*y,const float*z,const double*u,double 
   for(int i=0;i<n;i++){
     double xi=x[i],yi=y[i],zi=z[i],ui=u[i];
     int cx=(int)((xi-xmin)*ig),cy=(int)((yi-ymin)*ig),cz=(int)((zi-zmin)*ig);
-    if(cx<0)cx=0; if(cx>=nx)cx=nx-1; if(cy<0)cy=0; if(cy>=ny)cy=ny-1; if(cz<0)cz=0; if(cz>=nz)cz=nz-1;
+    if(cx<0)cx=0;
+    if(cx>=nx)cx=nx-1;
+    if(cy<0)cy=0;
+    if(cy>=ny)cy=ny-1;
+    if(cz<0)cz=0;
+    if(cz>=nz)cz=nz-1;
     int blocked=0;
     if(nL>0){
       double r=v*(ui-umin); int rc=(int)(r*ig)+1;
@@ -55,7 +60,10 @@ void raster(int nL,const int*Lidx,const float*x,const float*y,const float*z,cons
     double zj=z[j]; if(fabs(zj)>=rho)continue;
     double rin=sqrt(rho*rho-zj*zj),xj=x[j],yj=y[j];
     int ix0=(int)floor((xj-rin+h)*s),ix1=(int)ceil((xj+rin+h)*s),iy0=(int)floor((yj-rin+h)*s),iy1=(int)ceil((yj+rin+h)*s);
-    if(ix0<0)ix0=0; if(iy0<0)iy0=0; if(ix1>npx-1)ix1=npx-1; if(iy1>npx-1)iy1=npx-1;
+    if(ix0<0)ix0=0;
+    if(iy0<0)iy0=0;
+    if(ix1>npx-1)ix1=npx-1;
+    if(iy1>npx-1)iy1=npx-1;
     if(ix0>ix1||iy0>iy1)continue;
     double z2=zj*zj,rho2=rho*rho;
     for(int iy=iy0;iy<=iy1;iy++){
@@ -77,7 +85,10 @@ void colorize(int npx,const int*own,const unsigned char*flag,const unsigned char
     long k=(long)iy*npx+ix; int o=own[k]; int diff=0,un=0;
     for(int d=1;d<=2;d++){
       int nb[4]; int m=0;
-      if(ix-d>=0)nb[m++]=own[k-d]; if(ix+d<npx)nb[m++]=own[k+d]; if(iy-d>=0)nb[m++]=own[k-(long)d*npx]; if(iy+d<npx)nb[m++]=own[k+(long)d*npx];
+      if(ix-d>=0)nb[m++]=own[k-d];
+      if(ix+d<npx)nb[m++]=own[k+d];
+      if(iy-d>=0)nb[m++]=own[k-(long)d*npx];
+      if(iy+d<npx)nb[m++]=own[k+(long)d*npx];
       for(int q=0;q<m;q++){ if(nb[q]!=o){ if(d==1)diff=1; if(nb[q]<0||o<0)un=1; } }
     }
     int c;

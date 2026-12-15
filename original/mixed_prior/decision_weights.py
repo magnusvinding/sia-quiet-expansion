@@ -6,7 +6,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -19,9 +18,12 @@ from scipy.stats import qmc
 HERE = Path(__file__).resolve().parent
 MODEL = HERE / "model"
 SPATIAL = "spatial.exe" if os.name == "nt" else "spatial"
-sys.path.insert(0, str(MODEL))
-from geometry import prepare
-from shapes import BY_KEY
+if __package__:
+    from .model.geometry import prepare
+    from .model.shapes import BY_KEY
+else:
+    from model.geometry import prepare
+    from model.shapes import BY_KEY
 
 SHAPES = ("hanson", "olson", "cook")
 SOBOL_BITS = 52
@@ -85,9 +87,10 @@ def simulate_batch(work, shape, batch, power):
     draws = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=489779+batch*39419).random_base2(power)
     result = subprocess.run(
         [str(work / SPATIAL), str(8748211+batch*279173), "uniform"],
-        cwd=work/shape, input=draws.astype("<f8").tobytes(), capture_output=True, check=True)
+        cwd=work/shape, input=draws.astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True)
     data = np.frombuffer(result.stdout, dtype="<f8").reshape(-1,11)
-    assert data.shape[0] == len(draws) and np.isfinite(data).all()
+    if not (data.shape[0] == len(draws) and np.isfinite(data).all()):
+        raise ValueError("Incomplete or nonfinite sampler output")
     mu, empty, outside, loud_fraction = data[:,0], data[:,3], data[:,4], data[:,9]
     count_prior, launch_prior = tail_weights(mu)
     integrands = np.stack([count_prior*empty, count_prior*outside, launch_prior*outside], axis=1)
@@ -122,7 +125,8 @@ def report(moments, out):
                 leave_one_out = np.array([summarize_bins((summed[i]-b[i])/(batches-1),*args)
                                           for b in a])
                 errors = leave_one_out.std(axis=0, ddof=1)*(batches-1)/np.sqrt(batches)
-                assert np.all((values >= 0) & (values <= 100))
+                if not (np.all((values >= 0) & (values <= 100))):
+                    raise ValueError("Decision percentage outside [0, 100]")
                 row = {"shape":shape, "mu0_prior":prior, "q_prior":name}
                 row.update(zip(FIELDS, values))
                 row.update(zip((k+"_mc_se" for k in FIELDS), errors))

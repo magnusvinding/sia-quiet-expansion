@@ -1,7 +1,9 @@
 """Optional 3D styling for the essay's static Matplotlib figures."""
 
+from matplotlib.axis import Axis
 
-def style_axis(axis, *, grid_color, width, outward):
+
+def style_axis(axis: Axis, *, grid_color: str, width: float, outward: float) -> None:
     """Use mplot3d defaults if its version-specific styling hooks are absent."""
     # Matplotlib 3.10 has no public setters for these per-axis 3D settings.
     info = getattr(axis, "_axinfo", None)

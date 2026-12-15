@@ -8,6 +8,7 @@
 #include <io.h>
 #endif
 
+namespace sia {
 // Python exchanges fixed-width records with these samplers. Text translation
 // on Windows can treat a byte inside a number as a newline or end of file.
 inline void prepare_binary_stdio() {
@@ -25,3 +26,4 @@ inline void check_binary_stdio() {
     if (!std::cout)
         throw std::runtime_error("Cannot write sampler output");
 }
+} // namespace sia

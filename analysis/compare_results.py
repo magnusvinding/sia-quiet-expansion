@@ -5,12 +5,20 @@ import csv
 from pathlib import Path
 
 import numpy as np
-
-from common import ROOT
-from result_tables import LAYOUT, read_table
+import pandas as pd
 
 
-def absolute_tolerance(column, published):
+if not __package__:  # Also support python analysis/compare_results.py
+    from _checkout import source_package
+
+    __package__ = source_package()
+
+from .common import ROOT
+from .result_tables import LAYOUT, read_table
+
+
+def absolute_tolerance(column: str, published: pd.DataFrame) -> float | np.ndarray:
+    """Allow absolute roundoff only in diagnostics that subtract nearly equal values."""
     # Subtracting nearly equal results leaves roundoff on the scale of the
     # operands. Only these diagnostics need an absolute tolerance.
     if column == "absolute_quadrature_change":
@@ -24,7 +32,8 @@ def absolute_tolerance(column, published):
     return 0.0
 
 
-def compare_table(name, fresh, published):
+def compare_table(name: str, fresh: pd.DataFrame, published: pd.DataFrame) -> None:
+    """Align parameter keys and report the first differing cell in the table."""
     keys = LAYOUT[name][1].split()
     if not fresh.columns.equals(published.columns):
         raise ValueError("column names or order differ")
@@ -34,8 +43,9 @@ def compare_table(name, fresh, published):
         if got.dtype != expected.dtype:
             raise ValueError(f"{column} changed type from {expected.dtype} to {got.dtype}")
         if expected.dtype.kind == "f":
-            same = np.isclose(got, expected, rtol=1e-8, atol=absolute_tolerance(column, published),
-                              equal_nan=True)
+            same = np.isclose(
+                got, expected, rtol=1e-8, atol=absolute_tolerance(column, published), equal_nan=True
+            )
         else:
             same = got.eq(expected).to_numpy()
         if not same.all():
@@ -44,12 +54,22 @@ def compare_table(name, fresh, published):
             raise ValueError(f"{column} at {key}: published {expected[i]}, regenerated {got[i]}")
 
 
-def compare_results(fresh):
+def compare_results(fresh: Path) -> None:
+    """Compare distinct copies, including when either directory contains links."""
+    baseline = ROOT / "replication_results"
+    if not fresh.is_dir():
+        raise ValueError(f"Results directory does not exist or is not a directory: {fresh}")
+    if fresh.samefile(baseline):
+        raise ValueError(
+            "Cannot compare the published directory with itself. Use reproduce.py --out reproduced."
+        )
     failures = []
     for name in LAYOUT:
         filename = f"{name}.csv"
         try:
-            compare_table(name, read_table(fresh / filename), read_table(ROOT / "replication_results" / filename))
+            if (fresh / filename).samefile(baseline / filename):
+                raise ValueError("the regenerated and published files are the same file")
+            compare_table(name, read_table(fresh / filename), read_table(baseline / filename))
         except (OSError, ValueError, KeyError, csv.Error) as error:
             failures.append(f"{filename}: {error}")
     if failures:
@@ -60,4 +80,7 @@ def compare_results(fresh):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="directory of tables written by reproduce.py")
-    compare_results(parser.parse_args().directory)
+    try:
+        compare_results(parser.parse_args().directory)
+    except ValueError as error:
+        parser.error(str(error))

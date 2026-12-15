@@ -13,6 +13,8 @@ PREV=ROOT.parent/'sia_highmu'
 PRIOR=PREV/'prior/extracted/sia_shifted_run'
 sys.path.insert(0,str(PREV))
 from analyze_extension import estimate
+sys.path.insert(0, str(ROOT.parent))
+from history_files import production_histories
 LOW=[0.,.01,.05,.1,.5,.9,.99]
 HIGH=[.999,.9999,.99999,.999999,1.]
 MUS=[.1,1.,10.]+[10.**i for i in range(2,11)]
@@ -21,11 +23,9 @@ AUX={100:.8,1000:.93,10000:.98,1e5:.994,1e6:.997,1e7:.998,1e8:.999,1e9:.9995,1e1
 def get_halves(mu,hist):
     if mu<=10000:return [hist[f'base{mu:g}_half{i}'] for i in (0,1)]
     parent=PREV if mu<=1e7 else ROOT
-    paths=sorted(parent.glob(f'production_{mu:g}_*.tsv'))
-    if len(paths)!=2:raise RuntimeError(f'Need both production seeds for mu={mu:g}')
     halves=[]
-    for p in paths:
-        a=np.loadtxt(p,skiprows=1);pairs,ct=np.unique(a[:,:2].astype(int),axis=0,return_counts=True)
+    for _,a in production_histories(parent, mu):
+        pairs,ct=np.unique(a[:,:2].astype(int),axis=0,return_counts=True)
         halves.append(np.c_[pairs,ct])
     return halves
 
@@ -46,7 +46,8 @@ def main():
             qaux=AUX[mu];e=estimate(halves,mu,EK,qaux)
             bound=dict(mu=mu,q_aux=qaux,relative_weight=float(math.e*mu*e['S']),SE=float(math.e*mu*e['S_SE']),ESS=e['raw_ESS'])
             bound['upper_estimate']=bound['relative_weight']+5*bound['SE']
-            assert 0<bound['upper_estimate']<.001,(mu,bound)
+            if not (0<bound['upper_estimate']<.001):
+                raise ValueError("Invalid upper estimate", (mu,bound))
             bounds.append(bound)
         for q in LOW+HIGH:
             row=dict(mu=mu,q=q)
@@ -64,7 +65,8 @@ def main():
                 else:
                     e=estimate(halves,mu,EK,q)
                     row.update(status='new history estimate',relative_weight=math.e*mu*e['S'],SE=math.e*mu*e['S_SE'],ESS=e['raw_ESS'],samples=e['samples'],display_negligible=False)
-                    assert row['relative_weight']>0
+                    if not (row['relative_weight']>0):
+                        raise ValueError("Nonpositive weight")
             elif q==.1 and mu==10:
                 # Exact no-origin and one-origin contributions plus the stored
                 # first-origin importance sample for histories with K>1.

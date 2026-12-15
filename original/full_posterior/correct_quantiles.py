@@ -6,6 +6,7 @@ between the realized and rate-based posterior cumulative distribution functions.
 """
 
 import argparse
+import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import subprocess
@@ -13,6 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 from scipy.special import stdtrit
+from history_inputs import JOB_FIELDS, read_draws, read_jobs, write_jobs
 from summarize import masses, quantile, geometry, ROOT, histogram_specs, P05, bins, PRIORS
 
 MEASURE_ORIGINS = ROOT / ("measure_origins.exe" if os.name == "nt" else "measure_origins")
@@ -28,15 +30,15 @@ def make_jobs(nb=32, per=16):
     date = G["med"]
     slope = np.gradient(lg, lz)
     tslope = np.gradient(date, lz)
-    schema = ["id", "j", "metric", "ip", "target", "rep", "v", "mu", "m", "med", "med_u", "seed", "jac"]
     rows = []
+    seeds = [5242837 + group * 7949 for group in range(nb * 12)]
     for j in range(2):
         for metric in (1, 2):
             for ip in range(3):
                 target = anchors[j, metric - 1, ip]
                 for rep in range(nb):
                     group = rep * 12 + 6 * j + 3 * (metric - 1) + ip
-                    samp = qmc.Sobol(2, scramble=True, seed=5242837 + group * 7949).random_base2(
+                    samp = qmc.Sobol(2, scramble=True, seed=seeds[group]).random_base2(
                         int(np.log2(per))
                     )
                     for k, (sv, sz) in enumerate(samp):
@@ -72,8 +74,9 @@ def make_jobs(nb=32, per=16):
                         jac = mu / (proposal_z * v_density)
                         seed = 329514297 + 777737 * (rid + 1)
                         rows.append([rid, j, metric, ip, target, rep, v, mu, m, med, med_u, seed, jac])
-    df = pd.DataFrame(rows, columns=schema).sort_values("id")
-    df.to_csv(ROOT / "quantile_jobs.csv", index=False)
+    df = pd.DataFrame(rows, columns=JOB_FIELDS).sort_values("id")
+    write_jobs(ROOT, df)
+    (ROOT / "proposal_seeds.json").write_text(json.dumps(seeds), encoding="utf-8")
     print(
         len(df),
         "jobs; simulated count 50%, 99%, and max",
@@ -88,15 +91,21 @@ def direct(block):
         f"{r.id} {r.mu:.16g} {r.v:.16g} {r.m:.16g} {r.med_u:.16g} {r.seed}\n" for r in block.itertuples()
     )
     out = subprocess.run(
-        [MEASURE_ORIGINS], input=text, cwd=ROOT, text=True, capture_output=True, check=True
+        [MEASURE_ORIGINS], input=text, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True
     )
     return out.stdout
 
 
 def simulate(workers, limit):
-    df = pd.read_csv(ROOT / "quantile_jobs.csv")
+    G = geometry()
+    df = read_jobs(ROOT, G)
     out = ROOT / "spatial_draws.txt"
-    existing = set(pd.read_csv(out, sep=" ", header=None)[0]) if out.exists() else set()
+    existing = read_draws(out, df, G["t"], partial=True).id
+    if len(existing):
+        with out.open("rb") as stream:
+            stream.seek(-1, os.SEEK_END)
+            if stream.read(1) != b"\n":
+                raise ValueError("Unterminated last record in spatial_draws.txt")
     use = df[(df.mu > 0) & ~(df.id.isin(existing)) & (df.rep < limit)]
     use = use.sample(frac=1, random_state=708901).reset_index(drop=True)
     batches = [use.iloc[i : i + 6] for i in range(0, len(use), 6)]
@@ -113,17 +122,11 @@ def correct():
     with np.load(ROOT / "summary.npz") as st:
         hist = st["hist"]
         moms = st["mom"].mean(0)
-    jobs = pd.read_csv(ROOT / "quantile_jobs.csv")
-    dr = pd.read_csv(
-        ROOT / "spatial_draws.txt", sep=" ", header=None, names=["id", "K", "J", "tmed", "seconds"]
-    )
-    if not dr.id.is_unique:
-        raise ValueError("Repeated simulation ID")
-    df = jobs.merge(dr, on="id", how="left")
-    completed = [r for r, g in df.groupby("rep") if ((g.mu == 0) | g.J.notna()).all()]
-    df = df[df.rep.isin(completed)].copy()
-    df[["J", "K", "tmed"]] = df[["J", "K", "tmed"]].fillna(0)
-    print("Independent completed spatial replicates", len(completed), flush=True)
+    jobs = read_jobs(ROOT, G)
+    draws = read_draws(ROOT / "spatial_draws.txt", jobs, G["t"])
+    df = jobs.merge(draws, on="id", how="left", validate="one_to_one")
+    df.loc[df.mu == 0, ["J", "K", "tmed"]] = 0
+    print("Independent completed spatial replicates", jobs.rep.nunique(), flush=True)
     # Balance all twelve proposal densities so the full set of histories can
     # contribute to every percentile. Out-of-range draws have mu = 0 and
     # zero weight. Keep them in the mean so it averages over all proposals.
@@ -250,9 +253,12 @@ if __name__ == "__main__":
     p.add_argument("--workers", type=int, default=7)
     p.add_argument("--limit", type=int, default=32)
     args = p.parse_args()
-    if args.command == "prepare":
-        make_jobs()
-    elif args.command == "simulate":
-        simulate(args.workers, args.limit)
-    else:
-        correct()
+    try:
+        if args.command == "prepare":
+            make_jobs()
+        elif args.command == "simulate":
+            simulate(args.workers, args.limit)
+        else:
+            correct()
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))

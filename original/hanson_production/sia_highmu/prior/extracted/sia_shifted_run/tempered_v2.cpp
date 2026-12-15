@@ -110,7 +110,9 @@ int main(int argc,char**argv){
   std::vector<State> ns;ns.reserve(P);double U=unif(resrng)/P,cum=w[0]/sw;int k=0;for(int i=0;i<P;i++){double z=U+double(i)/P;while(z>cum&&k<P-1)cum+=w[++k]/sw;ns.push_back(states[k]);}states.swap(ns);beta=next;stage++;
   #pragma omp parallel for schedule(dynamic)
   for(int i=0;i<P;i++){for(int j=0;j<moves;j++){double u=unif(rng[i]);if(u<.25)birth(states[i],rng[i],beta);else if(u<.5)death(states[i],rng[i],beta);else move(states[i],rng[i],beta);}refresh(states[i],rng[i],.2);}
-  if(stage%20==0)check(states[0]);record(ess);if(std::abs(beta-targets[ti])<1e-12&&ti<int(targets.size())-1)ti++;
+  if(stage%20==0)check(states[0]);
+  record(ess);
+  if(std::abs(beta-targets[ti])<1e-12&&ti<int(targets.size())-1)ti++;
  }
  check(states[0]);
  out.close();

@@ -61,7 +61,8 @@ def build(samples=65537):
             for _ in range(4):
                 backward = cumulative(backward,u)
             backward = np.maximum(0., 8*np.pi*backward/exposure)
-            assert abs(backward[-1]-1.) < 2e-8
+            if not (abs(backward[-1]-1.) < 2e-8):
+                raise ValueError("Backward light-cone measure is not normalized")
             retention = simpson(np.exp(-cx[:,None]*backward[None,:])*light_density[None,:],x=t,axis=-1)/exposure
             asymptotic = float(np.dot(cw, 1/retention-1)/gamma(1/3))
             records.append(dict(tag=f"{tag}{date}",date_Gyr=float(horizon),shape=name,

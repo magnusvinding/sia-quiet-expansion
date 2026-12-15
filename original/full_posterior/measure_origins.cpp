@@ -9,6 +9,14 @@
 #include <chrono>
 #include <iostream>
 
+using sia::Random;
+using sia::sq;
+using sia::Lookup;
+using sia::Event;
+using sia::Domain;
+using sia::sample_cone;
+
+
 struct Cosmology {
     std::vector<std::array<double,5>> grid;
     Cosmology() {

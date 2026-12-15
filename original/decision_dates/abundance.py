@@ -61,7 +61,8 @@ def weights_for_ratio(ratio, discrete_limit=8192, order=16):
         g=gammaincinv(n[block,None]+1,u)
         sf=prior_tail(np.log10(g/ratio))
         result[block] += span*np.einsum("ijk,j->ik",sf,weights)
-    assert np.max(np.abs(result[0]-exact_empty_weight(ratio)))<1.e-8
+    if not (np.max(np.abs(result[0]-exact_empty_weight(ratio)))<1.e-8):
+        raise ValueError("Numerical and exact empty-sky weights disagree")
     result[0] = exact_empty_weight(ratio)
     return n,result*(cell/(n+1))[:,None]
 

@@ -2,6 +2,15 @@
 #include "../../model/grid.hpp"
 #include <map>
 
+using sia::Random;
+using sia::read_grid;
+using sia::Lookup;
+using sia::Event;
+using sia::Domain;
+using sia::sample_cone;
+using std::vector;
+
+
 int main(int argc, char** argv) try {
     if(argc!=5) return 2;
     Lookup table;

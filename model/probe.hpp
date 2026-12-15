@@ -15,30 +15,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-using std::vector;
+#include "sampling.hpp"
+#include <filesystem>
 
-struct RNG {
-    uint64_t state[2];
-    uint64_t mix(uint64_t &z) {
-        uint64_t a = (z += 0x9e3779b97f4a7c15ULL);
-        a = (a ^ (a >> 30)) * 0xbf58476d1ce4e5b9ULL;
-        a = (a ^ (a >> 27)) * 0x94d049bb133111ebULL;
-        return a ^ (a >> 31);
-    }
-    explicit RNG(uint64_t s) {
-        state[0] = mix(s);
-        state[1] = mix(s);
-    }
-    double u() {
-        uint64_t a = state[0], b = state[1], z = a + b;
-        b ^= a;
-        state[0] = ((a << 24) | (a >> 40)) ^ b ^ (b << 16);
-        state[1] = (b << 37) | (b >> 27);
-        return ((z >> 12) + .5) * 0x1p-52;
-    }
-    double exp1() { return -std::log(u()); }
-};
-
+namespace sia {
 struct Point {
     double x, y, z, t;
 };
@@ -47,27 +27,26 @@ struct Reveal {
     double stop;
     Point point;
 };
-inline double sq(double x) {
-    return x * x;
-}
 inline bool in_cone(const Point &p, const Point &tip, double v) {
     return p.t <= tip.t && sq(p.x - tip.x) + sq(p.y - tip.y) + sq(p.z - tip.z) <= sq(v * (tip.t - p.t));
 }
-inline Point sphere(RNG &gen, const Point &center, double radius, double time) {
+inline Point sphere(Random &gen, const Point &center, double radius, double time) {
     double x, y, z;
     do {
-        x = 2 * gen.u() - 1;
-        y = 2 * gen.u() - 1;
-        z = 2 * gen.u() - 1;
+        x = 2 * gen.uniform() - 1;
+        y = 2 * gen.uniform() - 1;
+        z = 2 * gen.uniform() - 1;
     } while (x * x + y * y + z * z >= 1.);
     return {center.x + radius * x, center.y + radius * y, center.z + radius * z, time};
 }
 struct Cone {
-    vector<double> data, inv;
+    std::vector<double> data, inv;
     int n, nz;
     double R, scale, dz, lo;
     const double *I, *logF;
-    Cone() : data(read_binary("cosmology.bin")), inv(read_binary("inverse.bin")) {
+    explicit Cone(const std::filesystem::path &inputs = ".")
+        : data(read_binary((inputs / "cosmology.bin").string())),
+          inv(read_binary((inputs / "inverse.bin").string())) {
         if (data.size() < 10 ||
             !(data[0] >= 1 && data[0] <= data.size() / 4 && data[0] == std::floor(data[0])) ||
             !(data[1] > 0 && std::isfinite(data[1])))
@@ -134,8 +113,8 @@ struct Cone {
 
 struct Sampler {
     const Cone &table;
-    RNG gen;
-    vector<Reveal> known;
+    Random gen;
+    std::vector<Reveal> known;
     Sampler(const Cone &t, uint64_t seed) : table(t), gen(seed) { known.reserve(150); }
     int correction(double mu, double speed, double r) {
         const double loud = mu * r, quiet = mu * (1 - r) * speed * speed * speed;
@@ -143,11 +122,11 @@ struct Sampler {
             return 0;
         bool actual = true, indep = true;
         known.clear();
-        for (double f = gen.exp1() / loud; f < 1.; f += gen.exp1() / loud) {
+        for (double f = gen.exponential() / loud; f < 1.; f += gen.exponential() / loud) {
             double time = table.global_time(f), lambda = quiet * table.exposure(time);
             if (lambda > 65.)
                 break;
-            double draw = gen.exp1();
+            double draw = gen.exponential();
             bool ind_hit = draw <= lambda;
             indep = indep && ind_hit;
             if (actual) {
@@ -161,7 +140,7 @@ struct Sampler {
                 if (!hit) {
                     // Generate an independent Poisson process inside the new
                     // cone. Keep only points in its previously unexamined part.
-                    for (; draw <= lambda; draw += gen.exp1()) {
+                    for (; draw <= lambda; draw += gen.exponential()) {
                         double qt = table.local_time(time, draw / quiet);
                         auto pt = sphere(gen, tip, speed * (time - qt), qt);
                         bool seen = false;
@@ -193,13 +172,13 @@ inline double gaussian_primitive(double z) {
 }
 
 inline int run_probe(int argc, char **argv) try {
-    if (argc != 5) {
-        std::cerr << "Usage: " << argv[0] << " BATCH PER_CELL LO_ARM HI_ARM\n";
+    if (argc != 5 && argc != 6) {
+        std::cerr << "Usage: " << argv[0] << " BATCH PER_CELL LO_ARM HI_ARM [INPUT_DIR]\n";
         return 1;
     }
     int batch = std::stoi(argv[1]), per_cell = std::stoi(argv[2]);
     int loarm = std::stoi(argv[3]), hiarm = std::stoi(argv[4]);
-    Cone cone;
+    Cone cone(argc == 6 ? argv[5] : ".");
     for (int arm = loarm; arm < hiarm; ++arm) {
         for (int j = -1; j < 22; ++j) {
             uint64_t seed =
@@ -209,17 +188,17 @@ inline int run_probe(int argc, char **argv) try {
             std::array<double, 4> squares{};
             int changes = 0;
             for (int i = 0; i < per_cell; ++i) {
-                double v = arm == 0 ? .1 : arm == 1 ? .5 : arm == 2 ? .9 : (arm - 3 + run.gen.u()) / 4;
+                double v = arm == 0 ? .1 : arm == 1 ? .5 : arm == 2 ? .9 : (arm - 3 + run.gen.uniform()) / 4;
                 double mu, jac;
                 if (j < 0) {
-                    mu = .1 * run.gen.u();
+                    mu = .1 * run.gen.uniform();
                     jac = .1;
                 } else {
-                    mu = std::pow(10., -1. + .5 * (j + run.gen.u()));
+                    mu = std::pow(10., -1. + .5 * (j + run.gen.uniform()));
                     jac = .5 * std::log(10.) * mu;
                 }
                 double m = cone.mean(mu, v);
-                double y = run.gen.u(), r = y / (1. + m * (1. - y));
+                double y = run.gen.uniform(), r = y / (1. + m * (1. - y));
                 int diff = run.correction(mu, v, r);
                 if (!diff)
                     continue;
@@ -248,3 +227,4 @@ inline int run_probe(int argc, char **argv) try {
     std::cerr << error.what() << '\n';
     return 2;
 }
+} // namespace sia

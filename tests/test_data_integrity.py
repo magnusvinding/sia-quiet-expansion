@@ -1,0 +1,235 @@
+"""Destructive test cases use temporary files only."""
+
+from argparse import Namespace
+import csv
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import numpy as np
+import pandas as pd
+
+from analysis import archived, hanson_rate, rebuild_full
+from analysis.compare_results import compare_results
+from analysis.result_tables import read_table
+from model import geometry, shapes
+from original.full_posterior import history_inputs, summarize
+from original.hanson_production.history_files import sample_history
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLISHED = ROOT / "replication_results"
+
+
+class DataIntegrityTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+
+    def test_bad_draws_cannot_be_filled_with_zero(self):
+        jobs = pd.DataFrame({"id": [1630, 1631], "mu": [2, 0]})
+        times = np.array([5.0, 13.79])
+        path = self.work / "spatial_draws.txt"
+        valid = "1630 6381 1 6.39594 0.02\n"
+        for record in (
+            "1630 6381 1",
+            "1630 6381 1 nan 0.02",
+            "1630 6381 2 6 0",
+            "1630 0 1 0 1",
+            "1630 -1 0 0 0",
+            "1630 1.5 0 6 0",
+            "1630 1 1 4.9 1",
+            "1630 1 0 14 1",
+            "1630 0 0 6 1",
+            "1630 1 1 6 -1",
+            "1631 1 1 6 1",
+            "1630 1 1 6 1 2",
+            valid * 2,
+        ):
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                path.write_text(record)
+                history_inputs.read_draws(path, jobs, times, partial=True)
+        path.write_text(valid)
+        self.assertEqual(len(history_inputs.read_draws(path, jobs, times)), 1)
+        jobs.loc[1, "mu"] = 1
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            history_inputs.read_draws(path, jobs, times)
+
+    def test_existing_draws_keep_their_job_schedule(self):
+        jobs = pd.DataFrame({"id": [0], "seed": [42]})
+        history_inputs.write_jobs(self.work, jobs)
+        path = self.work / "quantile_jobs.csv"
+        original = path.read_bytes()
+        (self.work / "spatial_draws.txt").write_text("0 1 1 6 0\n")
+        history_inputs.write_jobs(self.work, jobs)
+        with self.assertRaisesRegex(ValueError, "original job schedule"):
+            history_inputs.write_jobs(self.work, jobs.assign(seed=43))
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_damaged_and_mislabeled_cache_rejected_by_replay(self):
+        cache = self.work / "hanson"
+        cache.mkdir()
+        target = self.work / "tables"
+        for shape, error in (("olson", "requested emergence model"), ("hanson", "five finite fields")):
+            for name in rebuild_full.CACHE_FILES:
+                shutil.copyfile(ROOT / "data/full" / shape / name, cache / name)
+            if shape == "hanson":
+                f = cache / "spatial_draws.txt"
+                _, *rest = f.read_text().splitlines()
+                f.write_text("\n".join(["1630 6381 1", *rest]))
+            with self.subTest(shape=shape):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        ROOT / "analysis/rebuild_full.py",
+                        "hanson",
+                        "--cache",
+                        self.work,
+                        "--out",
+                        target,
+                    ],
+                    cwd=self.work,
+                    capture_output=True,
+                    text=True,
+                    env=dict(os.environ, PYTHONOPTIMIZE="1"),
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertFalse(target.exists())
+
+    def test_unbalanced_proposals_and_wrong_targets(self):
+        source = ROOT / "data/full/hanson"
+        shutil.copyfile(source / "summary.npz", self.work / "summary.npz")
+        with np.load(source / "geometry.npz") as g, patch.dict(sys.modules, rates=hanson_rate):
+            jobs = history_inputs.read_jobs(source, g)
+            for changed in (jobs[jobs.rep != 0], jobs.iloc[:-1], jobs.assign(target=1)):
+                with self.assertRaises(ValueError):
+                    changed.to_csv(self.work / "quantile_jobs.csv", index=False)
+                    history_inputs.read_jobs(self.work, g)
+
+    def test_manifest_and_publication_failure(self):
+        source = ROOT / "data/full/hanson"
+        for name in rebuild_full.CACHE_FILES:
+            shutil.copyfile(source / name, self.work / name)
+        files = {name: rebuild_full.checksum(self.work / name) for name in rebuild_full.CACHE_FILES}
+        manifest = dict(
+            format=1, shape="hanson", sha256=files, batch_seeds=[{}] * 32, direct_batches=32, direct_power=4
+        )
+        metadata = self.work / rebuild_full.MANIFEST
+        metadata.write_text(json.dumps(dict(manifest, direct_power=1000)))
+        with self.assertRaisesRegex(ValueError, "power"):
+            rebuild_full.check_cache(self.work, "hanson")
+        metadata.write_text(json.dumps(manifest))
+        rebuild_full.check_cache(self.work, "hanson")
+        (self.work / "spatial_draws.txt").write_text("1630 6381 1\n")
+        with self.assertRaisesRegex(ValueError, "manifest"):
+            rebuild_full.check_cache(self.work, "hanson")
+        cache = self.work / "fresh/hanson"
+        with patch("numpy.savez_compressed", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                rebuild_full.publish_cache(self.work, cache, Namespace(shape="hanson"))
+        self.assertFalse(cache.exists())
+
+    def test_changed_raw_batch_and_settings_invalidate_summary(self):
+        path = self.work / "batch-000.bin"
+        with patch.object(summarize, "batch", side_effect=[(1, 2), (3, 4), (5, 6)]) as calculate:
+            self.assertEqual(summarize.load_batch(path, "old:data", self.work), (1, 2))
+            self.assertEqual(summarize.load_batch(path, "old:data", self.work), (1, 2))
+            self.assertEqual(summarize.load_batch(path, "new:data", self.work), (3, 4))
+            self.assertEqual(summarize.load_batch(path, "new:settings", self.work), (5, 6))
+            self.assertEqual(calculate.call_count, 3)
+
+    def test_missing_columns_and_bad_numeric_keys(self):
+        path = self.work / "front_distance_example.csv"
+        with (PUBLISHED / path.name).open() as stream:
+            header, *rows = csv.reader(stream)
+        with path.open("w", newline="") as stream:
+            write = csv.writer(stream)
+            write.writerows(row[:-1] for row in [header, *rows])
+        with self.assertRaisesRegex(ValueError, "column names"):
+            read_table(path)
+        rows[0][header.index("age_Gyr")] = "invalid"
+        with path.open("w", newline="") as stream:
+            csv.writer(stream).writerows([header, *rows])
+        with self.assertRaisesRegex(ValueError, "age_Gyr"):
+            read_table(path)
+
+    def test_comparison_requires_independent_results(self):
+        with self.assertRaisesRegex(ValueError, "itself"):
+            compare_results(PUBLISHED)
+        missing = self.work / "missing"
+        run = subprocess.run(
+            [sys.executable, ROOT / "analysis/compare_results.py", missing], capture_output=True, text=True
+        )
+        self.assertEqual(run.returncode, 2)
+        self.assertIn(str(missing), run.stderr)
+        self.assertNotIn(".csv", run.stderr)
+        self.assertNotIn("Traceback", run.stderr)
+
+    def test_backup_cannot_enter_staged_archive(self):
+        source = self.work / "original/cook_grid"
+        (source / "runs").mkdir(parents=True)
+        (source / "runs/first_13_0_backup.csv").write_text("old")
+        with zipfile.ZipFile(source / "histories.zip", "w") as archive:
+            archive.writestr("runs/first_13_0.csv", "new")
+        with patch.object(archived, "ORIGINAL", source.parent):
+            staged = archived.stage(self.work, "cook_grid", unpack=True)
+        self.assertEqual([p.name for p in (staged / "runs").iterdir()], ["first_13_0.csv"])
+
+    def test_interrupted_hanson_jobs_resume_only_complete_histories(self):
+        path = self.work / "history.tsv"
+        valid = "K\tJ\tN\n2\t1\t2\n0\t0\t0\n"
+        for previous in ("", "K\tJ\tN\n2\t1\t2\n", valid.replace("2\t1", "2\t8")):
+            path.write_text(previous)
+            with self.subTest(previous=previous):
+
+                def fail(cmd, **kwargs):
+                    staged = Path(cmd[-1])
+                    self.assertNotEqual(staged, path)
+                    staged.touch()
+                    raise subprocess.CalledProcessError(1, cmd)
+
+                with (
+                    patch("subprocess.run", side_effect=fail),
+                    self.assertRaises(subprocess.CalledProcessError),
+                ):
+                    sample_history(path, 2, ["sampler", "cdf", "1", ".5", "1", "2", "7", "1", path])
+                self.assertEqual(path.read_text(), previous)
+                with patch("subprocess.run", side_effect=lambda cmd, **kw: cmd[-1].write_text(valid)) as run:
+                    sample_history(path, 2, ["sampler", "cdf", "1", ".5", "1", "2", "7", "1", path])
+                    sample_history(path, 2, ["sampler", "cdf", "1", ".5", "1", "2", "7", "1", path])
+                    run.assert_called_once()
+                self.assertEqual(path.read_text(), valid)
+
+    def test_mixed_prior_geometry_agrees_on_shared_domain(self):
+        # The archival grid extends two decades further in log10(mu*v**3).
+        from original.mixed_prior.model import shapes as mixed_shapes
+        from original.mixed_prior.model import geometry as mixed_geometry
+
+        times = np.linspace(0, 13.79, 151)
+        self.assertEqual(mixed_shapes.BY_KEY.keys(), shapes.BY_KEY.keys())
+        for key in shapes.BY_KEY:
+            np.testing.assert_array_equal(
+                shapes.raw(times, shapes.BY_KEY[key]), mixed_shapes.raw(times, mixed_shapes.BY_KEY[key])
+            )
+        main, mixed = self.work / "main", self.work / "mixed"
+        geometry.prepare(shapes.BY_KEY["hanson"], main)
+        mixed_geometry.prepare(mixed_shapes.BY_KEY["hanson"], mixed)
+        with np.load(main / "geometry.npz") as a, np.load(mixed / "geometry.npz") as b:
+            self.assertEqual((a["logz"][-1], b["logz"][-1]), (10, 12))
+            for key in a.files:
+                expected = b[key][: len(a[key])] if a[key].ndim else b[key]
+                np.testing.assert_allclose(a[key], expected, rtol=2e-13, atol=1e-14)
+        self.assertEqual((main / "inverse.bin").read_bytes(), (mixed / "inverse.bin").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -264,10 +264,10 @@ def main(argv=None):
     FLD = {"left": panel_fields(PAN["left"], u0), "right": panel_fields(PAN["right"], UCAP_R)}
     inw = ev1["need"].astype(bool)
     gdis = ev1["g"].astype(bool)
-    assert ev1["t"][inw].min() >= T_BEG, (
-        "a potential civilization arises in the frame before the clock starts"
-    )
-    assert not np.any(PAN["right"]["Lu"] > UCAP_R), "a launch after the split time on the right"
+    if not (ev1["t"][inw].min() >= T_BEG):
+        raise ValueError("Launch precedes animation start", "a potential civilization arises in the frame before the clock starts")
+    if not (not np.any(PAN["right"]["Lu"] > UCAP_R)):
+        raise ValueError("Late launch in the right panel", "a launch after the split time on the right")
 
     def grabby_hit_time(m, x, y):
         """cosmic time at which grabby territory first touches a dot centred at (x, y); inf if it never does"""
@@ -317,7 +317,8 @@ def main(argv=None):
     for m in ("left", "right"):
         k = EVP[m]["kind"]
         n2, n3, nn = int((k == 2).sum()), int((k == 3).sum()), len(NEVER_T[m])
-        assert n2 + n3 + nn == len(GD_T), (m, n2, n3, nn, len(GD_T))
+        if not (n2 + n3 + nn == len(GD_T)):
+            raise ValueError("Incomplete event partition", (m, n2, n3, nn, len(GD_T)))
         print(
             f"{m}: grabby-disposed in window {len(GD_T)} = launched {n2} + prevented {n3} + never arose {nn}; quiet launches {int((k == 1).sum())}; "
             f"empty skies today {100 * np.mean(FLD[m]['Tl'] > u0):.2f}% of window; grabby territory {100 * np.mean((FLD[m]['Tc'] <= u0) & (FLD[m]['isg'] > 0)):.2f}%"
@@ -426,7 +427,8 @@ def main(argv=None):
             fill=C["ink"],
         )
         for x0, s in ((PX_L, TITLE_L), (PX_R, TITLE_R)):
-            assert d.textlength(s, font=F(34, "SemiBold")) <= P1
+            if not (d.textlength(s, font=F(34, "SemiBold")) <= P1):
+                raise ValueError("Caption exceeds the panel width")
             d.text((x0, 84), s, font=F(34, "SemiBold"), fill=C["ink"])
         lab = dict(
             quiet=["Quiet territory"],

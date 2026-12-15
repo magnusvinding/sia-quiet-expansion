@@ -191,7 +191,7 @@ def sig(x, n=2):
 # ---------- encoding ----------
 def encode(frames, path):
     tmp = str(path) + ".part.mp4"
-    p = subprocess.Popen(
+    with subprocess.Popen(
         [
             "ffmpeg",
             "-y",
@@ -220,44 +220,40 @@ def encode(frames, path):
             tmp,
         ],
         stdin=subprocess.PIPE,
-    )
-    n = 0
-    for fr in frames:
-        p.stdin.write(np.ascontiguousarray(fr).tobytes())
-        n += 1
-    p.stdin.close()
-    if p.wait() != 0:
+    ) as p:
+        n = 0
+        for fr in frames:
+            p.stdin.write(np.ascontiguousarray(fr).tobytes())
+            n += 1
+    if p.returncode:
         raise RuntimeError(f"FFmpeg failed to encode {path}")
     os.replace(tmp, path)
     return n
 
 
 def concat(parts, out):
-    lst = SCN / (out.stem + "-concat.txt")
-    lst.write_text("".join(f"file '{p}'\n" for p in parts))
+    """Keep FFmpeg list entries relative to the generated scene directory."""
+    paths = [pathlib.Path(p).resolve() for p in parts]
+    if not paths or any(p.parent != paths[0].parent for p in paths):
+        raise ValueError("Provide scene files from one directory")
+    if any("\n" in p.name or "\r" in p.name for p in paths):
+        raise ValueError("Scene names cannot contain line breaks")
+    # FFmpeg uses single quotes and a backslash outside a quote to escape it.
     tmp = str(out) + ".part.mp4"
-    r = subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-loglevel",
-            "error",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(lst),
-            "-c",
-            "copy",
-            "-movflags",
-            "+faststart",
-            tmp,
-        ],
-        text=True,
-    )
-    r.check_returncode()
-    os.replace(tmp, out)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                     dir=paths[0].parent, delete=False) as handle:
+        manifest = pathlib.Path(handle.name)
+        for part in paths:
+            escaped = part.name.replace("'", "'\\''")
+            handle.write(f"file '{escaped}'\n")
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat",
+                        "-safe", "0", "-i", str(manifest), "-c", "copy",
+                        "-movflags", "+faststart", tmp], check=True)
+        os.replace(tmp, out)
+    finally:
+        manifest.unlink(missing_ok=True)
+        pathlib.Path(tmp).unlink(missing_ok=True)
 
 
 def stills(path, times, tag):

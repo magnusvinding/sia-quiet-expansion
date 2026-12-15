@@ -18,6 +18,9 @@ PRIOR=SRC/'sia_highmu/prior/extracted/sia_shifted_run'
 BASE_MU=np.r_[.1,1.,10.,10.**np.arange(2,11)]
 
 def load_inputs():
+    import sys
+    sys.path.insert(0, str(SRC))
+    from history_files import SURFACE_SEEDS, production_histories, read_history
     hist=np.load(PRIOR/'history_summaries.npz')
     geo=json.loads((SRC/'sia_highmu/geometry.json').read_text())+json.loads((SRC/'sia_mu10/geometry.json').read_text())
     added=json.loads((WORK/'added_geometry.json').read_text())
@@ -30,14 +33,14 @@ def load_inputs():
             hs=[hist[f'base{mu:g}_half{i}'].astype(float) for i in [0,1]]
         else:
             if not is_base:
-                paths=sorted(WORK.glob(f'production_{mu:.12g}_*.tsv'))
+                count = next(g['samples'] // 2 for g in added if g['mu'] == mu)
+                draws = [read_history(WORK / f"production_{mu:.12g}_{seed}.tsv", count)
+                         for seed in SURFACE_SEEDS]
             else:
                 where=SRC/('sia_highmu' if mu<=1e7 else 'sia_mu10')
-                paths=sorted(where.glob(f'production_{mu:g}_*.tsv'))
-            if len(paths)!=2:raise RuntimeError((mu,len(paths)))
+                draws = [data for _, data in production_histories(where, mu)]
             hs=[]
-            for p in paths:
-                a=np.loadtxt(p,skiprows=1)
+            for a in draws:
                 k,n=np.unique(a[:,:2].astype(int),axis=0,return_counts=True)
                 hs.append(np.c_[k,n].astype(float))
         halves.append(hs)

@@ -58,7 +58,7 @@ def forward_batch(work, radii, idx, power=16):
     v = sample[:, 1]
     result = subprocess.run(
         [str(s.executable_path(work, "forward_check")), str(radii), str(1421009 + 74131 * idx)],
-        input=np.column_stack((mu, v)).astype("<f8").tobytes(), capture_output=True, check=True,
+        input=np.column_stack((mu, v)).astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
     )
     k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(len(sample), 2).T
     unclaimed = np.exp(-mu * v**3)
@@ -81,10 +81,11 @@ def forward_batch(work, radii, idx, power=16):
 
     result = subprocess.run(
         [str(s.executable_path(work, "spatial")), str(85629 + 89999 * idx), "uniform"], cwd=work / "hanson",
-        input=sample.astype("<f8").tobytes(), capture_output=True, check=True,
+        input=sample.astype("<f8").tobytes(), stdout=subprocess.PIPE, check=True,
     )
     m, _, _, _, out, ins, _, _, _, loud, _ = np.frombuffer(result.stdout, dtype="<f8").reshape(len(sample), 11).T
-    assert np.allclose(mu, m)
+    if not (np.allclose(mu, m)):
+        raise ValueError("Forward and primary simulations sampled different abundances")
     w = width * s.prior_factors(mu, False, "uniform")[0] / (1. - loud + loud * unclaimed)
     primary = np.array([np.mean(w * x) for x in (ins + out, (ins + out) * (loud <= .1), ins)])
     return direct, primary
@@ -98,7 +99,8 @@ def validate(work):
                 direct = original_prior_atom(p_mode, soft, speed == "half")
                 main = s.atom(work / "hanson", "our_date", speed, p_mode, s.PRIORS[int(soft)])[0]
                 atoms.append(abs(float(main) - direct))
-    assert max(atoms) < 2e-8
+    if not (max(atoms) < 2e-8):
+        raise ValueError("Independent all-grabby evidence differs from the main calculation")
     clocks = {}
     for key in ("olson", "cook"):
         info = s.prepare(work, key)
@@ -110,7 +112,8 @@ def validate(work):
                 max_relative_change_B=float(np.max(np.abs(np.expm1(log_b - production["logB"])))),
                 relative_change_in_cone_S=float(cone / info["S"] - 1.),
             )
-        assert clocks[key]["max_relative_change_B"] < 2e-6
+        if not (clocks[key]["max_relative_change_B"] < 2e-6):
+            raise ValueError("Refined survival integral failed to converge")
 
     s.geometry.prepare(s.BY_KEY["hanson"], work / "hanson")
     s.compile_cpp(s.ROOT / "model/spatial.cpp", s.executable_path(work, "spatial"))
@@ -122,7 +125,8 @@ def validate(work):
     diff = data[:, 0, :] - data[:, 1, :]
     se = diff.std(axis=0, ddof=1) / np.sqrt(batches)
     z = diff.mean(axis=0) / se
-    assert np.max(np.abs(z)) < 4.5
+    if not (np.max(np.abs(z)) < 4.5):
+        raise ValueError("Forward and primary estimates disagree by at least 4.5 standard errors")
     return {
         "largest_absolute_atom_evidence_difference": max(atoms),
         "future_horizon_240_to_320_Gyr_and_finer_grid": clocks,

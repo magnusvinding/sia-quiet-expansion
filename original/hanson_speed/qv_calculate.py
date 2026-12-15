@@ -13,7 +13,6 @@ import analyze_speed as a
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT
-OUT.mkdir(parents=True, exist_ok=True)
 Q_EDGES = np.array([0., .1, .5, .9, .99, .999, .9999, .99999, .999999, .9999999, 1.])
 V_EDGES = np.linspace(0, 1, 11)
 NODES_PATH = OUT / 'q_interval_nodes.json'
@@ -62,7 +61,8 @@ def collect_nodes():
     for idx, j in enumerate(a.JOBS):
         path = ROOT / 'histories' / f"v{j['v']:.3f}_y{j['y']:.3f}.tsv"
         k = np.loadtxt(path, skiprows=1, usecols=0, ndmin=1)
-        assert len(k) == j['n']
+        if not (len(k) == j['n']):
+            raise ValueError("History length differs from the job count")
         k, count = np.unique(k[k > 0], return_counts=True)
         count = count.astype(float)
         plus = -np.expm1(-j['mu'])
@@ -144,7 +144,8 @@ def calculate(nodes, baseline_nodes, order=16, coarse=False, tail_coefficient=3.
         curves = np.asarray(curves)
         interpolant = PchipInterpolator(speeds, curves, axis=0)
         bins = np.array([interpolant.integrate(lo, hi) for lo, hi in zip(V_EDGES[:-1], V_EDGES[1:])])
-        assert np.all(bins >= 0.)
+        if not (np.all(bins >= 0.)):
+            raise ValueError("Negative posterior bin")
         components[name] = dict(speeds=speeds.tolist(), q_bin_weights_by_speed=curves.tolist(),
                                 speed_and_q_bin_weights=bins.tolist(), q_zero_weight=zero[name],
                                 simpson_total=float(simpson(curves.sum(axis=1), x=speeds)))

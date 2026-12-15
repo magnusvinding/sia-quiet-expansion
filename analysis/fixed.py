@@ -1,22 +1,34 @@
 """Integrate the 0.5c launch histories over q, p and the emergence priors."""
 
-import sys
+from collections.abc import Callable
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.interpolate import PchipInterpolator
 from scipy.special import roots_legendre
 from scipy.stats import poisson
 
-from common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
 
-sys.path.insert(0, str(ROOT / "original" / "hanson_grid" / "analysis"))
-import likelihood_core as hanson
+if not __package__:  # Also support python analysis/fixed.py
+    from _checkout import source_package
 
-INTERVALS = list(zip(Q_EDGES[:-1], Q_EDGES[1:]))
+    __package__ = source_package()
+
+from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+
+if __package__ == "analysis":
+    from original.hanson_grid.analysis import likelihood_core as hanson
+else:
+    from ..original.hanson_grid.analysis import likelihood_core as hanson
+
+INTERVALS = list(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True))
 WIDTH = np.diff(Q_EDGES)
 
 
-def history_bins(k):
+Kernel = Callable[[np.ndarray], np.ndarray]
+
+
+def history_bins(k: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """For each K, integral of q**K over each bin and derivative with respect to K."""
     k = np.asarray(k, dtype=float)
     bins = np.stack([hanson.g(k, a, b) for a, b in INTERVALS], axis=-1)
@@ -24,7 +36,8 @@ def history_bins(k):
     return bins, slopes
 
 
-def positive_interpolator(x, integrated_bins, all_q):
+def positive_interpolator(x: np.ndarray, integrated_bins: np.ndarray, all_q: np.ndarray) -> Kernel:
+    """Interpolate positive bin weights while preserving the separately fitted total."""
     total = PchipInterpolator(x, np.log(all_q))
     fractions = PchipInterpolator(x, np.log(np.maximum(integrated_bins / all_q[:, None], 1e-300)), axis=0)
 
@@ -35,7 +48,8 @@ def positive_interpolator(x, integrated_bins, all_q):
     return evaluate
 
 
-def olson_kernel():
+def olson_kernel() -> Kernel:
+    """Build the fixed-speed Olson likelihood from the archived launch-count samples."""
     folder = ROOT / "original" / "olson_grid" / "results"
     strata = pd.read_csv(folder / "fixed_count_histories.csv")
     counts = np.arange(int(strata.potential_N.max()) + 1)
@@ -71,7 +85,8 @@ def olson_kernel():
     return evaluate
 
 
-def likelihood(shape):
+def likelihood(shape: str) -> Kernel:
+    """Return the q-bin integrals at each requested log₁₀ μ, including the low-rate continuation."""
     if shape == "hanson":
         orig = hanson.Integrands()
 
@@ -101,7 +116,8 @@ def likelihood(shape):
     return evaluate
 
 
-def quadrature():
+def quadrature() -> tuple[np.ndarray, np.ndarray]:
+    """Return nodes and weights for integration over log₁₀ μ."""
     # At fixed mu, each 1-p bin introduces two kinks in the prior mass.
     pec = 1 - Q_EDGES[:-1]
     shifted = (np.log10(pec)[:, None] + np.array([-1.0, 10.0])).ravel()
@@ -111,7 +127,7 @@ def quadrature():
     return ((knots[:-1, None] + widths[:, None] * (1 + x)).ravel(), (widths[:, None] * w).ravel())
 
 
-def outside_q_integrals(shape, y):
+def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
     """Uniform-q and q>=0.9 weights for an unreached observer at speed 0.5.
 
     The empty inner cone has exact probability exp(-mu/8). The zero-launch
@@ -129,7 +145,8 @@ def outside_q_integrals(shape, y):
         tables = counts.rename(columns={"N": "n", "K": "k", "histories": "count"})
         fn = [np.array([1.0, 0.1]), np.array([0.5, 0.095])]
         for n, tab in tables.groupby("n"):
-            assert n == len(fn)
+            if not (n == len(fn)):
+                raise ValueError("Cook history length disagrees with the job count")
             k = tab.k.to_numpy()
             fn.append(
                 np.average(
@@ -171,7 +188,8 @@ def outside_q_integrals(shape, y):
     return p0[:, None] * np.array([1.0, 0.1]) + (np.exp(-mu / 8) - p0)[:, None] * cond
 
 
-def summarize(output):
+def summarize(output: Path) -> None:
+    """Integrate the fixed-speed results for each shape and write the posterior tables."""
     y, dy = quadrature()
     mu = 10.0**y
     fixed = y >= -1
@@ -192,7 +210,7 @@ def summarize(output):
             # For p in [lo,hi], mu0 lies in [mu/hi,mu/lo].
             common = LN10 * dy * mu
             slabs = []
-            for hi, lo in zip(p_edges[:-1], p_edges[1:]):
+            for hi, lo in zip(p_edges[:-1], p_edges[1:], strict=True):
                 a = prior_tail(y - np.log10(hi), prior)
                 b = prior_tail(y - np.log10(lo), prior) if lo > 0 else 0.0
                 slabs.append(common * np.maximum(a - b, 0.0))
@@ -234,7 +252,7 @@ def summarize(output):
                     )
                     joint.extend(
                         (shape, prior, qp, a, b, False, lo, hi, 100 * eps * w / den_joint)
-                        for (lo, hi), w in zip(INTERVALS, bins[i])
+                        for (lo, hi), w in zip(INTERVALS, bins[i], strict=True)
                     )
                 for decade in range(-1, 10):
                     which = (y[fixed] >= decade) & (y[fixed] < decade + 1)
@@ -246,7 +264,7 @@ def summarize(output):
                     u = w @ g[fixed][which]
                     fixed_joint.extend(
                         (shape, prior, qp, decade, decade + 1, False, lo, hi, 100 * eps * val / den_p1)
-                        for (lo, hi), val in zip(INTERVALS, u)
+                        for (lo, hi), val in zip(INTERVALS, u, strict=True)
                     )
             if shape == MAIN[0]:
                 for decade in range(-1, 10):

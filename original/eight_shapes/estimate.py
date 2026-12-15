@@ -12,12 +12,15 @@ from scipy.integrate import quad
 from scipy.special import ndtr
 from scipy.stats import qmc
 
-import sys
-MODEL = str(Path(__file__).resolve().parents[2] / "model")
-if MODEL not in sys.path:
-    sys.path.insert(0, MODEL)
-from geometry import RHO
-from shapes import BY_KEY
+if __package__ and __package__.startswith("sia_quiet_expansion."):
+    from ...model.geometry import RHO
+    from ...model.shapes import BY_KEY
+else:
+    if not __package__:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from model.geometry import RHO
+    from model.shapes import BY_KEY
 
 ROOT = Path(__file__).resolve().parent
 import os
@@ -64,7 +67,7 @@ def spatial(key, mode, idx, power, *, work=WORK):
     sample = seq.random_base2(power)
     binary = work / ("spatial.exe" if os.name == "nt" else "spatial")
     r = subprocess.run([str(binary), str(4736999+3419021*idx+salt),mode],
-                       input=sample.astype('<f8').tobytes(),cwd=work/key,capture_output=True,check=True)
+                       input=sample.astype('<f8').tobytes(),cwd=work/key,stdout=subprocess.PIPE,check=True)
     cols = 3 if mode=="fixed" else 11
     data = np.frombuffer(r.stdout,dtype='<f8').reshape(2**power,cols)
     if not np.isfinite(data).all():
@@ -85,7 +88,8 @@ def quantiles(histograms):
         for m,(lo,hi) in enumerate(RANGES):
             h = histograms[j,m]
             cum = np.r_[0.,np.cumsum(h)]
-            assert cum[-1]>0
+            if not (cum[-1]>0):
+                raise ValueError("No positive mass in the conditional histogram")
             target = cum[-1]/2
             i = np.flatnonzero(cum>=target)[0]
             frac = (target-cum[i-1]) / (cum[i]-cum[i-1])

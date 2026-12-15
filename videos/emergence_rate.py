@@ -154,7 +154,8 @@ def main(argv=None):
         )
         nx = int(np.ceil(2 * hx / g)) + 1
         nz = int(np.ceil(2 * M / g)) + 1
-        assert nx * nx * nz <= MAXCELL
+        if not (nx * nx * nz <= MAXCELL):
+            raise ValueError("Spatial grid exceeds native capacity")
         nL = _l3.sim3d(
             n,
             cptr(x, fp),
@@ -481,7 +482,8 @@ def main(argv=None):
             d.rectangle([x, yc + 2, x + 34, yc + 28], fill=fill, outline=edge, width=2)
             d.text((x + 46, yc), lab, font=F(24), fill=C["ink2"])
             x += 46 + d.textlength(lab, font=F(24)) + 32
-        assert x - 32 < CX, x
+        if not (x - 32 < CX):
+            raise ValueError("Caption extends beyond the panel", x)
         d.text((PX2, 10), "Turning up the emergence rate", font=F(44, "SemiBold"), fill=C["ink"])
         d.text((CX + 10, 102), "Would-be launches in our past light cone (μ)", font=F(29), fill=C["ink2"])
         d.text((CX + 10, 146), "Actual launches, which must all be quiet (K)", font=F(29), fill=C["ink2"])
@@ -560,7 +562,8 @@ def main(argv=None):
     LMU_FRAMES = np.concatenate(
         [np.interp((np.arange(N_HEAD) + 1) / N_HEAD * _T_head, _tc, _lg), _old[K_TAIL:]]
     )
-    assert np.all(np.diff(LMU_FRAMES) > 0) and LMU_FRAMES[-1] == 10.0
+    if not (np.all(np.diff(LMU_FRAMES) > 0) and LMU_FRAMES[-1] == 10.0):
+        raise ValueError("Incorrect abundance sweep")
     N_INTRO, N_SWEEP, N_END = 30, len(LMU_FRAMES), 246
     N_FADE = 26  # closing change of caption: 13 frames out, then 13 frames in
     FADE_S = 0.4  # captions fade over 0.4 s, one fully out before the next comes in
@@ -579,9 +582,8 @@ def main(argv=None):
             a *= float(np.clip((T_OF(hi) - t) / FADE_S, 0, 1))
         return a
 
-    assert (
-        cap_alpha(float(LMU_FRAMES[N_HEAD - 1]), 4.5, None) == 1.0
-    )  # the last caption is fully in before the reused frames begin
+    if not (cap_alpha(float(LMU_FRAMES[N_HEAD - 1]), 4.5, None) == 1.0):
+        raise ValueError("Final caption did not finish fading in")  # the last caption is fully in before the reused frames begin
     _memo = {}
 
     def rgbh(h):

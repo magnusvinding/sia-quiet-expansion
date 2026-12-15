@@ -5,6 +5,13 @@
 #include "../../model/grid.hpp"
 #include <iomanip>
 
+using sia::Random;
+using sia::sq;
+using sia::Lookup;
+using sia::sample_cone;
+using std::vector;
+
+
 struct Point { double time, x, y, z, critical2 = 2.; int cut; };
 struct Totals { int n=0; double k=0, k2=0, all=0, low=0; };
 int main(int argc,char** argv) try {

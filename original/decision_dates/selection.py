@@ -52,7 +52,9 @@ def all_weights(ratio, discrete_limit=8192, order=16):
         for selection, values in enumerate((prior_tail(x),expander_tail(x))):
             result[block,:,selection] += span*np.einsum("ijk,j->ik",values,weights)
     direct = np.column_stack((exact_empty_weight(ratio),expander_empty_weight(ratio)))
-    assert np.max(np.abs(result[0]-direct)) < 1.e-8
+    if not (np.max(np.abs(result[0]-direct)) < 1.e-8):
+        raise ValueError("Selection integral differs from direct integration")
     result[0] = direct
-    assert (result >= -1.e-14).all() and (result[:,:,1] <= result[:,:,0]+1.e-12).all()
+    if not ((result >= -1.e-14).all() and (result[:,:,1] <= result[:,:,0]+1.e-12).all()):
+        raise ValueError("Selection components are negative or inconsistent")
     return n,result*(cell/(n+1.))[:,None,None]

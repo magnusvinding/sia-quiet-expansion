@@ -1,11 +1,13 @@
 """Check small-q occupancy from the retained first-origin and tempered histories."""
 
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.special import logsumexp
 
 
-def normalizer_nodes(series):
+def normalizer_nodes(series: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """Pool normalizing constants on a common schedule before taking logarithms."""
     # Pilots used adaptive schedules at mu=100. Combine at common log-q via
     # interpolation, taking the arithmetic mean of the normalizers.
     grid = np.unique(np.concatenate([np.log(s[:, 1]) for s in series]))
@@ -14,7 +16,7 @@ def normalizer_nodes(series):
     return grid, logsumexp(logs, axis=0) - np.log(len(series))
 
 
-def extended_log_normalizer(directory, originals):
+def extended_log_normalizer(directory: Path, originals: list[np.ndarray]) -> float:
     """Pool the two fixed-schedule estimates of S(0.0001) on the linear scale."""
     if len(originals) != 2:
         raise ValueError("Expected two original mu=10000 histories")
@@ -42,15 +44,17 @@ def extended_log_normalizer(directory, originals):
     return logsumexp(log_s) - np.log(len(log_s))
 
 
-def checks(path, output, extended_path):
+def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
+    """Compare low-q occupancy estimates with direct histories and slope extrapolations."""
     with np.load(path / "history_summaries.npz") as archive:
         hist = dict(archive)
     intervals = [0.0001, 0.01, 0.05, 0.1, 0.5, 0.9, 0.99, 1.0]
     records = []
     for mu in (100.0, 1000.0, 10000.0):
         label = int(mu)
-        pattern = "prod100_*.tsv" if mu == 100 else f"fixed{label}_*.tsv"
-        series = [np.loadtxt(f, skiprows=1) for f in sorted(path.glob(pattern))]
+        prefix = "prod100" if mu == 100 else f"fixed{label}"
+        count = {100: 6, 1000: 4, 10000: 2}[label]
+        series = [np.loadtxt(path / f"{prefix}_{i}.tsv", skiprows=1) for i in range(count)]
         x, ls = normalizer_nodes(series)
         # In log q, the exact log normalizer is convex with derivative
         # E_q[K]. Use the tangent at q=.01 without choosing a slope based
@@ -87,10 +91,10 @@ def checks(path, output, extended_path):
             def shell(logq):
                 return -mu / 8
 
-        for a, b in zip(intervals[:-1], intervals[1:]):
+        for a, b in zip(intervals[:-1], intervals[1:], strict=True):
             upper = np.full(2, -np.inf)
             pts = np.linspace(np.log(a), np.log(b), 129)
-            for lo, hi in zip(pts[:-1], pts[1:]):
+            for lo, hi in zip(pts[:-1], pts[1:], strict=True):
                 # Use monotonicity across the small interval. All inputs except
                 # the analytic void weight are finite-sample estimates.
                 lower = (
@@ -127,7 +131,7 @@ def checks(path, output, extended_path):
     return estimates
 
 
-def high_abundance(output):
+def high_abundance(output: Path) -> None:
     """Independent change-of-measure bound for the high-mu occupancy statement.
 
     Use a proposal that changes the candidate intensity only where a launch
@@ -142,7 +146,7 @@ def high_abundance(output):
     A negative log bound at mu=50,000 thus extends to every larger mu.
     Increasing q also improves the bound, since q^K increases there.
     """
-    from common import cosmology
+    from .common import cosmology
     from scipy.integrate import cumulative_trapezoid, simpson
     from scipy.interpolate import PchipInterpolator
 

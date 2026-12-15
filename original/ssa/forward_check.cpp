@@ -18,7 +18,7 @@ double square(double x) { return x * x; }
 
 int main(int argc, char** argv) try {
     if (argc != 3) return 1;
-    prepare_binary_stdio();
+    sia::prepare_binary_stdio();
     std::ifstream source(argv[1], std::ios::binary);
     std::vector<double> radii(131073);
     if (!source.read(reinterpret_cast<char*>(radii.data()), radii.size() * sizeof(double))) return 2;
@@ -64,7 +64,7 @@ int main(int argc, char** argv) try {
         std::array<std::int32_t, 2> out{static_cast<std::int32_t>(origins.size()), reached ? 1 : 0};
         std::cout.write(reinterpret_cast<const char*>(out.data()), sizeof(out));
     }
-    check_binary_stdio();
+    sia::check_binary_stdio();
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

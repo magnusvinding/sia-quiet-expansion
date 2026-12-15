@@ -31,16 +31,27 @@ def main():
     rare=[dict(mu=x['mu'],q=x['q'],method=x['method'],logs=x['batch_logS'],
         lower_log10=x['log10_boost_lower'],display_power=x['display_lower_power10'])
         for x in r['results'] if 'display_lower_power10' in x]
-    assert len(r['results'])==54 and len(rare)==7
-    assert all(abs(x['z'])<5 for x in checks)
-    assert abs(kap/c['kappa_Gly3_Gyr']-1)<1e-5
-    assert qdiff<1e-6
+    if not (len(r['results'])==54 and len(rare)==7):
+        raise ValueError("Incomplete Hanson grid")
+    if not (all(abs(x['z'])<5 for x in checks)):
+        raise ValueError("Simulation differs from expectation by at least five standard errors")
+    if not (abs(kap/c['kappa_Gly3_Gyr']-1)<1e-5):
+        raise ValueError("Light-cone integral differs from the reference")
+    if not (qdiff<1e-6):
+        raise ValueError("Quadrature did not converge")
     for x in r['results']:
-        assert 0<=x['PQ']<=1
-        assert x['logS']<=1e-8
-        assert -1e-8<=x['logboost']<=x['mu']+1e-8
-        if x['q']==0:assert x['logboost']==0 and x['PQ']==0
-        if x['q']==1:assert x['logS']==0
+        if not (0<=x['PQ']<=1):
+            raise ValueError("Quiet probability outside [0, 1]")
+        if not (x['logS']<=1e-8):
+            raise ValueError("Empty-sky probability exceeds one")
+        if not (-1e-8<=x['logboost']<=x['mu']+1e-8):
+            raise ValueError("Log boost outside theoretical bounds")
+        if x['q']==0:
+            if not (x['logboost']==0 and x['PQ']==0):
+                raise ValueError("Invalid all-grabby endpoint")
+        if x['q']==1:
+            if not (x['logS']==0):
+                raise ValueError("Invalid all-quiet endpoint")
     pilot_checks=[]
     for name in ['critical10000','checked10000','check10000_0']:
         path=ROOT/(name+'.tsv')

@@ -6,7 +6,10 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import cumulative_simpson
 from scipy.interpolate import PchipInterpolator
-from shapes import raw, legendre_unit
+if __package__:
+    from .shapes import raw, legendre_unit
+else:
+    from shapes import raw, legendre_unit
 
 H0 = 67.4 * (365.25 * 86400 * 1e9) / 3.0856775814913673e19
 OM, OR = 0.315, 9.2e-5
@@ -49,7 +52,8 @@ def prepare(shape, directory, n=65537):
         moments[k,1:] = np.cumsum(increments)
     measure = np.sum(cell_mass*(extent-nodes)**3,axis=1)
     light_mass = moments[3,-1]
-    assert abs(measure.sum()/light_mass-1)<2e-11
+    if not (abs(measure.sum()/light_mass-1)<2e-11):
+        raise ValueError("Light-cone cell weights do not match the integrated mass")
     S = FOUR_PI_3*light_mass
     H = moments[0,-1]
     moments /= light_mass
@@ -62,7 +66,8 @@ def prepare(shape, directory, n=65537):
     qnodes = qnodes.ravel()
     light_weights = qweights*(extent-qnodes)**3/light_mass
     B = np.maximum(exposure(qnodes),0)
-    assert max(abs(light_weights.sum()-1),abs(qweights.sum()/H-1))<5e-8
+    if not (max(abs(light_weights.sum()-1),abs(qweights.sum()/H-1))<5e-8):
+        raise ValueError("Quadrature weights are not normalized")
     logz = np.linspace(-18,12,7501)
     values = []
     for group in np.array_split(logz,110):
@@ -71,8 +76,10 @@ def prepare(shape, directory, n=65537):
         values.append(np.stack((unclaimed@qweights,(-np.expm1(-optical_depth))@qweights,
                                 unclaimed@light_weights),axis=-1))
     D, C, f = np.vstack(values).T
-    assert np.all(D>0) and np.all(C>0) and np.all(f>0)
-    assert np.max(np.abs((C+D)/H-1))<5e-8
+    if not (np.all(D>0) and np.all(C>0) and np.all(f>0)):
+        raise ValueError("Expected positive surviving, claimed and light-cone measures")
+    if not (np.max(np.abs((C+D)/H-1))<5e-8):
+        raise ValueError("Claimed and unclaimed masses do not sum to the total")
     np.savez(directory/'geometry.npz',logz=logz,logD=np.log(D),logC=np.log(C),logf=np.log(f),S=S,H=H)
     # The spatial engine needs all four backward-cone moments and light-cone time quantiles.
     np.r_[float(n-1),extent,moments.T.ravel(),float(len(logz)),logz[0],logz[-1],np.log(f)].astype('<f8').tofile(directory/'cosmology.bin')

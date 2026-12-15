@@ -1,7 +1,7 @@
 """Rebuild the Cook figure grid from the saved conditioned and unconditioned histories."""
 import numpy as np
 import pandas as pd
-from pathlib import Path
+from run_first import FIRST_JOBS
 from scipy.special import logsumexp
 from scipy.stats import poisson
 from analyze import Q,MUS,MEAN,OUT,hist_fixed,samples,log_pgf
@@ -13,7 +13,7 @@ def make_surface():
     logs=np.empty((53,len(qgrid))); ids=np.arange(209)
     first_tables={}
     for i in range(13,18):
-        d=pd.concat([pd.read_csv(p) for p in sorted(Path('runs').glob(f'first_{i:02d}_*.csv'))])
+        d = pd.concat([pd.read_csv(f"runs/first_{i:02d}_{b}.csv") for ix, b in FIRST_JOBS if ix == i])
         d['mass']=d.stratum_mass*d['count']/d.groupby(['time_bin','radius_bin'])['count'].transform('sum')
         first_tables[i]=d.groupby('K').mass.sum()
     for i,mu in enumerate(MUS):

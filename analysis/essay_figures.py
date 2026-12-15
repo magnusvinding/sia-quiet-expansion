@@ -24,6 +24,10 @@ from matplotlib.ticker import FuncFormatter, NullFormatter
 import numpy as np
 import pandas as pd
 
+BarLabels = list[list[str]]
+MedianLabels = dict[tuple[int, str], str]
+TerritoryLabels = dict[tuple[str, str, str], str]
+
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = ("hanson", "olson", "cook")
 PRIORS = ("Log-uniform", "Soft cutoff")
@@ -67,7 +71,7 @@ STYLE = {
 }
 
 
-def style():
+def style() -> dict[str, object]:
     """The figures' settings, with Inter when it is installed."""
     if any(f.name == "Inter" for f in font_manager.fontManager.ttflist):
         return {**STYLE, "font.family": ["Inter"]}
@@ -90,7 +94,8 @@ OUTCOMES = (
 )
 
 
-def percent_in_bar(w):
+def percent_in_bar(w: float) -> str:
+    """Show enough decimals to distinguish a nearly certain outcome from certainty."""
     if 99.95 <= w < 100:  # would round to "100.0%" although some posterior mass is elsewhere
         d = 2
         while f"{w:.{d}f}" == f"{100:.{d}f}":
@@ -99,7 +104,8 @@ def percent_in_bar(w):
     return (f"{w:.1f}%" if w > 99.5 else f"{w:.0f}%") if w >= 9.95 else f"{w:.1f}%"
 
 
-def percent_beside_bar(w):
+def percent_beside_bar(w: float) -> str:
+    """Format small percentages for labels outside the stacked bars."""
     if w >= 0.95:
         return f"{w:.1f}%"
     if 0 < w < 0.00005:
@@ -110,8 +116,8 @@ def percent_beside_bar(w):
     return t + "%"
 
 
-def outcome_rows(outcomes, shape, figure):
-    """Eight rows of four shares each, in the order drawn: both priors over μ₀, four priors over q."""
+def outcome_rows(outcomes: pd.DataFrame, shape: str, figure: int) -> list[tuple[str, np.ndarray]]:
+    """Return four shares per row for each of the eight prior combinations, in plotting order."""
     rows = []
     for prior in PRIORS:
         for q in Q_PRIORS:
@@ -136,7 +142,13 @@ def outcome_rows(outcomes, shape, figure):
     return rows
 
 
-def stacked_bars(rows, names, colors, text_colors, path):
+def stacked_bars(
+    rows: list[tuple[str, np.ndarray]],
+    names: tuple[str, ...],
+    colors: list[str],
+    text_colors: list[str],
+    path: Path,
+) -> BarLabels:
     """Horizontal 100% bars in two groups of four. Each segment's percentage is printed inside it
     where the text fits, and otherwise in a key to the right of the bar, in segment order.
     Returns the labels as drawn, four per row."""
@@ -160,7 +172,7 @@ def stacked_bars(rows, names, colors, text_colors, path):
         return to_data.transform((box.x1, 0))[0] - to_data.transform((box.x0, 0))[0]
 
     drawn = []
-    for yy, (_, percent) in zip(ypos, rows):
+    for yy, (_, percent) in zip(ypos, rows, strict=True):
         left = 0.0
         beside = []
         labels = [None] * len(percent)
@@ -208,7 +220,7 @@ def stacked_bars(rows, names, colors, text_colors, path):
     ax.grid(False)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    for first, prior in zip((0, 4), PRIORS):
+    for first, prior in zip((0, 4), PRIORS, strict=True):
         ax.text(
             0,
             ypos[first] - 0.62,
@@ -239,7 +251,8 @@ def stacked_bars(rows, names, colors, text_colors, path):
     return drawn
 
 
-def explanations(outcomes, shape, path):
+def explanations(outcomes: pd.DataFrame, shape: str, path: Path) -> BarLabels:
+    """Draw the posterior shares of the four explanations of empty skies."""
     return stacked_bars(
         outcome_rows(outcomes, shape, 1),
         EXPLANATIONS,
@@ -249,7 +262,8 @@ def explanations(outcomes, shape, path):
     )
 
 
-def own_outcomes(outcomes, shape, path):
+def own_outcomes(outcomes: pd.DataFrame, shape: str, path: Path) -> BarLabels:
+    """Draw the four possible expansion outcomes for our civilization."""
     return stacked_bars(
         outcome_rows(outcomes, shape, 2),
         OUTCOMES,
@@ -259,9 +273,9 @@ def own_outcomes(outcomes, shape, path):
     )
 
 
-# ---------------------------------------------------------------- medians and 5-95% ranges inside quiet territory
+# Medians and 5–95% ranges inside quiet territory
 
-# Panel titles in drawing order (left column from the top, then the right column), with the table's panel number.
+# Panel titles in drawing order, left column first, with their table numbers.
 PANELS = (
     ("Civilizations at our stage arisen per Milky Way stellar mass to date", 1),
     ("Median launch date in our past light cone (Gyr after Big Bang)", 3),
@@ -275,7 +289,7 @@ PANELS = (
 LOG_PANELS = {1, 2, 5, 7, 8}
 
 
-def median_label(x):
+def median_label(x: float) -> str:
     """Two significant figures; one decimal below ten."""
     size = abs(x)
     if size >= 1e6:
@@ -289,7 +303,7 @@ def median_label(x):
     return f"{x:.2g}"
 
 
-def medians(table, path):
+def medians(table: pd.DataFrame, path: Path) -> MedianLabels:
     """One panel per quantity: the 5-95% range as a line, the median as a dot with its value above.
     Returns the printed labels by (panel, prior)."""
     values = table[["p05", "median", "p95"]].to_numpy(dtype=float)
@@ -301,8 +315,8 @@ def medians(table, path):
         raise ValueError(f"Invalid conditional percentiles for {path.name}")
     fig, axes = plt.subplots(4, 2, figsize=(12, 6.7))
     drawn = {}
-    for ax, (title, panel) in zip(axes.T.ravel(), PANELS):
-        for yy, (prior, color) in enumerate(zip(PRIORS, (BLUE, ORANGE))):
+    for ax, (title, panel) in zip(axes.T.ravel(), PANELS, strict=True):
+        for yy, (prior, color) in enumerate(zip(PRIORS, (BLUE, ORANGE), strict=True)):
             row = table[(table.mu0_prior == prior) & (table.panel == panel)]
             if len(row) != 1:
                 raise ValueError(f"Expected one row for panel {panel}, {prior}")
@@ -383,7 +397,7 @@ LABEL_SIZE = 9.5
 CAP = 0.727  # cap height of Inter in em: labels are centred on the dots by their digits
 
 
-def territory_label(x):
+def territory_label(x: float) -> str:
     """Two significant figures, with millions as M; one decimal below ten."""
     rounded = float(f"{x:.2g}")
     if rounded >= 1e6:
@@ -394,7 +408,7 @@ def territory_label(x):
     return f"{x:.1f}"
 
 
-def territories(table, path):
+def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
     """One panel per quantity and one row per shape: the two medians as dots joined by a thin line,
     each with its value beside it. Returns the printed labels by (metric, shape, prior)."""
     medians_by_key = table.set_index(["metric", "shape", "mu0_prior"], verify_integrity=True)["median"]
@@ -432,7 +446,7 @@ def territories(table, path):
     drawn = {}
     row_labels = []
     n = len(SHAPE_ROWS)
-    for ax, (metric, _) in zip(axes.ravel(), METRICS):
+    for ax, (metric, _) in zip(axes.ravel(), METRICS, strict=True):
         pairs = []
         for shape, _, _ in SHAPE_ROWS:
             a, b = (float(medians_by_key[(metric, shape, prior)]) for prior in PRIORS)
@@ -494,7 +508,7 @@ def territories(table, path):
     renderer = fig.canvas.get_renderer()
     x_left = []
     for ax, labels, (_, title) in zip(
-        axes.ravel(), row_labels, METRICS
+        axes.ravel(), row_labels, METRICS, strict=True
     ):  # headings start at the row labels' left edge
         x0 = min(label.get_window_extent(renderer).x0 for label in labels)
         xf = fig.transFigure.inverted().transform((x0, 0))[0]
@@ -531,7 +545,9 @@ def territories(table, path):
 # ---------------------------------------------------------------- all ten figures
 
 
-def render(results, figdir=None):
+def render(
+    results: str | Path, figdir: str | Path | None = None
+) -> dict[str, BarLabels | MedianLabels | TerritoryLabels]:
     """Draw the ten figures from the CSVs in `results`. Returns every printed label by file name."""
     results = Path(results)
     figdir = Path(figdir) if figdir else results / "figures"
@@ -562,7 +578,8 @@ def render(results, figdir=None):
     return labels
 
 
-def main():
+def main() -> None:
+    """Read the selected results and write all ten full-posterior figures."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument(
         "results",

@@ -55,7 +55,10 @@ class LookupTests(unittest.TestCase):
             fast[4] = "100"
             for path, args in (
                 (low / "simulate.cpp", [cdf, "job", "OUTPUT", "1", "compact"]),
-                (low / "first_origin.cpp", ["cells", "OUTPUT", "1", ".2", "0", ".5", "7", "19", "1", "32", "./"]),
+                (
+                    low / "first_origin.cpp",
+                    ["cells", "OUTPUT", "1", ".2", "0", ".5", "7", "19", "1", "32", "./"],
+                ),
                 (high / "simulate_tree.cpp", tree),
                 (source / "hanson_production/sia_mu10/simulate_fast.cpp", fast),
                 (source / "hanson_speed/simulate_fast.cpp", fast),

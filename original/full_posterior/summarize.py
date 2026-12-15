@@ -1,6 +1,8 @@
 """Integrate the four priors, preserve small outcomes, and compute conditional CDFs."""
 
+import json
 from pathlib import Path
+import tempfile
 from functools import lru_cache
 import numpy as np
 from scipy.special import ndtr
@@ -142,7 +144,8 @@ def batch(path):
     t_med = np.interp(lz, G["gz"], G["med"])
     t_birth = np.interp(birth, G["u"], G["t"])
     t_arr = np.interp(arrival, G["u"], G["t"])
-    assert np.all(t_arr + 1e-10 >= t_birth)
+    if not (np.all(t_arr + 1e-10 >= t_birth)):
+        raise ValueError("Arrival precedes birth")
     mean_count = mu * fr
     mean_mass = STELLAR_DENSITY * S * (-np.expm1(-z)) / (mu * survive)
     moments = []
@@ -154,7 +157,8 @@ def batch(path):
             lower + r0 * (10 - lower) if j == 0 else np.interp((1 - r0) * a0, SOFT_TAIL[::-1], LOG_GRID[::-1])
         )
         mu0 = 10.0**y0
-        assert np.min(mu0 / mu) > 0.99999997
+        if not (np.min(mu0 / mu) > 0.99999997):
+            raise ValueError("Inferred underlying abundance is below launch abundance")
         w = (U - O) * a0 / n
         hw = I * a0 / n
         values = [
@@ -191,31 +195,56 @@ def scenarios(j, vec):
         outside_p = eps * Op + (1 - eps) * Zp
         f1 = np.array([I, eps * (O - Z), Z - Zc, Zc]) / den
         f2 = np.array([I - Ip, Ip, outside - outside_p, outside_p]) / den
-        assert np.min(f1) > 0 and np.min(f2) > 0 and abs(f1.sum() - 1) < 1e-12 and abs(f2.sum() - 1) < 1e-12
+        if not (np.min(f1) > 0 and np.min(f2) > 0 and abs(f1.sum() - 1) < 1e-12 and abs(f2.sum() - 1) < 1e-12):
+            raise ValueError("Outcome probabilities must be positive and sum to one")
         rows.append(np.r_[f1 * 100, f2 * 100, 100 * eps * vec[6] / den])
     return np.array(rows)
 
 
+def checked_batches():
+    """Only use the exact sample size, model inputs and files from a completed run."""
+    from run_posterior import DRAWS, PLAN, digest
+
+    if not PLAN.is_file():
+        raise ValueError("Missing draws/schedule.json. Run run_posterior.py before summarizing.")
+    plan = json.loads(PLAN.read_text(encoding="utf-8"))
+    model = digest(ROOT / "geometry.npz")
+    if plan["inputs"]["geometry.npz"] != model or len(plan["batches"]) < 8:
+        raise ValueError("Incomplete simulation or incompatible geometry")
+    source = digest(Path(__file__))
+    batches = []
+    for i, record in enumerate(plan["batches"]):
+        path = DRAWS / f"batch-{i:03d}.bin"
+        if path.stat().st_size != 2**plan["power"] * 11 * 8 or digest(path) != record["sha256"]:
+            raise ValueError(f"Batch does not match the simulation schedule: {path.name}")
+        batches.append((path, ":".join([record["sha256"], model, source])))
+    return batches
+
+
+def load_batch(path: Path, signature: str, out: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Reuse a histogram only for identical data, geometry and analysis code."""
+    save = out / (path.stem + ".npz")
+    if save.exists():
+        with np.load(save) as cached:
+            if cached.get("signature") == signature:
+                return cached["mom"], cached["hist"]
+    m, h = batch(path)
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        staged = Path(tmp) / save.name
+        np.savez_compressed(staged, hist=h, mom=m, signature=signature)
+        staged.replace(save)
+    return m, h
+
+
 def main():
-    age_max_gyr = histogram_specs()[3][1]
-    draws = sorted((ROOT / "draws").glob("batch-*.bin"))
+    draws = checked_batches()
     out = ROOT / "intermediates"
     out.mkdir(exist_ok=True)
     mom = []
     bygroup = np.zeros((8, 2, 8, bins))
 
-    def load_batch(path):
-        save = out / (path.stem + ".npz")
-        if save.exists():
-            with np.load(save) as obj:
-                if obj.get("age_max_gyr") == age_max_gyr:
-                    return obj["mom"], obj["hist"]
-        m, h = batch(path)
-        np.savez_compressed(save, hist=h, mom=m, age_max_gyr=age_max_gyr)
-        return m, h
-
-    for k, path in enumerate(draws):
-        m, h = load_batch(path)
+    for k, (path, signature) in enumerate(draws):
+        m, h = load_batch(path, signature, out)
         bygroup[k % 8] += h
         mom.append(m)
     mom = np.array(mom)

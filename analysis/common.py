@@ -1,21 +1,29 @@
 """Shared units, emergence priors, bin definitions and simulation configuration."""
+
+from argparse import ArgumentParser
+from collections.abc import Iterable
 import os
 from pathlib import Path
 import shutil
-import sys
 
 import numpy as np
 from scipy.integrate import quad
 from scipy.special import ndtr
 
+# Direct checkouts and installed distributions use the same analysis modules.
+if __package__ == "analysis":
+    from model import geometry, shapes
+else:
+    from ..model import geometry, shapes
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "model"))
-# Re-export the shared model definitions used by the analysis scripts.
-from shapes import BY_KEY as BY_KEY, raw as raw
-from geometry import RHO as RHO, cosmology as cosmology
+BY_KEY = shapes.BY_KEY
+raw = shapes.raw
+cosmology = geometry.cosmology
+RHO = geometry.RHO
 
 
-def replay_environment():
+def replay_environment() -> dict[str, str]:
     """Use UTF-8 for archived Python scripts, including redirected output."""
     return {
         **os.environ,
@@ -26,7 +34,7 @@ def replay_environment():
     }
 
 
-def simulation_cache(parser, cache, targets):
+def simulation_cache(parser: ArgumentParser, cache: Path | None, targets: Iterable[str | Path]) -> Path:
     """Keep simulated files out of the bundled data, even through symlinks."""
     if cache is None:
         parser.error("--simulate requires --cache, for example --cache fresh/run.")
@@ -38,54 +46,58 @@ def simulation_cache(parser, cache, targets):
     return cache
 
 
-def executable_path(directory, name):
+def executable_path(directory: Path, name: str) -> Path:
     """Select the same filename for compiling and running a native program."""
     return directory / (name + (".exe" if os.name == "nt" else ""))
 
 
-def simulation_compiler():
+def simulation_compiler() -> str:
     """Locate the C++17 compiler for optional simulations."""
     requested = os.environ.get("CXX")
-    for name in ((requested,) if requested else ("g++", "clang++", "c++")):
+    for name in (requested,) if requested else ("g++", "clang++", "c++"):
         compiler = shutil.which(name)
         if compiler:
             return compiler
     raise SystemExit("The optional simulation needs a C++17 compiler. Set CXX to its executable path.")
 
 
-SHAPES = ("cook1", "cook", "hanson", "cook4", "olson", "hanson12",
-          "hanson_undelayed", "cook_unadjusted")
+SHAPES = ("cook1", "cook", "hanson", "cook4", "olson", "hanson12", "hanson_undelayed", "cook_unadjusted")
 MAIN = ("hanson", "olson", "cook")
 PRIORS = ("Log-uniform", "Soft cutoff")
-Q_PRIORS = {"Uniform": 1., "A": .01, "B": .001, "C": .0001}
-Q_EDGES = np.array([0., .1, .5, .9, .99, .999, .9999, .99999, .999999, .9999999, 1.])
-LN10 = np.log(10.)
+Q_PRIORS = {"Uniform": 1.0, "A": 0.01, "B": 0.001, "C": 0.0001}
+Q_EDGES = np.array([0.0, 0.1, 0.5, 0.9, 0.99, 0.999, 0.9999, 0.99999, 0.999999, 0.9999999, 1.0])
+LN10 = np.log(10.0)
 
 
-def primitive(z):
-    return z * ndtr(z) + np.exp(-z*z/2) / np.sqrt(2*np.pi)
+def primitive(z: float | np.ndarray) -> float | np.ndarray:
+    """Antiderivative of the standard normal CDF for the soft-cutoff prior."""
+    return z * ndtr(z) + np.exp(-z * z / 2) / np.sqrt(2 * np.pi)
 
 
-SOFT_NORM = primitive(8.) - primitive(-3.)
+SOFT_NORM = primitive(8.0) - primitive(-3.0)
 
 
-def prior_density(x, prior):
-    return np.ones_like(x) / 11 if prior == PRIORS[0] else ndtr(7-x) / SOFT_NORM
+def prior_density(x: float | np.ndarray, prior: str) -> float | np.ndarray:
+    """Density with respect to log₁₀ μ₀ on the supported interval."""
+    return np.ones_like(x) / 11 if prior == PRIORS[0] else ndtr(7 - x) / SOFT_NORM
 
 
-def prior_tail(x, prior):
+def prior_tail(x: float | np.ndarray, prior: str) -> float | np.ndarray:
     """P(log10 mu0 >= x) for a prior supported on [-1, 10]."""
-    y = np.clip(x, -1., 10.)
+    y = np.clip(x, -1.0, 10.0)
     if prior == PRIORS[0]:
-        return (10-y)/11
-    return (primitive(7-y)-primitive(-3.))/SOFT_NORM
+        return (10 - y) / 11
+    return (primitive(7 - y) - primitive(-3.0)) / SOFT_NORM
 
 
-def exact_evidence(prior):
+def exact_evidence(prior: str) -> tuple[float, float, float]:
     """All-grabby weights for matching, independently expanding, and no other civ."""
+
     def integrate(fn):
-        return quad(lambda x: prior_density(x, prior)*fn(10.**x), -1, 10,
-                    epsabs=1e-13)[0]
-    return (integrate(lambda m: -np.expm1(-m)),
-            integrate(lambda m: (-np.expm1(-m)-m*np.exp(-m))/m),
-            integrate(lambda m: m*np.exp(-m)))
+        return quad(lambda x: prior_density(x, prior) * fn(10.0**x), -1, 10, epsabs=1e-13)[0]
+
+    return (
+        integrate(lambda m: -np.expm1(-m)),
+        integrate(lambda m: (-np.expm1(-m) - m * np.exp(-m)) / m),
+        integrate(lambda m: m * np.exp(-m)),
+    )

@@ -156,11 +156,10 @@ def main():
             ["mu", "v", "quantity", "spatial_mean", "independent_reference", "z_score"]
         ].to_string(index=False)
     )
-    assert (
-        maxdiff < 1.0e-12
+    if not (maxdiff < 1.0e-12
         and res["max_outcome_row_sum_discrepancy_pp"] < 1e-10
-        and max(abs(a["z_score"]) for a in rc) < 6
-    )
+        and max(abs(a["z_score"]) for a in rc) < 6):
+        raise ValueError("Posterior normalization or fixed-cell cross-check failed")
 
 
 if __name__ == "__main__":

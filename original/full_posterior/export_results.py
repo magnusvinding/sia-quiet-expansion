@@ -4,7 +4,8 @@ import csv
 import json
 import numpy as np
 import pandas as pd
-from summarize import ROOT, PRIORS, QPRIORS, labels, units, STELLAR_DENSITY, parameters
+from history_inputs import read_draws, read_jobs
+from summarize import geometry, ROOT, PRIORS, QPRIORS, labels, units, STELLAR_DENSITY, parameters
 
 
 def main():
@@ -12,10 +13,10 @@ def main():
     with np.load(ROOT / "summary.npz") as data:
         stat = dict(data)
     real = pd.read_csv(ROOT / "realized_quantiles.csv")
-    jobs = pd.read_csv(ROOT / "quantile_jobs.csv")
-    direct = pd.read_csv(ROOT / "spatial_draws.txt", sep=" ", header=None)
-    assert direct[0].is_unique and set(direct[0]) == set(jobs.loc[jobs.mu > 0, "id"])
-    assert len(real) == 12 and real.replicates.eq(jobs.rep.nunique()).all()
+    jobs = read_jobs(ROOT, geometry())
+    direct = read_draws(ROOT / "spatial_draws.txt", jobs, geometry()["t"])
+    if not (len(real) == 12 and real.replicates.eq(jobs.rep.nunique()).all()):
+        raise ValueError("Incomplete realized launch histories")
     out = ROOT / "Cook-full-SIA-posterior.csv"
     labels12 = [
         [
@@ -75,12 +76,14 @@ def main():
                 se = stat["q_se"][j, i].copy()
                 if i in (1, 2):
                     r = real[(real.mu0_prior == prior) & (real.metric == i)].sort_values("p")
-                    assert len(r) == 3
+                    if not (len(r) == 3):
+                        raise ValueError("Expected three quantiles per panel")
                     val = r.estimate.to_numpy()
                     # Independent first-stage integration and second-stage spatial
                     # fluctuations are combined for the error on the plotted values.
                     se = np.hypot(se, r.correction_SE.to_numpy())
-                assert val[0] <= val[1] <= val[2]
+                if not (val[0] <= val[1] <= val[2]):
+                    raise ValueError("Unordered posterior quantiles")
                 qrows.append(val.tolist())
                 row = dict(
                     figure=3,
@@ -98,21 +101,20 @@ def main():
                 write.writerow(row)
 
     d = pd.read_csv(out)
-    assert len(d) == 80 and not d.duplicated(["figure", "series_or_panel", "mu0_prior", "q_prior"]).any()
+    if not (len(d) == 80 and not d.duplicated(["figure", "series_or_panel", "mu0_prior", "q_prior"]).any()):
+        raise ValueError("Incomplete or duplicated posterior rows")
     groups = d[d.figure < 3].groupby(["figure", "mu0_prior", "q_prior"]).posterior_percent.sum()
-    assert len(groups) == 16 and abs(groups - 100).max() < 1.0e-7
+    if not (len(groups) == 16 and abs(groups - 100).max() < 1.0e-7):
+        raise ValueError("Outcome percentages do not sum to 100")
     conditional = d[d.figure == 3]
-    assert (
-        len(conditional) == 16
+    if not (len(conditional) == 16
         and (conditional.p05 <= conditional["median"]).all()
-        and (conditional["median"] <= conditional.p95).all()
-    )
+        and (conditional["median"] <= conditional.p95).all()):
+        raise ValueError("Missing or unordered conditional percentiles")
     valid = json.loads((ROOT / "validation.json").read_text())
     valid.update(
-        quantile_proposal_draws=len(pd.read_csv(ROOT / "quantile_jobs.csv")),
-        accepted_parameter_domain_spatial_histories=len(
-            pd.read_csv(ROOT / "spatial_draws.txt", sep=" ", header=None)
-        ),
+        quantile_proposal_draws=len(jobs),
+        accepted_parameter_domain_spatial_histories=len(direct),
         fixed_cell_validation_histories=int(
             pd.DataFrame(valid["fixed_cell_history_checks"]).groupby(["mu", "v"]).histories.first().sum()
         ),

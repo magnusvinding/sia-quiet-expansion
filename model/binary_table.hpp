@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+namespace sia {
 // The simulation inputs are dense tables of native doubles. Validate the
 // length before converting the signed stream offset into an element count.
 inline std::vector<double> read_binary(const std::string &path) {
@@ -20,3 +21,4 @@ inline std::vector<double> read_binary(const std::string &path) {
         throw std::runtime_error("Incomplete read of " + path);
     return values;
 }
+} // namespace sia

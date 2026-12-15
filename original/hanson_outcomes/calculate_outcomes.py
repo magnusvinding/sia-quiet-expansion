@@ -60,7 +60,8 @@ def integrate_nodes(nodes=NODES, order=16, step=.125, tail_order=64,
                      Z_uniform=float(ww@uniform_q), Zp_uniform=float(wp@uniform_q),
                      outside_uniform=float(ww@outside), outside_p_uniform=float(wp@outside),
                      Z_zero=float(ww@np.exp(-mu)), Zp_zero=float(wp@np.exp(-mu)))
-            assert -1e-12 <= r['outside_p_uniform'] <= r['Zp_uniform'] <= r['Z_uniform']
+            if not (-1e-12 <= r['outside_p_uniform'] <= r['Zp_uniform'] <= r['Z_uniform']):
+                raise ValueError("Inconsistent outside probability components")
             result.append(r)
     return result
 
@@ -91,9 +92,12 @@ def summarize(integrals, method='pchip', coarse_speed=False):
                      P_quiet_territory=eps*(vals['Z_uniform']-vals['outside_uniform'])/den,
                      P_q_positive=eps*vals['Z_uniform']/den,
                      evidence=den)
-            assert abs(sum(row[k] for k in FIELDS)-1)<1e-13
-            assert all(0<=row[k]<=1 for k in FIELDS)
-            assert row['P_prevented_by_quiet']<=row['P_quiet_territory']+1e-12
+            if not (abs(sum(row[k] for k in FIELDS)-1)<1e-13):
+                raise ValueError("Outcome probabilities do not sum to one")
+            if not (all(0<=row[k]<=1 for k in FIELDS)):
+                raise ValueError("Outcome probability outside [0, 1]")
+            if not (row['P_prevented_by_quiet']<=row['P_quiet_territory']+1e-12):
+                raise ValueError("Prevention exceeds quiet occupancy")
             rows.append(row)
     return rows
 

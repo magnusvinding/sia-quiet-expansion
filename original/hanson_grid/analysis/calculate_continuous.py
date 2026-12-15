@@ -172,7 +172,8 @@ def build_surfaces(records):
         r["surface_mass_check_relative_error"] = float(
             (r["surface_quadrature_mass_0_to_9_nines"] + tail) / r["posterior_q_positive"] - 1.0
         )
-        assert abs(r["surface_mass_check_relative_error"]) < 2e-6
+        if not (abs(r["surface_mass_check_relative_error"]) < 2e-6):
+            raise ValueError("Integrated surface mass differs from the direct estimate")
     np.savez_compressed(OUT / "continuous_density_arrays.npz", **arrays)
     return dict(
         log10_mu_points=len(yplot),

@@ -9,3 +9,6 @@ resampled/
 /weights-by-shape.png
 /original/**/outputs/
 .ruff_cache/
+/build/
+/dist/
+*.egg-info/

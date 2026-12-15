@@ -13,9 +13,12 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python reproduce.py
+python analysis/compare_results.py reproduced
 ```
 
-On Windows, use `.venv\Scripts\activate` to activate the environment from a command prompt. The default command requires only Python and the listed packages. It writes 51 scientific result CSVs and two verification reports in `replication_results/`. Use `python reproduce.py --out reproduced` to keep a separate copy.
+On Windows, use `.venv\Scripts\activate` to activate the environment from a command prompt. The default run requires only Python and the listed packages. It writes 51 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
+
+To run the replay from outside the checkout, install the project with `python -m pip install -e .` from the repository root in an activated environment. This also installs the pinned dependencies. You can then use `sia-reproduce` with the same options as `python reproduce.py` and import modules such as `sia_quiet_expansion.model.geometry`.
 
 The numerical checks and regression tests also passed on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and Matplotlib 3.11.2. Some CSV values differed slightly due to rounding.
 
@@ -48,9 +51,9 @@ This option needs a C++17 compiler. The wrapper looks for `g++`, `clang++` or `c
 
 The fast run uses 32 scrambles of 32,768 samples at each of four speed choices per benchmark shape. It checks every array before integration and reports whether the arrays match bit for bit or within numerical tolerance. CPU settings, compilers and math libraries can affect floating-point rounding even with identical package versions. The [simulation guide](SIMULATIONS.md#eight-shape-estimates-and-independent-speed-calculations) gives the tolerances and commands for independent sampling. After a successful check, the replay integrates the fresh arrays for the three benchmark shapes and the saved arrays for the other five.
 
-Use `python reproduce.py --verify-only` to check an existing results directory. It checks row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
+Use `python reproduce.py --verify-only` to check the published results or `python reproduce.py --verify-only --out reproduced` to check your own run. Verification checks the [columns and data types](analysis/table_columns.json), row counts and unique keys in all [51 scientific CSVs](analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
-After running `python reproduce.py --out reproduced`, use `python analysis/compare_results.py reproduced` to compare every cell of those 51 tables with the published results. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero.
+The separate command `python analysis/compare_results.py reproduced` compares every cell in all 51 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero.
 
 Of the [4,415 numerical comparisons](replication_results/verification_summary.csv), 3,291 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
@@ -82,7 +85,16 @@ The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra
 
 ### Maintaining the code
 
-The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. To repeat the Python lint check in CI, run `python -m pip install ruff==0.17.7` and `ruff check .`. [pyproject.toml](pyproject.toml) sets the Python style and [.clang-format](.clang-format) sets the C and C++ style. Neither formatter is needed for replication.
+The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. Run the following in a checkout to repeat the [CI](.github/workflows/replication.yml) style checks. The formatting checks cover the maintained code. Replication itself needs neither formatter.
+
+```sh
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check analysis model tests reproduce.py
+clang-format --dry-run --Werror model/*.cpp model/*.hpp
+```
+
+On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization. [Dependabot](.github/dependabot.yml) checks monthly for Python dependency and GitHub Actions updates.
 
 ## License
 

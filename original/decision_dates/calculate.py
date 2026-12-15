@@ -85,7 +85,8 @@ def evaluate(groups,switch=4800,thin=False,discrete_limit=8192,order=16,tail_sca
         for v in SPEEDS:
             corr=corrections(groups[v].loc[j],g,n,v,switch,thin,tail_scale)
             components=np.einsum("na,nij->aij",(base+corr)*outside_weight(n,v)[:,None],weights)
-            assert np.all(components[2] <= (components[0]-components[1])+1.e-10)
+            if not (np.all(components[2] <= (components[0]-components[1])+1.e-10)):
+                raise ValueError("Joint component exceeds the weight of observers inside")
             for i,prior in enumerate(PRIORS):
                 for c,condition in enumerate(CONDITIONS):
                     u,l,h=components[:,i,c]
