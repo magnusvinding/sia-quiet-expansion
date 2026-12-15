@@ -21,7 +21,7 @@ def main() -> None:
     either = 2 * mass - mass**2  # Count the intersection only once.
     y, dy = quadrature()  # y = log10(mu), where mu = p * mu0
     # Sum the integrals over q bins for the continuous, uniform q prior.
-    empty_sky = likelihood("hanson")(y).sum(axis=1)
+    empty_sky = likelihood("hanson", for_integration=True)(y).sum(axis=1)
 
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(

@@ -124,6 +124,17 @@ class ReplicationTests(unittest.TestCase):
             self.assertIn("invalid bin", error)
             self.assertIn("0.999999905", error)
 
+    def test_unresolved_posterior_cannot_be_published_as_a_point(self):
+        self.copy_results()
+        panel = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="A", log10_mu_lower="2", q_upper="0.1")
+        self.change("fixed_q_mu_joint", "posterior_percent", "5.286568431465974e-42", **panel)
+        self.change("fixed_q_mu_joint", "unresolved", "False", **panel)
+        for error in (
+            self.verify(False),
+            self.run_script("analysis/compare_results.py", self.out, succeeds=False),
+        ):
+            self.assertIn("Invalid unresolved", error)
+
     def test_included_results_pass(self):
         self.copy_results()
         self.verify(True)
@@ -278,6 +289,9 @@ class ReplicationTests(unittest.TestCase):
     def test_cook_grid_creates_run_directory_and_reuses_complete_files(self):
         driver = self.work / "run.py"
         shutil.copyfile(ROOT / "original/cook_grid/run.py", driver)
+        shutil.copyfile(ROOT / "original/grid_batches.py", self.work / "grid_batches.py")
+        for name in ("simulate", "simulate.exe", "inverse.bin", "grid.txt", "split.txt"):
+            (self.work / name).write_bytes(b"fixture")
         run_task = runpy.run_path(str(driver))["run_task"]
         task = ("grid", 0, 3, 0, 42)
         target = self.work / "runs/grid_000_00.bin"
@@ -285,7 +299,7 @@ class ReplicationTests(unittest.TestCase):
         def simulate(args, *, cwd, check):
             self.assertTrue(check)
             self.assertEqual(cwd, self.work)
-            self.assertEqual(Path(args[-1]), target.with_suffix(".partial"))
+            self.assertEqual(Path(args[-1]).parent.parent, target.parent)
             Path(args[-1]).write_bytes(bytes(12))
 
         with patch("subprocess.run", side_effect=simulate) as simulator:
@@ -293,6 +307,13 @@ class ReplicationTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), bytes(12))
             run_task(task)
             simulator.assert_called_once()
+            target.write_bytes(b"x" * 12)
+            run_task(task)
+            self.assertEqual(target.read_bytes(), bytes(12))
+            (self.work / "inverse.bin").write_bytes(b"changed")
+            run_task(task)
+            run_task((*task[:-1], 43))
+            self.assertEqual(simulator.call_count, 4)
 
     def test_tempered_samplers_reject_missing_or_incomplete_cdf(self):
         low = HANSON_RUN

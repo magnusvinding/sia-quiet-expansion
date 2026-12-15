@@ -92,18 +92,25 @@ def simulate(
                 for h, m in pool.map(one, range(4400, 4400 + batches)):
                     hist += h
                     mom.append(m)
-            save_sample(out / (key + ".npz"), {"hist": hist, "moments": np.asarray(mom)})
+            save_sample(
+                out / (key + ".npz"),
+                {
+                    "hist": hist,
+                    "moments": np.asarray(mom),
+                    "sample_identity": np.array(f"eight_shapes/{key}"),
+                },
+            )
             print("Original seed series finished for", key, flush=True)
 
 
 def summarize(cache: Path, output: Path) -> None:
     """Estimate occupancy and conditional territory percentiles for the eight emergence curves."""
-    from .spatial import FIELDS, RANGES
+    from .spatial import FIELDS, RANGES, sample_archive
 
     medians = []
     occupancy = []
     for shape in SHAPES:
-        with np.load(cache / (shape + ".npz")) as d:
+        with sample_archive(cache / (shape + ".npz"), "eight_shapes") as d:
             for j, prior in enumerate(PRIORS):
                 batch = d["moments"][:, j]
                 z, _, _ = exact_evidence(prior)
@@ -145,6 +152,6 @@ if __name__ == "__main__":
     else:
         try:
             a.out = output_directory(a.out)
-        except ValueError as error:
+            summarize(a.cache or ROOT / "data" / "eight_shapes", a.out)
+        except (ValueError, KeyError, OSError) as error:
             p.error(str(error))
-        summarize(a.cache or ROOT / "data" / "eight_shapes", a.out)

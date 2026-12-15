@@ -41,6 +41,22 @@ class SpatialReplayTests(unittest.TestCase):
             with np.load(target) as saved:
                 np.testing.assert_array_equal(saved["samples"], np.arange(3))
 
+    def test_swapped_shape_caches_fail_before_writing_tables(self):
+        from analysis import eight_shapes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for family, summary in (("spatial", summarize), ("eight_shapes", eight_shapes.summarize)):
+                folder = shutil.copytree(ROOT / "data" / family, Path(tmp) / family)
+                dest = folder / "hanson.npz"
+                out = Path(tmp) / "tables"
+                shutil.copyfile(folder / "olson.npz", dest)
+                with self.assertRaisesRegex(ValueError, "hanson.npz: unverified"):
+                    summary(folder, out)
+                save_sample(dest, {"sample_identity": np.array(f"{family}/olson")})
+                with self.assertRaisesRegex(ValueError, "hanson.npz: expected sample identity"):
+                    summary(folder, out)
+                self.assertFalse(out.exists())
+
     def test_spatial_summary_requires_complete_speed_samples(self):
         with tempfile.TemporaryDirectory() as tmp:
             cache = shutil.copytree(ROOT / "data/spatial", Path(tmp) / "cache")
@@ -48,6 +64,7 @@ class SpatialReplayTests(unittest.TestCase):
             sample = cache / "hanson.npz"
             with np.load(sample) as data:
                 saved = dict(data)
+            saved["sample_identity"] = np.array("spatial/hanson")
             half_speed = saved.pop("moments_0.5")
             save_sample(sample, saved)
             run = subprocess.run(
@@ -77,7 +94,10 @@ class SpatialReplayTests(unittest.TestCase):
             reference = Path(tmp) / "reference"
             reference.mkdir()
             for shape in SHAPES:
-                save_sample(reference / f"{shape}.npz", {"moment": np.array([1.0])})
+                save_sample(
+                    reference / f"{shape}.npz",
+                    {"moment": np.array([1.0]), "sample_identity": np.array(f"spatial/{shape}")},
+                )
 
             for case in ("exact", "roundoff", "missing", "changed"):
                 with self.subTest(case=case):
@@ -86,7 +106,10 @@ class SpatialReplayTests(unittest.TestCase):
                     value = {"roundoff": 1 + 1e-14, "changed": 2.0}.get(case, 1.0)
                     for shape in MAIN:
                         key = "missing" if case == "missing" and shape == MAIN[-1] else "moment"
-                        save_sample(scratch / f"{shape}.npz", {key: np.array([value])})
+                        save_sample(
+                            scratch / f"{shape}.npz",
+                            {key: np.array([value]), "sample_identity": np.array(f"spatial/{shape}")},
+                        )
                     with patch("analysis.spatial.simulate") as simulate:
                         if case in ("missing", "changed"):
                             with self.assertRaisesRegex(ValueError, "Spatial replay failed"):

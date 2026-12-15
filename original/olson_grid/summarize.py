@@ -7,10 +7,11 @@ import numpy as np
 from scipy.integrate import simpson
 from scipy.stats import poisson
 from rates import load_rate
+from run_all import jobs, read_grid
 
 Q=np.array([0.,.1,.5,.9,.99,.999,.9999,.99999,.999999,1.])
 TINY=1e-4
-out=Path('results');grid=np.loadtxt('grid.txt')
+out=Path('results');grid=read_grid(Path.cwd())
 t,a,u,h,R,m,F,S,tau=load_rate()
 stored_histograms = {}
 def decode(raw):
@@ -90,7 +91,6 @@ def main():
                     data={field:level,**{key:int(row[key]) for key in ('actual_K','reached_J','histories')}}
                     stored_histograms.setdefault((field,level),[]).append(data)
     else:
-        from run_all import jobs
         for mode,i,n,_seed,b in jobs():
             file=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')
             batches.setdefault((mode, i), []).append(file)

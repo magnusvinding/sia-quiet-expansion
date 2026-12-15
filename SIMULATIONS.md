@@ -47,7 +47,7 @@ python tests/check_ssa.py fresh/ssa/results.csv
 
 ## Eight-shape estimates and independent speed calculations
 
-For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. Array names, dimensions, data types and non-floating values must match exactly. Each floating-point value must be finite and differ from its reference by at most 10⁻⁹ times the absolute reference value plus 10⁻¹² times the largest absolute value in that reference array. The absolute allowance accommodates rounding in nearly empty bins. A failed comparison stops the run before integration.
+For an end-to-end rerun of the three fast benchmark samples and the prior integrations, use `python reproduce.py --resimulate-spatial --out resampled`. New samples record their calculation and emergence shape. For older archives without these labels, the spatial and eight-shape summaries require a SHA-256 match to the bundled file for that shape. Regenerate any other unlabeled caches with `--simulate`. After the identity check, scientific array names, dimensions, data types and non-floating values must match exactly. Each floating-point value must be finite and differ from its reference by at most 10⁻⁹ times the absolute reference value plus 10⁻¹² times the largest absolute value in that reference array. The absolute allowance accommodates rounding in nearly empty bins. A failed comparison stops the run before integration.
 
 The three analysis scripts below require an explicit `--cache` outside `data/`, `replication_results/` and the original Cook archive in `original/full_posterior/` when using `--simulate`. Without `--simulate`, they read the bundled data by default. These scripts and `analysis/fixed.py` write replayed tables under `reproduced/` unless you specify `--out`.
 
@@ -219,6 +219,8 @@ The radiation-inclusive low-abundance occupancy calculation uses independent fix
 )
 ```
 
+The Olson and Cook grid drivers require zero-based IDs in row order and consistent μ and log₁₀ μ columns. Both [batch runners](original/grid_batches.py) save a JSON record alongside each new binary batch. Reuse requires matching arguments, input files, executable and output digest. A missing record causes a new simulation on the next run. The separate replay from archived histograms or histories does not require these records.
+
 **Olson.** In `original/olson_grid/`, run
 
 ```sh
@@ -246,7 +248,7 @@ python analyze.py
 python surface.py
 ```
 
-The batch runner creates `runs/` on a fresh checkout. It reuses complete batches already in that directory. To regenerate all of them, start with the separate checkout above before extracting any archived histories.
+The batch runner creates `runs/` on a fresh checkout and checks the records above before reusing a batch. To regenerate all of them, start with the separate checkout above before extracting any archived histories.
 
 If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.
 
@@ -293,6 +295,8 @@ The two speed runners stage each history in a temporary directory. They check it
 The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
 
 ## Hanson joint posteriors
+
+The *q* and μ plots omit unresolved estimates in the first positive *q* bin from μ = 10 onward. [Rare-launch bounds](CALCULATIONS.md#rare-launch-bounds) explain the missing values.
 
 Run `python reproduce.py --verify-only --figures` from the repository root to verify the existing results and render the figures. The [plotting code](analysis/hanson_figures.py) reads `posterior_percent` from the three tables below. The PNGs go in `reproduced/published/figures/`. To verify your own run, use `--out DIRECTORY` to select the input tables. With `--verify-only`, use `--report-dir DIRECTORY` to choose where to save reports and the `figures/` subdirectory.
 

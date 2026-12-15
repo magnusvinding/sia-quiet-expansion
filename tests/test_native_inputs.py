@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import chdir
 from pathlib import Path
 
 if __spec__ is not None and __spec__.parent:
@@ -113,6 +114,34 @@ class LookupTests(unittest.TestCase):
             self.assertEqual(saved.read_bytes(), b"old")
             self.assertEqual(set(work.iterdir()), {saved, exe, work / "committed.bin"})
 
+    def test_grid_launcher_rejects_swaps_and_replaces_stale_batches(self):
+        from original.olson_grid import run_all
+
+        with tempfile.TemporaryDirectory() as temp, chdir(temp):
+            work = Path(temp)
+            driver = ROOT / "original/olson_grid"
+            exe = compile_driver(driver / "simulate.cpp", work)
+            subprocess.run([sys.executable, driver / "prepare.py"], cwd=work, check=True)
+            task = run_all.jobs()[0]
+            self.assertEqual(task[:3], ("grid", 0, 75000))
+            run_all.run(task)
+            target = work / "runs/grid_000_00.bin"
+            correct = target.read_bytes()
+            # Simulate the pre-fix failure. The row at index 8 has mu=10.
+            subprocess.run([exe, "grid", "8", "75000", str(task[3]), target], cwd=work, check=True)
+            self.assertNotEqual(target.read_bytes(), correct)
+            for swapped in (True, False):
+                for name in ("grid.txt", "split.txt"):
+                    path = work / name
+                    rows = path.read_text(encoding="utf-8").splitlines()
+                    rows[0], rows[8] = rows[8], rows[0]
+                    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+                if swapped:
+                    with self.assertRaisesRegex(ValueError, "ordered"):
+                        run_all.jobs()
+            run_all.run(task)
+            self.assertEqual(target.read_bytes(), correct)
+
     def test_grid_rejects_bad_rows_before_output(self):
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
@@ -127,6 +156,13 @@ class LookupTests(unittest.TestCase):
             target.write_bytes(b"old")
             invalid = [(row, split + "\n" + extra) for extra in (split, "junk", "1")]
             invalid.extend([(row, ""), (row + "\n1", split), (row + "\n99999999999", split)])
+            grid_rows = grid.read_text(encoding="utf-8").splitlines()
+            split_rows = splits.read_text(encoding="utf-8").splitlines()
+            for rows in (grid_rows, split_rows):
+                rows[0], rows[8] = rows[8], rows[0]
+            invalid.append(("\n".join(grid_rows), "\n".join(split_rows)))
+            invalid.append((row + "\n" + row, split + "\n" + split))
+            invalid.append((" ".join([*row.split()[:2], "10", *row.split()[3:]]), split))
             for index in (2, 5):
                 for value in ("0", "-1", "nan", "inf"):
                     fields = row.split()

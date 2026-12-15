@@ -3,6 +3,7 @@ fixed_q_mu_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,pe
 fixed_q_mu_joint vs q_zero_percent,normalization,24,24,1.4210854715202004e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint vs q_zero_percent,normalization,24,24,2.842170943040401e-14,percentage points,analytic and normalization checks
+fixed_q_mu_joint sums,normalization,24,24,5.684341886080802e-14,percentage points,analytic and normalization checks
 Fixed speed q_ge_90_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
 Fixed speed q_zero_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
 Fixed speed inside_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
@@ -72,7 +73,6 @@ cook archived date export before monotone inversion,original spatial histories,6
 cook conditional distributions against historical figures,original spatial histories,42,42,4.269440356807763e-10,relative,archive and original-seed comparisons
 Hanson dispositions and own expansion,original speed nodes,32,32,2.1316282072803006e-14,percentage points,archive and original-seed comparisons
 benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage points,analytic and normalization checks
-fixed_q_mu_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
 hanson_q_speed_joint sums,normalization,8,8,2.842170943040401e-14,percentage points,analytic and normalization checks
 Full posterior high_q_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons

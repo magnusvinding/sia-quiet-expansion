@@ -52,6 +52,8 @@ def stage(work: Path, name: str, unpack: bool = False) -> Path:
         mode = directory.stat().st_mode
         if not mode & stat.S_IWUSR:
             directory.chmod(mode | stat.S_IWUSR)
+    if name in {"cook_grid", "olson_grid"}:
+        shutil.copyfile(ORIGINAL / "grid_batches.py", target / "grid_batches.py")
     if unpack:
         with zipfile.ZipFile(target / "histories.zip") as archive:
             archive.extractall(target)

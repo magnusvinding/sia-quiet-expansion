@@ -16,6 +16,13 @@ INTERVAL_LABELS = [f"{100 * lo:.7g}%" for lo in Q_EDGES[:-1]]
 Q_LABELS = ["0 (atom)", "0+", *INTERVAL_LABELS[1:]]
 
 
+def check_mu_resolution(rows: pd.DataFrame) -> None:
+    """Require a blank, explicitly flagged first positive bin from mu = 10 onward."""
+    expected = (~rows.q_atom) & (rows.q_upper == 0.1) & (rows.log10_mu_lower >= 1)
+    if not (rows.unresolved.eq(expected).all() and rows.posterior_percent.isna().eq(expected).all()):
+        raise ValueError("Invalid unresolved flags or missing percentages in the fixed q and mu table")
+
+
 def panel_heights(
     table: pd.DataFrame, shape: str, variable: str, prior: str, q_prior: str, maximum: float
 ) -> np.ndarray:
@@ -28,18 +35,24 @@ def panel_heights(
     expected = pd.MultiIndex.from_tuples(
         [(lo, hi, *q) for lo, hi in zip(y[:-1], y[1:], strict=True) for q in Q_BINS], names=keys
     )
+    if variable == "log10_mu":
+        check_mu_resolution(rows)
     values = rows.set_index(keys, verify_integrity=True).posterior_percent
     panel = f"{shape.title()} {variable}, {prior}, q prior {q_prior}"
     if len(values) != len(expected) or not expected.isin(values.index).all():
         raise ValueError(f"{panel}: missing or unexpected bins")
     heights = values.loc[expected].to_numpy(dtype=float).reshape(len(y) - 1, len(Q_BINS))
+    # Keep unresolved bars missing. The omitted quadrature mass is below
+    # one millionth of a percentage point in every fixed-abundance panel.
+    visible = heights[~np.isnan(heights)] if variable == "log10_mu" else heights
+    tolerance = 1e-6 if variable == "log10_mu" else 1e-8
     if (
-        not np.isfinite(heights).all()
-        or heights.min() < 0
-        or not np.isclose(heights.sum(), 100, rtol=0, atol=1e-8)
+        not np.isfinite(visible).all()
+        or visible.min() < 0
+        or not 100 - tolerance <= visible.sum() <= 100 + 1e-8
     ):
         raise ValueError(f"{panel}: expected nonnegative percentages summing to 100")
-    if heights.max() > maximum:
+    if visible.max() > maximum:
         raise ValueError(f"{panel}: a bar exceeds the essay's vertical scale")
     if q_prior == "Uniform" and np.any(heights[:, 0] != 0):
         raise ValueError(f"{panel}: uniform q cannot have an atom at zero")

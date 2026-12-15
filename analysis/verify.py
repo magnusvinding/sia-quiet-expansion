@@ -57,8 +57,9 @@ def check_fixed(result: Result, check: Check) -> None:
     y, dy = quadrature()
     mu = 10.0**y
     expected_paths, expected = {}, {}
+    omitted = {}
     for shape in MAIN:
-        bins = likelihood(shape)(y)
+        bins = likelihood(shape, for_integration=True)(y)
         outside = outside_q_integrals(shape, y)
         for prior in PRIORS:
             fixed = (y >= -1) * dy * prior_density(y, prior) * mu
@@ -74,8 +75,11 @@ def check_fixed(result: Result, check: Check) -> None:
                 out, high_out = w @ outside
                 expected_paths[shape, prior, atom] = zero / baseline
                 expected_paths[shape, prior, continuous] = total / baseline
+                rare_mass = w[y >= 1] @ bins[y >= 1, 0]
                 for qp, eps in Q_PRIORS.items():
                     den = eps * total + (1 - eps) * zero
+                    if mode == "1":
+                        omitted[shape, prior, qp] = 100 * eps * rare_mass / den
                     expected[shape, prior, qp, mode] = (
                         100
                         * np.array(
@@ -83,6 +87,24 @@ def check_fixed(result: Result, check: Check) -> None:
                         )
                         / den
                     )
+
+    # Reconstruct the unreported integration mass independently of the CSV.
+    # This preserves the full normalization check without publishing tiny point estimates.
+    missing = pd.Series(omitted, dtype=float)
+    if not missing.between(0, 1e-6).all():
+        raise ValueError("Unresolved fixed-speed integration mass exceeds the plotting allowance")
+    resolved = result("fixed_q_mu_joint")
+    if (resolved.posterior_percent < 0).any():
+        raise ValueError("Negative posterior probability in fixed_q_mu_joint")
+    visible = resolved.groupby(keys).posterior_percent.sum()
+    check(
+        "fixed_q_mu_joint sums",
+        visible + missing.reindex(visible.index),
+        100,
+        1e-8,
+        "percentage points",
+        "normalization",
+    )
 
     labels = ["q_ge_90_percent", "q_zero_percent", "inside_percent", "q_ge_90_and_inside_percent"]
     for field, values in zip(labels, np.array(list(expected.values())).T, strict=True):
@@ -807,7 +829,6 @@ def check_outcomes(result: Result, check: Check) -> None:
     )
     for name, grp in (
         ("benchmark_outcomes", ["shape", "q_prior", "mu0_prior", "figure"]),
-        ("fixed_q_mu_joint", ["shape", "q_prior", "mu0_prior"]),
         ("fixed_q_intrinsic_joint", ["shape", "q_prior", "mu0_prior"]),
         ("hanson_q_speed_joint", ["q_prior", "mu0_prior"]),
     ):
