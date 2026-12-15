@@ -6,7 +6,7 @@
  * reached its site */
 int simulate(int n, const double *x, const double *y, const double *e, const float *u, double thr, double v,
              double half, double g, unsigned char *act) {
-    if (!(g > 0) || !(v > 0) || n < 0)
+    if (!(g > 0) || !isfinite(g) || !(v > 0 && v <= 1) || n < 0 || !isfinite(thr))
         return -1;
     const double cells = ceil(2 * half / g);
     if (!(cells >= 1 && cells < INT_MAX))
@@ -27,15 +27,14 @@ int simulate(int n, const double *x, const double *y, const double *e, const flo
         act[i] = 0;
         if (u[i] >= thr)
             continue;
-        int gx = (int)((x[i] + half) / g), gy = (int)((y[i] + half) / g), blocked = 0;
-        if (gx < 0)
-            gx = 0;
-        if (gx >= G)
-            gx = G - 1;
-        if (gy < 0)
-            gy = 0;
-        if (gy >= G)
-            gy = G - 1;
+        if (!isfinite(x[i]) || !isfinite(y[i]) || !isfinite(e[i])) {
+            free(head);
+            free(next);
+            return -1;
+        }
+        int gx = (int)fmin(G - 1, fmax(0., (x[i] + half) / g));
+        int gy = (int)fmin(G - 1, fmax(0., (y[i] + half) / g));
+        int blocked = 0;
         for (int a = gx - 1; a <= gx + 1 && !blocked; a++) {
             if (a < 0 || a >= G)
                 continue;
@@ -63,29 +62,27 @@ int simulate(int n, const double *x, const double *y, const double *e, const flo
     return cnt;
 }
 /* arrival time of the first and second territory at every pixel of a window, and the first one's index */
-void raster(int nl, const double *x, const double *y, const double *e, double v, double emax, double x0,
+int raster(int nl, const double *x, const double *y, const double *e, double v, double emax, double x0,
             double y0, double pix, int n, float *t1, float *t2, int *own) {
-    if (n <= 0 || (size_t)n > SIZE_MAX / n / sizeof(*t1) || (size_t)n > SIZE_MAX / n / sizeof(*own))
-        return;
+    if (nl < 0 || !(v > 0 && v <= 1) || !(pix > 0) || !isfinite(pix) || !isfinite(emax) ||
+        !isfinite(x0) || !isfinite(y0) || n <= 0 || (size_t)n > SIZE_MAX / n / sizeof(*t1) ||
+        (size_t)n > SIZE_MAX / n / sizeof(*own))
+        return -1;
     for (size_t i = 0; i < (size_t)n * n; i++) {
         t1[i] = 1e30f;
         t2[i] = 1e30f;
         own[i] = -1;
     }
     for (int l = 0; l < nl; l++) {
+        if (!isfinite(x[l]) || !isfinite(y[l]) || !isfinite(e[l]))
+            return -1;
         double R = v * (emax - e[l]);
         if (R <= 0)
             continue;
-        int c0 = (int)floor((x[l] - R - x0) / pix), c1 = (int)ceil((x[l] + R - x0) / pix),
-            r0 = (int)floor((y0 - y[l] - R) / pix), r1 = (int)ceil((y0 - y[l] + R) / pix);
-        if (c0 < 0)
-            c0 = 0;
-        if (r0 < 0)
-            r0 = 0;
-        if (c1 > n - 1)
-            c1 = n - 1;
-        if (r1 > n - 1)
-            r1 = n - 1;
+        int c0 = (int)fmin(n, fmax(0., floor((x[l] - R - x0) / pix)));
+        int c1 = (int)fmin(n - 1, fmax(-1., ceil((x[l] + R - x0) / pix)));
+        int r0 = (int)fmin(n, fmax(0., floor((y0 - y[l] - R) / pix)));
+        int r1 = (int)fmin(n - 1, fmax(-1., ceil((y0 - y[l] + R) / pix)));
         for (int r = r0; r <= r1; r++) {
             double yy = y0 - (r + 0.5) * pix - y[l];
             size_t o = (size_t)r * n;
@@ -101,4 +98,5 @@ void raster(int nl, const double *x, const double *y, const double *e, double v,
             }
         }
     }
+    return 0;
 }

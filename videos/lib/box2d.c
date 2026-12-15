@@ -1,7 +1,14 @@
-
 #include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/* Return the launch count, -1 for a full launch buffer or -2 for invalid inputs. */
 int box2d(int n,const double*x,const double*y,const double*u,const unsigned char*gflag,const unsigned char*eflag,const unsigned char*need,double v,
           int*status,unsigned char*sky,int maxL,double*Lx,double*Ly,double*Lu,unsigned char*Lg,int*Lev){
+  if(n<0 || maxL<0 || !(v>0 && v<=1) ||
+     (size_t)n>SIZE_MAX/sizeof(*x) || (size_t)maxL>SIZE_MAX/sizeof(*Lx))return -2;
+  if(n && (!x || !y || !u || !gflag || !eflag || !need || !status || !sky))return -2;
+  if(maxL && (!Lx || !Ly || !Lu || !Lg || !Lev))return -2;
   int nL=0; double v2=v*v;
   for(int i=0;i<n;i++){
     if(!need[i]&&!eflag[i]){status[i]=-1;continue;}

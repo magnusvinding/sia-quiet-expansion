@@ -81,6 +81,8 @@ def panel_simulation():
             cptr(Lg, bp),
             cptr(Lev, ip),
         )
+        if nL == -2:
+            raise ValueError("Invalid panel dimensions, speed or buffers")
         if nL < 0:
             raise RuntimeError("Too many launches for the panel buffer")
         return dict(status=st, Lx=Lx[:nL], Ly=Ly[:nL], Lu=Lu[:nL], Lg=Lg[:nL].astype(bool), nL=nL)

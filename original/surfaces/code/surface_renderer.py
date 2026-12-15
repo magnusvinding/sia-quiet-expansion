@@ -59,12 +59,17 @@ def compiled_renderer(*, enabled=True):
         try:
             render = _bind_renderer(library)
 
-            def draw(*args):
+            def draw(w, h, ny, nx, vertices, palette, maxz, dpi, pixels):
                 if render is None:
                     raise RuntimeError("The surface renderer is closed")
-                status = render(*args)
+                if (vertices.shape != (ny, nx, 7) or palette.shape != (256, 3)
+                        or pixels.shape != (h, w, 4) or not pixels.flags.writeable):
+                    raise ValueError("Invalid surface dimensions or pixel buffer")
+                status = render(w, h, ny, nx, vertices, palette, maxz, dpi, pixels)
                 if status == 1:
                     raise ValueError("Invalid surface dimensions")
+                if status == 3:
+                    raise ValueError("Invalid surface coordinates, palette or scale")
                 if status:
                     raise MemoryError("Cannot allocate the surface depth buffer")
 
@@ -88,15 +93,21 @@ def draw_surface(fig, ax, renderer, x, y, z, outline=False, edge_width=.98):
     xx, yy = np.meshgrid(x, y)
     points = np.stack([xx, yy, z, np.ones_like(z)], axis=-1)
     projected = points @ ax.get_proj().T
+    if not np.isfinite(projected).all() or np.any(projected[:, :, 3] == 0):
+        raise ValueError("Invalid surface projection")
     reciprocal = 1 / projected[:, :, 3]
     ndc = projected[:, :, :3] * reciprocal[:, :, None]
     screen = ax.transData.transform(ndc[:, :, :2].reshape(-1, 2)).reshape(*z.shape, 2)
     width, canvas_height = fig.canvas.get_width_height()
     screen[:, :, 1] = canvas_height - screen[:, :, 1]
+    if not np.isfinite(screen).all():
+        raise ValueError("Invalid surface projection")
     left = max(0, int(np.floor(screen[:, :, 0].min())) - 1)
     top = max(0, int(np.floor(screen[:, :, 1].min())) - 1)
     right = min(width, int(np.ceil(screen[:, :, 0].max())) + 2)
     bottom = min(canvas_height, int(np.ceil(screen[:, :, 1].max())) + 2)
+    if right <= left or bottom <= top:
+        return
     vertices = np.ascontiguousarray(np.stack([screen[:, :, 0] - left,
         screen[:, :, 1] - top, ndc[:, :, 2], reciprocal, xx, yy, z], axis=-1))
     layer = np.zeros((bottom - top, right - left, 4), dtype=np.uint8)

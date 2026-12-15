@@ -100,7 +100,7 @@ def main(argv=None):
         ctypes.c_double,
         bp,
     ]
-    lib.raster.restype = None
+    lib.raster.restype = ctypes.c_int
     lib.raster.argtypes = [ctypes.c_int, dp, dp, dp] + [ctypes.c_double] * 5 + [ctypes.c_int, fp, fp, ip]
 
     def raster(L, hw, n, emax, cx0=0.0, cy0=0.0):
@@ -108,7 +108,7 @@ def main(argv=None):
         t1 = np.empty((n, n), np.float32)
         t2 = np.empty((n, n), np.float32)
         own = np.empty((n, n), np.int32)
-        lib.raster(
+        status = lib.raster(
             len(L[0]),
             P_(L[0], dp),
             P_(L[1], dp),
@@ -123,6 +123,8 @@ def main(argv=None):
             P_(t2, fp),
             P_(own, ip),
         )
+        if status:
+            raise ValueError("Invalid raster dimensions, speed or launch data")
         return t1, t2, own
 
     def sample_launches():
