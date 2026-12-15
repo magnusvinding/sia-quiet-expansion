@@ -2,21 +2,41 @@
 
 Replication code for *SIA favors quiet expansion*. See [CITATION.cff](CITATION.cff) for citation details. For a development checkout, cite the commit hash from `git rev-parse HEAD`. For a tagged release, cite its version.
 
+## SIA and SSA at our cosmic date
+
+Given that we see empty skies, what is the probability that at least 90% of expansionists are quiet (*q* ≥ 90%)? The table compares the Self-Indication Assumption (SIA) and the Self-Sampling Assumption (SSA) for observers at our stage and cosmic date. Each range spans the three emergence shapes from Hanson et al., Olson and Cook.
+
+| Prior on *q* | Prior probability | Posterior under SIA | Posterior under SSA |
+| --- | ---: | ---: | ---: |
+| Uniform | 10% | 99.0–99.3% | 15.6–15.9% |
+| A | 0.1% | 68.4–76.2% | 0.193–0.198% |
+
+Prior A assigns 99% probability to *q* = 0 and spreads the remaining 1% uniformly. Both rows use the soft-cutoff prior over the underlying abundance μ₀ and independent uniform priors over the probability of expansion if unimpeded (*p*) and expansion speed (*v*). See the [six estimates by shape](replication_results/ssa_comparison.csv) and [how the choice of reference class affects SSA](original/ssa/README.md).
+
 ## Quick start
 
 Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option.
 
-The reference environment uses Python 3.12 or 3.13 and the versions pinned in [requirements.txt](requirements.txt). Both Python versions run in CI with these pins. Run these commands from the folder containing this README.
+Use **Python 3.13 or 3.12** with `venv` and `pip`. Both versions run in CI with the packages pinned in [requirements.txt](requirements.txt). From the folder containing this README, create a virtual environment using your chosen version.
 
 ```sh
-python -m venv .venv
-source .venv/bin/activate
+python3.13 -m venv .venv
+. .venv/bin/activate
+```
+
+For Python 3.12, substitute `python3.12` in the first command. If the command reports that `ensurepip` is unavailable on Debian or Ubuntu, install the matching `python3.13-venv` or `python3.12-venv` system package first.
+
+On Windows, use `py -3.13 -m venv .venv` (or `py -3.12 -m venv .venv`) and then `.venv\Scripts\activate.bat` in Command Prompt.
+
+With the environment active, install the pinned packages and run the checks.
+
+```sh
 python -m pip install -r requirements.txt
 python reproduce.py
 python analysis/compare_results.py reproduced
 ```
 
-On Windows, use `.venv\Scripts\activate` to activate the environment from a command prompt. The default run requires only Python and the listed packages. It writes 51 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
+The default run requires only Python and the listed packages. It writes 51 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
 
 On a Linux test machine the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. Both runs used less than 500 MiB of RAM and 70 MiB of temporary and output space. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
 

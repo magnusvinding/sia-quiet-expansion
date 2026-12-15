@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
 from PIL import Image
 
 if __package__:
@@ -200,6 +201,78 @@ class StandaloneTests(unittest.TestCase):
         with Image.open(output) as image:
             self.assertEqual(image.format, "PNG")
             image.verify()
+
+    def test_readme_comparison_matches_three_shapes(self):
+        table = pd.read_csv(ROOT / "replication_results/ssa_comparison.csv")
+        lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+        for prior, digits in (("Uniform", 1), ("A", 3)):
+            rows = table[table.q_prior == prior]
+            self.assertCountEqual(rows["shape"], ["hanson", "olson", "cook"])
+            self.assertEqual(rows.prior_q_ge_90_pct.nunique(), 1)
+            before = rows.prior_q_ge_90_pct.iloc[0]
+            sia, ssa = rows.sia_q_ge_90_pct, rows.ssa_q_ge_90_pct
+            self.assertIn(
+                f"| {prior} | {before:g}% | {sia.min():.1f}–{sia.max():.1f}% | "
+                f"{ssa.min():.{digits}f}–{ssa.max():.{digits}f}% |",
+                lines,
+            )
+
+    def test_decision_date_plot_matches_all_points_and_labels(self):
+        from analysis.plots import decision_dates
+
+        load_pyplot()
+        source = ROOT / "replication_results/decision_dates.csv"
+        # Reverse the input to check that each plotted line follows cosmic time.
+        header, *rows = source.read_text(encoding="utf-8").splitlines()
+        (self.work / source.name).write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
+        expected = pd.read_csv(source).sort_values("date_Gyr")
+        labels = {"Hanson et al.": "hanson", "Olson": "olson", "Cook": "cook"}
+        with patch("matplotlib.figure.Figure.savefig", autospec=True) as save:
+            decision_dates(self.work, self.work)
+        save.assert_called_once()
+        figure, path = save.call_args.args
+        self.assertEqual(path.name, "decision_dates.png")
+        self.assertEqual([ax.get_title() for ax in figure.axes], ["Log-uniform", "Soft cutoff"])
+        self.assertEqual(figure.axes[0].get_ylabel(), "Probability that q ≥ 90%")
+        legend = figure.axes[1].get_legend()
+        self.assertEqual([text.get_text() for text in legend.get_texts()], list(labels))
+        for ax in figure.axes:
+            self.assertEqual(ax.get_xlabel(), "Cosmic age (Gyr)")
+            self.assertEqual([line.get_label() for line in ax.lines], list(labels))
+            for line in ax.lines:
+                shape = labels[line.get_label()]
+                group = expected[(expected["shape"] == shape) & (expected.mu0_prior == ax.get_title())]
+                self.assertEqual(len(group), 5)
+                np.testing.assert_array_equal(line.get_xdata(), group.date_Gyr)
+                np.testing.assert_array_equal(line.get_ydata(), group.posterior_percent)
+
+    def test_conditional_plots_show_the_correct_medians_and_ranges(self):
+        plt = load_pyplot()
+        from analysis.essay_figures import medians, style
+
+        for shape in ("hanson", "olson", "cook"):
+            table = pd.read_csv(ROOT / f"replication_results/{shape}_conditional_full.csv")
+            expected = table.set_index(["panel", "mu0_prior"], verify_integrity=True)
+            with (
+                self.subTest(shape=shape),
+                plt.rc_context(style()),
+                patch("matplotlib.figure.Figure.savefig", autospec=True) as save,
+            ):
+                medians(table.iloc[::-1], self.work / f"{shape}.png")
+                save.assert_called_once()
+                figure = save.call_args.args[0]
+                self.assertEqual(len(figure.axes), 8)
+                # The eight panels appear in numeric order when read across each row.
+                for panel, ax in enumerate(figure.axes, 1):
+                    self.assertEqual(len(ax.lines), 4)
+                    for y, prior in enumerate(("Log-uniform", "Soft cutoff")):
+                        span, dot = ax.lines[2 * y : 2 * y + 2]
+                        row = expected.loc[(panel, prior)]
+                        self.assertEqual(span.get_label(), prior)
+                        np.testing.assert_array_equal(span.get_xdata(), [row.p05, row.p95])
+                        np.testing.assert_array_equal(dot.get_xdata(), [row["median"]])
+                        np.testing.assert_array_equal(span.get_ydata(), [y, y])
+                        np.testing.assert_array_equal(dot.get_ydata(), [y])
 
     def test_decision_date_plot_restores_settings_after_error(self):
         from analysis.plots import decision_dates
