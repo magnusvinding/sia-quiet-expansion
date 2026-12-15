@@ -41,6 +41,8 @@ jobs:
         run: |
           python reproduce.py --out reproduced --figures
           python tests/check_figures.py reproduced/figures
+      - name: Compare with the published tables
+        run: python analysis/compare_results.py reproduced
 
   windows-cache:
     name: Windows sampler streams, cache and verification

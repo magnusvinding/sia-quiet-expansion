@@ -142,11 +142,17 @@ def font_path(weight):
     return folder / f"Inter-{weight}.otf"
 
 
-@lru_cache(None)
 def F(size, w="Regular"):
-    path = font_path(w)
+    return _load_font(font_path(w), size)
+
+
+@lru_cache(None)
+def _load_font(path, size):
     try:
-        return ImageFont.truetype(str(path), size)
+        # Matplotlib needs this exact path. Passing Pillow a filename lets
+        # it silently substitute a system font when that path is missing.
+        with path.open("rb") as file:
+            return ImageFont.truetype(file, size)
     except OSError as error:
         raise SystemExit(
             f"Cannot load {path}. Install Inter or set INTER_FONT_DIR to its font directory."

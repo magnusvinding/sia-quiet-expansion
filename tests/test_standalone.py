@@ -99,8 +99,18 @@ class StandaloneTests(unittest.TestCase):
         self.assertIn("usage:", self.invoke("videos/emergence_rate.py", "sweep", "1", status=2))
 
     def test_missing_video_prerequisites(self):
+        from matplotlib import get_data_path
+
         helpers = runpy.run_path(str(ROOT / "videos/simcore.py"))
-        with patch.dict(os.environ, {"INTER_FONT_DIR": str(self.work), "CC": str(self.work / "absent")}):
+        # Give Pillow a real font with the requested filename in a Linux
+        # search directory, even on CI machines without Inter installed.
+        fonts = self.work / "fonts"
+        fonts.mkdir()
+        shutil.copyfile(Path(get_data_path()) / "fonts/ttf/DejaVuSans.ttf", fonts / "Inter-Regular.otf")
+        with patch.dict(os.environ, XDG_DATA_HOME=str(self.work), INTER_FONT_DIR=str(fonts),
+                        CC=str(self.work / "absent")):
+            self.assertGreater(helpers["F"](12).getlength("Test"), 0)
+            os.environ["INTER_FONT_DIR"] = str(self.work / "missing")
             with self.assertRaisesRegex(SystemExit, "INTER_FONT_DIR"):
                 helpers["F"](12)
             with self.assertRaisesRegex(SystemExit, "Set CC"):
