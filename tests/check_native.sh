@@ -3,12 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export BASE_CXX="${CXX:-g++}"
-warnings=(-std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Werror)
+warnings=(-Wall -Wextra -Wpedantic -Wshadow -Werror)
 printf '#include "model/grid.hpp"\n#include "model/spatial.hpp"\n' |
-    "$BASE_CXX" "${warnings[@]}" -Wconversion -Wsign-conversion -x c++ -fsyntax-only -
-"$BASE_CXX" "${warnings[@]}" -Wconversion -Wsign-conversion -fsyntax-only model/*.cpp
+    "$BASE_CXX" -std=c++17 "${warnings[@]}" -Wconversion -Wsign-conversion -x c++ -fsyntax-only -
+"$BASE_CXX" -std=c++17 "${warnings[@]}" -Wconversion -Wsign-conversion -fsyntax-only model/*.cpp
 while IFS= read -r -d '' source; do
-    "$BASE_CXX" "${warnings[@]}" -fopenmp -fsyntax-only "$source"
+    "$BASE_CXX" -std=c++17 "${warnings[@]}" -fopenmp -fsyntax-only "$source"
 done < <(git ls-files -z '*.cpp' '*.cc')
 while IFS= read -r -d '' source; do
     "${CC:-gcc}" -std=c99 -Wall -Wextra -Wpedantic -Wshadow -Werror -fsyntax-only "$source"
@@ -17,6 +17,20 @@ done < <(git ls-files -z '*.c')
 # Keep the normal Python launchers and the inputs used by the Windows job.
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
+# The supported baseline is C++17. Also exercise char8_t paths and keep
+# boundary checks effective in release builds with standard assertions off.
+"$BASE_CXX" "${warnings[@]}" -std=c++20 -DNDEBUG tests/grid_contract.cpp -o "$work/grid_contract"
+(
+    cd "$work"
+    printf old > previous.bin
+    ./grid_contract
+    printf wrong-size > previous.bin
+    if ./grid_contract 2> contract-error.txt; then
+        echo "Grid contract accepted a damaged fixture" >&2
+        exit 1
+    fi
+    grep -q 'Uncommitted write replaced a previous file' contract-error.txt
+)
 cat > "$work/cxx" <<'DRIVER'
 #!/usr/bin/env bash
 exec "$BASE_CXX" "$@" -O1 -g -fno-omit-frame-pointer -fno-pie -no-pie \

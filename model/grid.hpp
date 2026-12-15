@@ -28,7 +28,7 @@ struct Lookup {
         if (tab.size() < offset + 2 || tab.size() - offset > std::numeric_limits<int>::max() ||
             tab[3] != static_cast<double>(tab.size() - offset) ||
             !(tab[0] > 0 && tab[1] > 0 && tab[2] > 0 && v > 0 && v <= 1))
-            throw std::runtime_error("Invalid inverse lookup in " + file.u8string());
+            throw std::runtime_error("Invalid inverse lookup in " + path_text(file));
         R = tab[0];
         smax = tab[1] * (2 * v);
         Gmax = tab[2];

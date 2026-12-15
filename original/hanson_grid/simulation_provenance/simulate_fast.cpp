@@ -1,6 +1,7 @@
 // Exact chronological launch rejection, accelerated by kd tree and cell certificates.
 // Candidates are sampled from the original inverse birth CDF, up to a cutoff
 // with an independently calculated bound on E[number of later actual origins].
+#include "../../../model/sample_output.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -65,16 +66,16 @@ struct Cache {
   covered[id]=std::min(covered[id],origin.s+std::sqrt(d2)/v);
  }
 };
-int main(int argc,char**argv){
+int main(int argc,char**argv) try {
  if(argc!=11){std::cerr<<"cdf mu speed cdf_cut samples seed threads output check meanK\n";return 1;}
- std::vector<double>cdf,etas;std::ifstream f(argv[1]);double a,b;while(f>>a>>b){cdf.push_back(a);etas.push_back(b);}if(cdf.size()<2)return 2;
+ std::vector<double>cdf,etas;std::ifstream f(sia::cli_path(argc, argv, 1));double a,b;while(f>>a>>b){cdf.push_back(a);etas.push_back(b);}if(cdf.size()<2)return 2;
  double mu=std::stod(argv[2]),v=std::stod(argv[3]),cut=std::stod(argv[4]),e0=etas.back(),EK=std::stod(argv[10]);
  int n=std::stoi(argv[5]),threads=std::stoi(argv[7]),check=std::stoi(argv[9]);uint64_t seed=std::stoull(argv[6]);
- // Test writability before sampling without truncating a previous run.
- if (!std::ofstream(argv[8], std::ios::app)) {
-     std::cerr << "Cannot open output " << argv[8] << "\n";
-     return 3;
+ if (n <= 0 || threads <= 0) {
+     std::cerr << "Expected positive sample and thread counts\n";
+     return 1;
  }
+ sia::SampleOutput out(sia::cli_path(argc, argv, 8));
  std::vector<int>ks(n),js(n),ns(n);omp_set_num_threads(threads);auto start=std::chrono::steady_clock::now();int completed=0;
  #pragma omp parallel for schedule(dynamic,1)
  for(int rep=0;rep<n;rep++){
@@ -102,13 +103,11 @@ int main(int argc,char**argv){
   #pragma omp critical
   {++completed;if(completed%100==0)std::cerr<<"mu="<<mu<<" finished="<<completed<<"/"<<n<<" seconds="<<std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<<"\n";}
  }
- std::ofstream out(argv[8]);
- if (!out) { std::cerr << "Cannot open output " << argv[8] << "\n"; return 3; }
- out << "K\tJ\tN\n";
- for (int i = 0; i < n; ++i)
-     out << ks[i] << '\t' << js[i] << '\t' << ns[i] << '\n';
- out.close();
- if (!out) { std::cerr << "Cannot write output " << argv[8] << "\n"; return 3; }
+ out.write_history(ks, js, ns);
+ out.commit();
  double secs=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();double mean=0;for(int k:ks)mean+=k/double(n);
  std::cout<<"mu="<<mu<<" n="<<n<<" meanK="<<std::setprecision(10)<<mean<<" seconds="<<secs<<" check="<<check<<"\n";
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 3;
 }

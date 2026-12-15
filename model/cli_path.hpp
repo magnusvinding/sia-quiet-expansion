@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <filesystem>
+#include <string>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -18,6 +19,13 @@
 #endif
 
 namespace sia {
+// u8string() uses char in C++17 and char8_t from C++20 onwards.
+// Diagnostic messages need the same UTF-8 bytes in a std::string.
+inline std::string path_text(const std::filesystem::path &path) {
+    const auto bytes = path.u8string();
+    return {bytes.begin(), bytes.end()};
+}
+
 // Windows can replace characters in main's narrow argv before we open a file.
 // Preserve native paths without requiring a special entry point or -municode.
 inline std::filesystem::path cli_path([[maybe_unused]] int argc, [[maybe_unused]] char **argv,

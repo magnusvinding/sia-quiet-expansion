@@ -1,13 +1,20 @@
 // Exercise boundary counts without allocating billions of simulated events.
 #include "../model/grid.hpp"
-#include <cassert>
+#include <iostream>
 #include <limits>
+#include <stdexcept>
 
-int main() {
+static void require(bool condition, const char *message) {
+    if (!condition)
+        throw std::runtime_error(message);
+}
+
+int main() try {
     constexpr auto limit = std::numeric_limits<std::int32_t>::max();
-    assert(sia::encode_trial(0, false) == -1);
-    assert(sia::encode_trial(limit, true) == limit);
-    assert(sia::encode_trial(limit, false) == std::numeric_limits<std::int32_t>::min());
+    require(sia::encode_trial(0, false) == -1, "Wrong encoding for an unreached zero count");
+    require(sia::encode_trial(limit, true) == limit, "Wrong encoding at maximum count");
+    require(sia::encode_trial(limit, false) == std::numeric_limits<std::int32_t>::min(),
+            "Wrong encoding at minimum signed record");
     for (bool reached : {false, true}) {
         try {
             sia::encode_trial(static_cast<std::size_t>(limit) + 1, reached);
@@ -24,14 +31,18 @@ int main() {
         } catch (const std::invalid_argument &) {
         }
     }
-    assert(sia::Domain(1., std::numeric_limits<double>::min()).depth == 6);
-    assert(sia::Domain(1., std::numeric_limits<double>::max()).depth == 1);
+    require(sia::Domain(1., std::numeric_limits<double>::min()).depth == 6, "Wrong depth for a tiny cell");
+    require(sia::Domain(1., std::numeric_limits<double>::max()).depth == 1, "Wrong depth for a large cell");
 
     // Abandon an uncommitted write, both with and without a previous target.
     for (const char *name : {"previous.bin", "new.bin"}) {
         sia::SampleOutput staged(name);
         staged.write(7);
-        assert(!std::filesystem::exists("new.bin"));
-        assert(std::filesystem::file_size("previous.bin") == 3);
+        require(!std::filesystem::exists("new.bin"), "Uncommitted file appeared");
+        require(std::filesystem::file_size("previous.bin") == 3,
+                "Uncommitted write replaced a previous file");
     }
+} catch (const std::exception &error) {
+    std::cerr << error.what() << '\n';
+    return 1;
 }

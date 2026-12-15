@@ -1,4 +1,5 @@
 #pragma once
+#include "cli_path.hpp"
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -6,9 +7,10 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace sia {
-// Stream the original signed 32-bit records to an exclusive sibling file.
+// Stage binary samples and tab-separated histories in an exclusive sibling file.
 // Only a successful close and rename may replace the previous sample.
 class SampleOutput {
     std::filesystem::path target, temporary;
@@ -18,7 +20,7 @@ class SampleOutput {
     explicit SampleOutput(const std::filesystem::path &path) : target(path) {
         const auto status = std::filesystem::symlink_status(target);
         if (std::filesystem::exists(status) && !std::filesystem::is_regular_file(status))
-            throw std::runtime_error("Cannot open output " + target.u8string());
+            throw std::runtime_error("Cannot write output " + path_text(target) + " (not a regular file)");
         std::random_device random;
         for (int attempt = 0; attempt < 16; ++attempt) {
             temporary = target;
@@ -33,7 +35,7 @@ class SampleOutput {
             if (errno != EEXIST)
                 break;
         }
-        throw std::runtime_error("Cannot open output " + target.u8string());
+        throw std::runtime_error("Cannot open output " + path_text(target));
     }
     SampleOutput(const SampleOutput &) = delete;
     SampleOutput &operator=(const SampleOutput &) = delete;
@@ -47,13 +49,23 @@ class SampleOutput {
     }
     void write(std::int32_t value) {
         if (std::fwrite(&value, sizeof(value), 1, stream) != 1)
-            throw std::runtime_error("Cannot write output " + target.u8string());
+            throw std::runtime_error("Cannot write output " + path_text(target));
+    }
+    void write_history(const std::vector<int> &counts, const std::vector<int> &reached,
+                       const std::vector<int> &candidates) {
+        if (counts.size() != reached.size() || counts.size() != candidates.size())
+            throw std::invalid_argument("History columns have different lengths");
+        if (std::fputs("K\tJ\tN\n", stream) == EOF)
+            throw std::runtime_error("Cannot write output " + path_text(target));
+        for (std::size_t i = 0; i < counts.size(); ++i)
+            if (std::fprintf(stream, "%d\t%d\t%d\n", counts[i], reached[i], candidates[i]) < 0)
+                throw std::runtime_error("Cannot write output " + path_text(target));
     }
     void commit() {
         const int error = std::fclose(stream);
         stream = nullptr;
         if (error)
-            throw std::runtime_error("Cannot write output " + target.u8string());
+            throw std::runtime_error("Cannot write output " + path_text(target));
         std::filesystem::rename(temporary, target);
         temporary.clear();
     }

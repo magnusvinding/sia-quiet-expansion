@@ -14,12 +14,23 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def fail_on_flush(args, work):
+    """Simulate a full disk on Linux after a successful open."""
+    limit = """
+import os, resource, signal, sys
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (4, 4))
+os.execv(sys.argv[1], sys.argv[1:])
+"""
+    return subprocess.run([sys.executable, "-c", limit, *args], cwd=work, capture_output=True, timeout=10)
+
+
 class LookupTests(unittest.TestCase):
     def test_cook_drivers_reject_unwritable_paths_before_sampling(self):
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             subprocess.run([sys.executable, ROOT / "original/cook_grid/prepare.py"], cwd=work, check=True)
-            (work / "speeds.txt").write_text("0.5\n")
+            (work / "speeds.txt").write_text("0.5\n", encoding="utf-8")
             for name, args in (
                 ("cook_grid/shell.cpp", ["15", "0"]),
                 ("cook_grid/first_origin.cpp", ["0", "1", "15"]),
@@ -47,7 +58,7 @@ class LookupTests(unittest.TestCase):
                 ("cells", "0 1 0 1 1\n"),
                 ("job", "1 .5 7 19 1 1\n0 1\n0 1\n1\n"),
             ):
-                (work / name).write_text(rows)
+                (work / name).write_text(rows, encoding="utf-8")
             tree = [cdf, "1", ".5", "1", "7", "19", "1", "OUTPUT", "0"]
             # The fast samplers report progress at 100 histories. A failed
             # open should exit before reaching that first progress message.
@@ -76,6 +87,21 @@ class LookupTests(unittest.TestCase):
                         self.assertIn(message, run.stderr)
                         if target == "missing/out.tsv":
                             self.assertNotIn(b"finished=", run.stderr)
+
+                    if path.parent != low:
+                        output = work / "history μ₀.tsv"
+                        command = [exe, *(output if arg == "OUTPUT" else arg for arg in args)]
+                        if sys.platform == "linux":
+                            old = output.read_bytes() if output.exists() else None
+                            failed = fail_on_flush(command, work)
+                            self.assertNotEqual(failed.returncode, 0)
+                            self.assertIn(b"Cannot write output", failed.stderr)
+                            self.assertEqual(output.read_bytes() if output.exists() else None, old)
+                            self.assertFalse(list(work.glob("history*.tmp-*")))
+                        subprocess.run(command, cwd=work, capture_output=True, timeout=10, check=True)
+                        rows = output.read_bytes().splitlines()
+                        self.assertEqual(rows[0], b"K\tJ\tN")
+                        self.assertEqual(len(rows), int(args[4]) + 1)
 
     def test_grid_count_boundaries_and_abandoned_writes(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -133,14 +159,7 @@ class LookupTests(unittest.TestCase):
             target.write_bytes(b"old")
             args = [exe, "fixed", "2", "4", "93", target]
             if sys.platform == "linux":
-                # Fail while flushing a partially written sample, after a successful open.
-                limit = """
-import os, resource, signal, sys
-signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
-resource.setrlimit(resource.RLIMIT_FSIZE, (4, 4))
-os.execv(sys.argv[1], sys.argv[1:])
-"""
-                failed = subprocess.run([sys.executable, "-c", limit, *args], cwd=work, capture_output=True)
+                failed = fail_on_flush(args, work)
                 self.assertEqual(failed.returncode, 2, failed.stderr)
                 self.assertIn(b"Cannot write output", failed.stderr)
                 self.assertEqual(target.read_bytes(), b"old")
