@@ -14,6 +14,7 @@ from scipy.special import gammainc
 
 from .common import BY_KEY, LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, geometry, prior_density, prior_tail
 from .essay_examples import calculate as calculate_examples
+from .joint_bins import Q_BINS, cook_panel
 from .paths import output_directory, report_directory
 from .rebuild_full import cache_source, replay
 from .result_tables import check_result_files
@@ -30,6 +31,79 @@ def clear_reports(out: Path) -> None:
         (out / name).unlink(missing_ok=True)
 
 
+def check_fixed_cells(
+    table: pd.DataFrame,
+    check: Check,
+    shape: str,
+    prior: str,
+    mode: str,
+    y: np.ndarray,
+    dy: np.ndarray,
+    weights: np.ndarray,
+    kernels: np.ndarray,
+) -> dict[tuple[str, str, str], float]:
+    """Reconstruct every fixed-speed bar by bin key, using the unbinned evidence for normalization."""
+    mu = 10.0**y
+    if mode == "1":
+        label, name = "log10_mu_lower", "fixed_q_mu_joint"
+        edges = np.arange(-1, 10)
+        slabs = weights * (np.floor(y) == edges[:, None])
+    else:
+        label, name = "intrinsic_lower", "fixed_q_intrinsic_joint"
+        edges = Q_EDGES[:-1]
+        # With u = 1-p, mu0 = mu/(1-u). Differences of upper-tail
+        # probabilities give the allowed prior mass for each interval in u.
+        tails = np.vstack([prior_tail(y - np.log10(1 - u), prior) for u in edges] + [np.zeros_like(y)])
+        slabs = LN10 * mu * dy * np.maximum(0, -np.diff(tails, axis=0))
+    values = np.column_stack((np.exp(-mu), kernels))
+    joint = slabs @ values
+    evidence = weights @ values
+    keys = [label, "q_atom", "q_lower"]
+    index = pd.MultiIndex.from_tuples([(lo, atom, q) for lo in edges for atom, q, _ in Q_BINS], names=keys)
+    panel = table[(table["shape"] == shape) & (table.mu0_prior == prior)]
+    omitted = {}
+    for qp, eps in Q_PRIORS.items():
+        cell = panel[panel.q_prior == qp].set_index(keys, verify_integrity=True)
+        if len(cell) != len(index) or not index.isin(cell.index).all():
+            raise ValueError(f"{name}: wrong bin keys for {shape}, {prior}, {qp}")
+        cell = cell.loc[index]
+        prior_weights = np.full(values.shape[1], eps)
+        prior_weights[0] = 1 - eps
+        expected = (100 * joint * prior_weights / (evidence @ prior_weights)).ravel()
+        visible = np.ones(len(index), dtype=bool)
+        if mode == "1":
+            visible = ~cell.unresolved.to_numpy()
+            omitted[shape, prior, qp] = float(expected[~visible].sum())
+        check(
+            f"{name} cells / {shape} / {prior} / {qp}",
+            cell.posterior_percent.to_numpy()[visible],
+            expected[visible],
+            1e-8 * expected[visible],
+            "percentage points",
+            "joint cell integration",
+            index[visible],
+        )
+    return omitted
+
+
+def check_cook_joint(result: Result, check: Check) -> None:
+    """Compare the historical 24-point and maintained 32-point integrations bin by bin."""
+    table = result("fixed_q_mu_joint")
+    panel = table[table["shape"] == "cook"]
+    keys = ["mu0_prior", "q_prior", "log10_mu_lower", "log10_mu_upper", "q_atom", "q_lower", "q_upper"]
+    match = pair(panel, cook_panel(result("cook_p1_joint")), keys, 968).set_index(keys)
+    visible = match.loc[~match.unresolved_x]
+    check(
+        "Cook fixed q and mu cells",
+        visible.posterior_percent_y,
+        visible.posterior_percent_x,
+        2e-6 * visible.posterior_percent_x,
+        "percentage points",
+        "joint cell integration",
+        visible.index,
+    )
+
+
 def check_fixed(result: Result, check: Check) -> None:
     """Check all four headline columns and the paths without binning in 1-p."""
     from .fixed import likelihood, outside_q_integrals, quadrature
@@ -37,8 +111,9 @@ def check_fixed(result: Result, check: Check) -> None:
     keys = ["shape", "mu0_prior", "q_prior"]
     headlines = result("fixed_headlines").set_index(keys + ["p"])
     paths = result("path_weights").set_index(keys[:2] + ["available_paths"])
-    for mode, name in (("1", "fixed_q_mu_joint"), ("uniform", "fixed_q_intrinsic_joint")):
-        joint = result(name)
+    joint_tables = {"1": result("fixed_q_mu_joint"), "uniform": result("fixed_q_intrinsic_joint")}
+    for mode, joint in joint_tables.items():
+        name = "fixed_q_mu_joint" if mode == "1" else "fixed_q_intrinsic_joint"
         summary = headlines.xs(mode, level="p")
         for field, selected in (("q_ge_90_percent", joint.q_lower >= 0.9), ("q_zero_percent", joint.q_atom)):
             totals = joint.posterior_percent.where(selected, 0).groupby([joint[k] for k in keys]).sum()
@@ -75,11 +150,11 @@ def check_fixed(result: Result, check: Check) -> None:
                 out, high_out = w @ outside
                 expected_paths[shape, prior, atom] = zero / baseline
                 expected_paths[shape, prior, continuous] = total / baseline
-                rare_mass = w[y >= 1] @ bins[y >= 1, 0]
+                omitted.update(
+                    check_fixed_cells(joint_tables[mode], check, shape, prior, mode, y, dy, w, bins)
+                )
                 for qp, eps in Q_PRIORS.items():
                     den = eps * total + (1 - eps) * zero
-                    if mode == "1":
-                        omitted[shape, prior, qp] = 100 * eps * rare_mass / den
                     expected[shape, prior, qp, mode] = (
                         100
                         * np.array(
@@ -451,8 +526,8 @@ def numerical_checks(out: Path) -> pd.DataFrame:
         if not a.size:
             raise ValueError("Empty check: " + section)
         tol = np.broadcast_to(np.asarray(tolerance, float), a.shape)
-        # No roundoff allowance for probability ranges, even for a tiny negative value.
-        if kind != "probability range":
+        # Enforce exact probability limits and relative-only tolerances for joint cells.
+        if kind not in {"probability range", "joint cell integration"}:
             tol = tol + 16 * np.finfo(float).eps * np.maximum(1, abs(b))
         errors = np.abs(a - b)
         good = np.isfinite(a) & np.isfinite(b) & (errors <= tol)
@@ -470,6 +545,7 @@ def numerical_checks(out: Path) -> pd.DataFrame:
     check_marginals(result, check)
     check_launch_counts(result, check)
     check_fixed(result, check)
+    check_cook_joint(result, check)
     check_speeds(result, check)
     low_rates = json.loads((REF / "hanson_occupancy.json").read_text(encoding="utf-8"))["rows"]
     check_dates_and_fixed_rates(result, check, low_rates)
@@ -521,9 +597,10 @@ def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[Oc
             "Cook fixed-p posterior " + column,
             cooked[column + "_x"],
             cooked[column + "_y"],
-            1e-9,
+            # The frozen export predates the Poisson and bin-width constraints.
+            1e-7,
             "probability",
-            "original histories",
+            "archived pre-bound integration",
         )
 
     archived = pd.DataFrame(
@@ -718,7 +795,9 @@ def check_point_weights(result: Result, check: Check, low_rates: list[OccupancyR
             sh + " fixed q and intrinsic joint bars",
             t.posterior_percent_y,
             t.posterior_percent_x,
-            tolerance,
+            # The original Cook plot extrapolated above one in the top q bin.
+            # Only that bin needs extra room against the pre-bound archive.
+            np.where((sh == "cook") & (t.q == Q_EDGES[-2]), 3e-6, tolerance),
             "percentage points",
             "archived numerical plot data",
         )
@@ -1160,6 +1239,7 @@ def verification_report(rows: list[list[object]]) -> pd.DataFrame:
     )
     kinds = {
         "probability range": "probability range checks",
+        "joint cell integration": "fixed-speed joint cell comparisons",
         "analytic": "analytic and normalization checks",
         "normalization": "analytic and normalization checks",
         "table consistency": "cross-table and integration checks",

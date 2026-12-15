@@ -239,10 +239,18 @@ def integrate(nodes,outside,mask=None):
     y=((edges[1:,None]+edges[:-1,None])/2+(edges[1:,None]-edges[:-1,None])*z/2).ravel()
     dy=((edges[1:,None]-edges[:-1,None])*w/2).ravel(); mu=10**y
     tf=np.exp(total(y));frac=np.exp(fractions(y));frac/=frac.sum(axis=1,keepdims=True)
+    # The archived 24-point quadrature uses the same physical bounds as
+    # analysis/fixed.py. Keep the separately fitted low-q CDF as a diagnostic.
+    widths = np.diff(EDGES)
+    floor = np.exp(-mu[:, None] * (1 - EDGES[1:])) * (-np.expm1(-mu[:, None] * widths)) / mu[:, None]
+    bins = np.clip(tf[:, None] * frac, floor, widths)
+    # This script also runs in isolation. Verification matches these cells
+    # by both bin edges against the independently integrated 32-point table.
+    unresolved_from = {0.1: 1, 0.5: 3, 0.9: 4, 0.99: 8}
     out=[]; joint=[]
     for prior,shape in [('Log-uniform',np.ones_like(y)),('Soft cutoff',ndtr(7-y))]:
         wt=dy*shape*mu
-        atom=wt*np.exp(-mu); us=wt*tf; weight_out=wt*np.exp(-mu*V**3)*cond(y)
+        atom=wt*np.exp(-mu); us=wt*bins.sum(axis=1); weight_out=wt*np.exp(-mu*V**3)*cond(y)
         all_u=us.sum(); high_u=(us*(1-np.exp(low(y)))).sum();za=atom.sum()
         for name,eps in EPS.items():
             norm=(1-eps)*za+eps*all_u
@@ -250,18 +258,20 @@ def integrate(nodes,outside,mask=None):
             probs=[]
             for l,r in zip(range(-1,10),range(0,11), strict=True):
                 use=(y>=l)&(y<r)
-                weights=np.r_[(1-eps)*atom[use].sum(),eps*np.sum(us[use,None]*frac[use],axis=0)]/norm
+                weights=np.r_[(1-eps)*atom[use].sum(),eps*np.sum(wt[use,None]*bins[use],axis=0)]/norm
                 probs.append(weights)
                 for b,val in enumerate(weights):
+                    unresolved = b > 0 and l >= unresolved_from.get(EDGES[b], 11)
                     joint.append(dict(mu_prior=prior,q_prior=name,log10_mu_lo=l,log10_mu_hi=r,
                         q_bin='zero_atom' if b==0 else 'continuous',q_lo=0. if b==0 else EDGES[b-1],
-                        q_hi=0. if b==0 else EDGES[b],posterior_probability=val))
+                        q_hi=0. if b==0 else EDGES[b],posterior_probability=None if unresolved else val,
+                        unresolved=unresolved))
             probs=np.array(probs); mxr,mxc=np.unravel_index(np.argmax(probs),probs.shape)
             phibins=probs[:,4:].sum()
             if not (abs(probs.sum()-1)<1e-9):
                 raise ValueError("Posterior bins are not normalized")
             out.append(dict(mu_prior=prior,q_prior=name,prior_continuous_mass=eps,
-                Pr_q_ge_90=qi,Pr_inside_quiet=inside,Pr_q_zero=(1-eps)*za/norm,
+                Pr_q_ge_90=phibins,Pr_inside_quiet=inside,Pr_q_zero=(1-eps)*za/norm,
                 Pr_no_origin=za/norm,Pr_no_origin_with_positive_q=eps*za/norm,
                 Pr_unreached_with_quiet_origins=1-za/norm-inside,Pr_our_civilization_can_expand=1-inside,
                 Pr_mu_ge_1e9=probs[-1].sum(),conditional_uniform_q_weight_vs_all_grabby=all_u/za,

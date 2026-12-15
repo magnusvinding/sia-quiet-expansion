@@ -296,9 +296,11 @@ In fresh runs some jobs truncate the candidate birth CDF at a fraction $c$ very 
 
 The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
 
+The Olson fixed-count mixture uses analytic terms for N = 0 and 1 and simulations for every N from 2 through 207. Both the standalone histogram reader and the fixed-speed analysis require [the scheduled history count](original/grid_batches.py) in each stratum before combining weights.
+
 ## Hanson joint posteriors
 
-The *q* and μ plots omit unresolved estimates in the first positive *q* bin from μ = 10 onward. [Rare-launch bounds](CALCULATIONS.md#rare-launch-bounds) explain the missing values.
+The *q* and μ plots omit unresolved estimates, including the first positive *q* bin from μ = 10 onward and three further tails affected by numerical resolution. See the [reporting thresholds](CALCULATIONS.md#fixed-speed-integration).
 
 Run `python reproduce.py --verify-only --figures` from the repository root to verify the existing results and render the figures. The [plotting code](analysis/hanson_figures.py) reads `posterior_percent` from the three tables below. The PNGs go in `reproduced/published/figures/`. To verify your own run, use `--out DIRECTORY` to select the input tables. With `--verify-only`, use `--report-dir DIRECTORY` to choose where to save reports and the `figures/` subdirectory.
 

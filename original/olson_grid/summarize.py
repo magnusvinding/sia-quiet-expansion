@@ -7,7 +7,7 @@ import numpy as np
 from scipy.integrate import simpson
 from scipy.stats import poisson
 from rates import load_rate
-from run_all import jobs, read_grid
+from run_all import OLSON_STRATA, check_olson_strata, jobs, read_grid
 
 Q=np.array([0.,.1,.5,.9,.99,.999,.9999,.99999,.999999,1.])
 TINY=1e-4
@@ -37,7 +37,7 @@ def count_histogram(files,field,level):
     return records,raw
 
 def conditional_estimates():
-    nums=np.arange(208)
+    nums=np.arange(max(OLSON_STRATA) + 1)
     pre=np.zeros((len(nums),len(Q),2))
     pre[0,:,0]=1.
     pre[1,:,0]=Q
@@ -90,6 +90,11 @@ def main():
                     level=convert(row[field])
                     data={field:level,**{key:int(row[key]) for key in ('actual_K','reached_J','histories')}}
                     stored_histograms.setdefault((field,level),[]).append(data)
+        check_olson_strata(
+            (n, row["actual_K"], row["reached_J"], row["histories"])
+            for (field, n), rows in stored_histograms.items() if field == "potential_N"
+            for row in rows
+        )
     else:
         for mode,i,n,_seed,b in jobs():
             file=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')

@@ -358,6 +358,22 @@ class DataIntegrityTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f"invalid bin.*{column}"):
                     read_table(path)
 
+    def test_olson_strata_require_all_scheduled_histories(self):
+        folder = Path("original/olson_grid/results")
+        staged = shutil.copytree(ROOT / folder, self.work / folder)
+        path = staged / "fixed_count_histories.csv"
+        data = pd.read_csv(path)
+        for n in (2, 70, 207):
+            with self.subTest(n=n), patch.object(fixed, "ROOT", self.work):
+                data[data.potential_N != n].to_csv(path, index=False)
+                with self.assertRaisesRegex(ValueError, f"Olson stratum N={n}:"):
+                    fixed.summarize(self.work / "out")
+                self.assertFalse((self.work / "out").exists())
+        data.loc[0, "histories"] -= 1
+        data.to_csv(path, index=False)
+        with patch.object(fixed, "ROOT", self.work), self.assertRaisesRegex(ValueError, "found 239999"):
+            fixed.olson_kernel()
+
     def test_olson_histories_match_diagnostics_by_mu(self):
         folder = Path("original/olson_grid/results")
         staged = shutil.copytree(ROOT / folder, self.work / folder)

@@ -16,9 +16,37 @@ INTERVAL_LABELS = [f"{100 * lo:.7g}%" for lo in Q_EDGES[:-1]]
 Q_LABELS = ["0 (atom)", "0+", *INTERVAL_LABELS[1:]]
 
 
+# Inclusive lower log10(mu) by the upper edge of each positive q bin.
+# The first bin can miss rare histories. The next three start at the
+# earliest decade sensitive to the interpolation floor in any shape.
+UNRESOLVED_FROM = {0.1: 1, 0.5: 3, 0.9: 4, 0.99: 8}
+
+
+def unresolved_mu_bins(rows: pd.DataFrame) -> "pd.Series[bool]":
+    """Identify unreportable cells using their coordinates, regardless of the computed weight."""
+    threshold = rows.q_upper.map(UNRESOLVED_FROM)
+    return (~rows.q_atom) & (rows.log10_mu_lower >= threshold)
+
+
+def cook_panel(table: pd.DataFrame) -> pd.DataFrame:
+    """Map the independent Cook export to the same units and coordinates as the fixed table."""
+    panel = table.rename(
+        columns={
+            "mu_prior": "mu0_prior",
+            "q_lo": "q_lower",
+            "q_hi": "q_upper",
+            "log10_mu_lo": "log10_mu_lower",
+            "log10_mu_hi": "log10_mu_upper",
+        }
+    )
+    panel["q_atom"] = panel.q_bin == "zero_atom"
+    panel["posterior_percent"] = 100 * panel.posterior_probability
+    return panel
+
+
 def check_mu_resolution(rows: pd.DataFrame) -> None:
-    """Require a blank, explicitly flagged first positive bin from mu = 10 onward."""
-    expected = (~rows.q_atom) & (rows.q_upper == 0.1) & (rows.log10_mu_lower >= 1)
+    """Require exactly the prescribed unresolved cells to have blank percentages."""
+    expected = unresolved_mu_bins(rows)
     if not (rows.unresolved.eq(expected).all() and rows.posterior_percent.isna().eq(expected).all()):
         raise ValueError("Invalid unresolved flags or missing percentages in the fixed q and mu table")
 

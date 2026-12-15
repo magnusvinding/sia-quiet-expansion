@@ -1,969 +1,969 @@
-mu_prior,q_prior,log10_mu_lo,log10_mu_hi,q_bin,q_lo,q_hi,posterior_probability
-Log-uniform,A,-1,0,zero_atom,0.0,0.0,0.0017187258012937956
-Log-uniform,A,-1,0,continuous,0.0,0.1,1.7785539762331593e-06
-Log-uniform,A,-1,0,continuous,0.1,0.5,8.06943076313947e-06
-Log-uniform,A,-1,0,continuous,0.5,0.9,9.924532501224918e-06
-Log-uniform,A,-1,0,continuous,0.9,0.99,2.5415526549620333e-06
-Log-uniform,A,-1,0,continuous,0.99,0.999,2.6109353683731926e-07
-Log-uniform,A,-1,0,continuous,0.999,0.9999,2.618027713405811e-08
-Log-uniform,A,-1,0,continuous,0.9999,0.99999,2.618738517049788e-09
-Log-uniform,A,-1,0,continuous,0.99999,0.999999,2.6188096131172044e-10
-Log-uniform,A,-1,0,continuous,0.999999,0.9999999,2.618816723250999e-11
-Log-uniform,A,-1,0,continuous,0.9999999,1.0,2.9097971552019623e-12
-Log-uniform,A,0,1,zero_atom,0.0,0.0,0.0011773842358538172
-Log-uniform,A,0,1,continuous,0.0,0.1,1.3191094319282382e-06
-Log-uniform,A,0,1,continuous,0.1,0.5,9.737083160250462e-06
-Log-uniform,A,0,1,continuous,0.5,0.9,3.436791107397684e-05
-Log-uniform,A,0,1,continuous,0.9,0.99,1.994570665568483e-05
-Log-uniform,A,0,1,continuous,0.99,0.999,2.5458460934495886e-06
-Log-uniform,A,0,1,continuous,0.999,0.9999,2.6132360569185637e-07
-Log-uniform,A,0,1,continuous,0.9999,0.99999,2.6201199809346802e-08
-Log-uniform,A,0,1,continuous,0.99999,0.999999,2.6208098483990756e-09
-Log-uniform,A,0,1,continuous,0.999999,0.9999999,2.620878850292624e-10
-Log-uniform,A,0,1,continuous,0.9999999,1.0,2.9120953539586134e-11
-Log-uniform,A,1,2,zero_atom,0.0,0.0,1.453186916327291e-07
-Log-uniform,A,1,2,continuous,0.0,0.1,2.728685261279058e-10
-Log-uniform,A,1,2,continuous,0.1,0.5,4.51841810791273e-08
-Log-uniform,A,1,2,continuous,0.5,0.9,8.698182757559688e-06
-Log-uniform,A,1,2,continuous,0.9,0.99,5.3734763716403694e-05
-Log-uniform,A,1,2,continuous,0.99,0.999,2.083500013551554e-05
-Log-uniform,A,1,2,continuous,0.999,0.9999,2.557112434621778e-06
-Log-uniform,A,1,2,continuous,0.9999,0.99999,2.6128691624705946e-07
-Log-uniform,A,1,2,continuous,0.99999,0.999999,2.6185409314457214e-08
-Log-uniform,A,1,2,continuous,0.999999,0.9999999,2.6191090833096966e-09
-Log-uniform,A,1,2,continuous,0.9999999,1.0,2.910184978320781e-10
-Log-uniform,A,2,3,zero_atom,0.0,0.0,1.1907431937403861e-46
-Log-uniform,A,2,3,continuous,0.0,0.1,1.152509525968847e-30
-Log-uniform,A,2,3,continuous,0.1,0.5,3.4833511426761823e-20
-Log-uniform,A,2,3,continuous,0.5,0.9,5.607198720110986e-09
-Log-uniform,A,2,3,continuous,0.9,0.99,2.6469316727174605e-05
-Log-uniform,A,2,3,continuous,0.99,0.999,9.283580216688609e-05
-Log-uniform,A,2,3,continuous,0.999,0.9999,2.311957596365071e-05
-Log-uniform,A,2,3,continuous,0.9999,0.99999,2.587816879200314e-06
-Log-uniform,A,2,3,continuous,0.99999,0.999999,2.6178319446455644e-07
-Log-uniform,A,2,3,continuous,0.999999,0.9999999,2.6208594540846584e-08
-Log-uniform,A,2,3,continuous,0.9999999,1.0,2.9124061401091957e-09
-Log-uniform,A,3,4,zero_atom,0.0,0.0,0.0
-Log-uniform,A,3,4,continuous,0.0,0.1,4.4201191486185594e-229
-Log-uniform,A,3,4,continuous,0.1,0.5,2.839665594356848e-76
-Log-uniform,A,3,4,continuous,0.5,0.9,1.873877628466657e-19
-Log-uniform,A,3,4,continuous,0.9,0.99,1.5977147085512865e-06
-Log-uniform,A,3,4,continuous,0.99,0.999,0.00019307789187219396
-Log-uniform,A,3,4,continuous,0.999,0.9999,0.00017349633954934207
-Log-uniform,A,3,4,continuous,0.9999,0.99999,2.5065351056118157e-05
-Log-uniform,A,3,4,continuous,0.99999,0.999999,2.6070291627780733e-06
-Log-uniform,A,3,4,continuous,0.999999,0.9999999,2.6173662779656705e-07
-Log-uniform,A,3,4,continuous,0.9999999,1.0,2.909348226400602e-08
-Log-uniform,A,4,5,zero_atom,0.0,0.0,0.0
-Log-uniform,A,4,5,continuous,0.0,0.1,1.3933695261259218e-303
-Log-uniform,A,4,5,continuous,0.1,0.5,7.473173503173851e-272
-Log-uniform,A,4,5,continuous,0.5,0.9,3.592897471435756e-49
-Log-uniform,A,4,5,continuous,0.9,0.99,1.2631790312964036e-09
-Log-uniform,A,4,5,continuous,0.99,0.999,0.0001996523051980534
-Log-uniform,A,4,5,continuous,0.999,0.9999,0.0009319069322955287
-Log-uniform,A,4,5,continuous,0.9999,0.99999,0.00023230190946485523
-Log-uniform,A,4,5,continuous,0.99999,0.999999,2.588811961955819e-05
-Log-uniform,A,4,5,continuous,0.999999,0.9999999,2.6175123978854174e-06
-Log-uniform,A,4,5,continuous,0.9999999,1.0,2.9115935623508485e-07
-Log-uniform,A,5,6,zero_atom,0.0,0.0,0.0
-Log-uniform,A,5,6,continuous,0.0,0.1,5.1289651849454903e-303
-Log-uniform,A,5,6,continuous,0.1,0.5,5.1289651849454903e-303
-Log-uniform,A,5,6,continuous,0.5,0.9,4.3537805722094605e-132
-Log-uniform,A,5,6,continuous,0.9,0.99,1.2179928775681806e-17
-Log-uniform,A,5,6,continuous,0.99,0.999,4.5907838636770264e-05
-Log-uniform,A,5,6,continuous,0.999,0.9999,0.0028954334320743366
-Log-uniform,A,5,6,continuous,0.9999,0.99999,0.001906042804515645
-Log-uniform,A,5,6,continuous,0.99999,0.999999,0.0002533173051020535
-Log-uniform,A,5,6,continuous,0.999999,0.9999999,2.6098952363595893e-05
-Log-uniform,A,5,6,continuous,0.9999999,1.0,2.908678776046499e-06
-Log-uniform,A,6,7,zero_atom,0.0,0.0,0.0
-Log-uniform,A,6,7,continuous,0.0,0.1,1.8363772131552589e-302
-Log-uniform,A,6,7,continuous,0.1,0.5,1.8363772131552589e-302
-Log-uniform,A,6,7,continuous,0.5,0.9,1.8363772131552589e-302
-Log-uniform,A,6,7,continuous,0.9,0.99,7.528998859092778e-40
-Log-uniform,A,6,7,continuous,0.99,0.999,3.2584331824701416e-07
-Log-uniform,A,6,7,continuous,0.999,0.9999,0.004128386451503792
-Log-uniform,A,6,7,continuous,0.9999,0.99999,0.011565173272339265
-Log-uniform,A,6,7,continuous,0.99999,0.999999,0.0023871655428110627
-Log-uniform,A,6,7,continuous,0.999999,0.9999999,0.00025935251686987483
-Log-uniform,A,6,7,continuous,0.9999999,1.0,2.9062645254820055e-05
-Log-uniform,A,7,8,zero_atom,0.0,0.0,0.0
-Log-uniform,A,7,8,continuous,0.0,0.1,6.3362975466985e-302
-Log-uniform,A,7,8,continuous,0.1,0.5,6.3362975466985e-302
-Log-uniform,A,7,8,continuous,0.5,0.9,6.3362975466985e-302
-Log-uniform,A,7,8,continuous,0.9,0.99,1.3671970851923504e-104
-Log-uniform,A,7,8,continuous,0.99,0.999,1.2227413186233636e-13
-Log-uniform,A,7,8,continuous,0.999,0.9999,0.0013379934205431326
-Log-uniform,A,7,8,continuous,0.9999,0.99999,0.03901245892065757
-Log-uniform,A,7,8,continuous,0.99999,0.999999,0.020159785583871822
-Log-uniform,A,7,8,continuous,0.999999,0.9999999,0.002549094373570875
-Log-uniform,A,7,8,continuous,0.9999999,1.0,0.0002903087265782243
-Log-uniform,A,8,9,zero_atom,0.0,0.0,0.0
-Log-uniform,A,8,9,continuous,0.0,0.1,2.1210585754047087e-301
-Log-uniform,A,8,9,continuous,0.1,0.5,2.1210585754047087e-301
-Log-uniform,A,8,9,continuous,0.5,0.9,2.1210585754047087e-301
-Log-uniform,A,8,9,continuous,0.9,0.99,1.0607027630799162e-298
-Log-uniform,A,8,9,continuous,0.99,0.999,4.7779550502800283e-33
-Log-uniform,A,8,9,continuous,0.999,0.9999,1.676256712581442e-05
-Log-uniform,A,8,9,continuous,0.9999,0.99999,0.05807905560609711
-Log-uniform,A,8,9,continuous,0.99999,0.999999,0.1269693696805464
-Log-uniform,A,8,9,continuous,0.999999,0.9999999,0.024158057756817498
-Log-uniform,A,8,9,continuous,0.9999999,1.0,0.0028882960277640236
-Log-uniform,A,9,10,zero_atom,0.0,0.0,0.0
-Log-uniform,A,9,10,continuous,0.0,0.1,6.960378175179898e-301
-Log-uniform,A,9,10,continuous,0.1,0.5,6.960378175179898e-301
-Log-uniform,A,9,10,continuous,0.5,0.9,6.960378175179898e-301
-Log-uniform,A,9,10,continuous,0.9,0.99,6.960378175179898e-301
-Log-uniform,A,9,10,continuous,0.99,0.999,1.8398348441442026e-92
-Log-uniform,A,9,10,continuous,0.999,0.9999,2.0361798980955287e-11
-Log-uniform,A,9,10,continuous,0.9999,0.99999,0.020607203525346864
-Log-uniform,A,9,10,continuous,0.99999,0.999999,0.4410267019412906
-Log-uniform,A,9,10,continuous,0.999999,0.9999999,0.20594926505411884
-Log-uniform,A,9,10,continuous,0.9999999,1.0,0.028449141529468217
-Log-uniform,B,-1,0,zero_atom,0.0,0.0,0.016898573238084268
-Log-uniform,B,-1,0,continuous,0.0,0.1,1.7329267190395658e-06
-Log-uniform,B,-1,0,continuous,0.1,0.5,7.862416526992725e-06
-Log-uniform,B,-1,0,continuous,0.5,0.9,9.66992724155289e-06
-Log-uniform,B,-1,0,continuous,0.9,0.99,2.4763513294984023e-06
-Log-uniform,B,-1,0,continuous,0.99,0.999,2.5439540896711985e-07
-Log-uniform,B,-1,0,continuous,0.999,0.9999,2.550864486753272e-08
-Log-uniform,B,-1,0,continuous,0.9999,0.99999,2.551557055347253e-09
-Log-uniform,B,-1,0,continuous,0.99999,0.999999,2.551626327506822e-10
-Log-uniform,B,-1,0,continuous,0.999999,0.9999999,2.5516332552363104e-11
-Log-uniform,B,-1,0,continuous,0.9999999,1.0,2.835148836986299e-12
-Log-uniform,B,0,1,zero_atom,0.0,0.0,0.01157608370338336
-Log-uniform,B,0,1,continuous,0.0,0.1,1.285268825389798e-06
-Log-uniform,B,0,1,continuous,0.1,0.5,9.487286750580006e-06
-Log-uniform,B,0,1,continuous,0.5,0.9,3.348623217148998e-05
-Log-uniform,B,0,1,continuous,0.9,0.99,1.9434016878681626e-05
-Log-uniform,B,0,1,continuous,0.99,0.999,2.4805346235513584e-06
-Log-uniform,B,0,1,continuous,0.999,0.9999,2.546195756050594e-07
-Log-uniform,B,0,1,continuous,0.9999,0.99999,2.5529030789762842e-08
-Log-uniform,B,0,1,continuous,0.99999,0.999999,2.5535752484901823e-09
-Log-uniform,B,0,1,continuous,0.999999,0.9999999,2.553642480200095e-10
-Log-uniform,B,0,1,continuous,0.9999999,1.0,2.837388077450341e-11
-Log-uniform,B,1,2,zero_atom,0.0,0.0,1.428778547206139e-06
-Log-uniform,B,1,2,continuous,0.0,0.1,2.6586832113663337e-10
-Log-uniform,B,1,2,continuous,0.1,0.5,4.402502016597604e-08
-Log-uniform,B,1,2,continuous,0.5,0.9,8.475038435205972e-06
-Log-uniform,B,1,2,continuous,0.9,0.99,5.2356245033761305e-05
-Log-uniform,B,1,2,continuous,0.99,0.999,2.0300496306834943e-05
-Log-uniform,B,1,2,continuous,0.999,0.9999,2.491511936528079e-06
-Log-uniform,B,1,2,continuous,0.9999,0.99999,2.545838273960958e-07
-Log-uniform,B,1,2,continuous,0.99999,0.999999,2.5513645386302116e-08
-Log-uniform,B,1,2,continuous,0.999999,0.9999999,2.5519181150516814e-09
-Log-uniform,B,1,2,continuous,0.9999999,1.0,2.835526710839914e-10
-Log-uniform,B,2,3,zero_atom,0.0,0.0,1.1707429452694118e-45
-Log-uniform,B,2,3,continuous,0.0,0.1,1.1229428952890068e-30
-Log-uniform,B,2,3,continuous,0.1,0.5,3.393988795170093e-20
-Log-uniform,B,2,3,continuous,0.5,0.9,5.463350908036177e-09
-Log-uniform,B,2,3,continuous,0.9,0.99,2.5790269400982488e-05
-Log-uniform,B,2,3,continuous,0.99,0.999,9.045418031067833e-05
-Log-uniform,B,2,3,continuous,0.999,0.9999,2.252646332675763e-05
-Log-uniform,B,2,3,continuous,0.9999,0.99999,2.5214286852545392e-06
-Log-uniform,B,2,3,continuous,0.99999,0.999999,2.550673740270501e-07
-Log-uniform,B,2,3,continuous,0.999999,0.9999999,2.5536235815849952e-08
-Log-uniform,B,2,3,continuous,0.9999999,1.0,2.837690890652216e-09
-Log-uniform,B,3,4,zero_atom,0.0,0.0,0.0
-Log-uniform,B,3,4,continuous,0.0,0.1,4.306724831709783e-229
-Log-uniform,B,3,4,continuous,0.1,0.5,2.766816440409926e-76
-Log-uniform,B,3,4,continuous,0.5,0.9,1.8258049257846438e-19
-Log-uniform,B,3,4,continuous,0.9,0.99,1.5567267256712549e-06
-Log-uniform,B,3,4,continuous,0.99,0.999,0.00018812464628697559
-Log-uniform,B,3,4,continuous,0.999,0.9999,0.0001690454416780665
-Log-uniform,B,3,4,continuous,0.9999,0.99999,2.4422321249562946e-05
-Log-uniform,B,3,4,continuous,0.99999,0.999999,2.5401480943872205e-06
-Log-uniform,B,3,4,continuous,0.999999,0.9999999,2.5502200198647455e-07
-Log-uniform,B,3,4,continuous,0.9999999,1.0,2.8347114250633438e-08
-Log-uniform,B,4,5,zero_atom,0.0,0.0,0.0
-Log-uniform,B,4,5,continuous,0.0,0.1,1.3576238413821217e-303
-Log-uniform,B,4,5,continuous,0.1,0.5,7.281455729050498e-272
-Log-uniform,B,4,5,continuous,0.5,0.9,3.500724808030504e-49
-Log-uniform,B,4,5,continuous,0.9,0.99,1.2307732705982757e-09
-Log-uniform,B,4,5,continuous,0.99,0.999,0.00019453039875028913
-Log-uniform,B,4,5,continuous,0.999,0.9999,0.0009079996695143362
-Log-uniform,B,4,5,continuous,0.9999,0.99999,0.00022634240578301346
-Log-uniform,B,4,5,continuous,0.99999,0.999999,2.5223982400264015e-05
-Log-uniform,B,4,5,continuous,0.999999,0.9999999,2.5503623912048886e-06
-Log-uniform,B,4,5,continuous,0.9999999,1.0,2.836899158870357e-07
-Log-uniform,B,5,6,zero_atom,0.0,0.0,0.0
-Log-uniform,B,5,6,continuous,0.0,0.1,4.997386038763977e-303
-Log-uniform,B,5,6,continuous,0.1,0.5,4.997386038763977e-303
-Log-uniform,B,5,6,continuous,0.5,0.9,4.2420881138487644e-132
-Log-uniform,B,5,6,continuous,0.9,0.99,1.186746328389803e-17
-Log-uniform,B,5,6,continuous,0.99,0.999,4.473011291763397e-05
-Log-uniform,B,5,6,continuous,0.999,0.9999,0.0028211536026974482
-Log-uniform,B,5,6,continuous,0.9999,0.99999,0.0018571449321846494
-Log-uniform,B,5,6,continuous,0.99999,0.999999,0.00024681866970164884
-Log-uniform,B,5,6,continuous,0.999999,0.9999999,2.5429406413408196e-05
-Log-uniform,B,5,6,continuous,0.9999999,1.0,2.83405914887651e-06
-Log-uniform,B,6,7,zero_atom,0.0,0.0,0.0
-Log-uniform,B,6,7,continuous,0.0,0.1,1.789266551050672e-302
-Log-uniform,B,6,7,continuous,0.1,0.5,1.789266551050672e-302
-Log-uniform,B,6,7,continuous,0.5,0.9,1.789266551050672e-302
-Log-uniform,B,6,7,continuous,0.9,0.99,7.335848933959968e-40
-Log-uniform,B,6,7,continuous,0.99,0.999,3.1748409098422494e-07
-Log-uniform,B,6,7,continuous,0.999,0.9999,0.0040224762835052615
-Log-uniform,B,6,7,continuous,0.9999,0.99999,0.011268478798942907
-Log-uniform,B,6,7,continuous,0.99999,0.999999,0.002325924884590384
-Log-uniform,B,6,7,continuous,0.999999,0.9999999,0.00025269905335448007
-Log-uniform,B,6,7,continuous,0.9999999,1.0,2.831706833812939e-05
-Log-uniform,B,7,8,zero_atom,0.0,0.0,0.0
-Log-uniform,B,7,8,continuous,0.0,0.1,6.173745337610836e-302
-Log-uniform,B,7,8,continuous,0.1,0.5,6.173745337610836e-302
-Log-uniform,B,7,8,continuous,0.5,0.9,6.173745337610836e-302
-Log-uniform,B,7,8,continuous,0.9,0.99,1.3321228316841594e-104
-Log-uniform,B,7,8,continuous,0.99,0.999,1.1913729523147842e-13
-Log-uniform,B,7,8,continuous,0.999,0.9999,0.0013036683616816894
-Log-uniform,B,7,8,continuous,0.9999,0.99999,0.038011628177979005
-Log-uniform,B,7,8,continuous,0.99999,0.999999,0.01964260379794078
-Log-uniform,B,7,8,continuous,0.999999,0.9999999,0.002483699571867982
-Log-uniform,B,7,8,continuous,0.9999999,1.0,0.0002828611083950622
-Log-uniform,B,8,9,zero_atom,0.0,0.0,0.0
-Log-uniform,B,8,9,continuous,0.0,0.1,2.0666446602602072e-301
-Log-uniform,B,8,9,continuous,0.1,0.5,2.0666446602602072e-301
-Log-uniform,B,8,9,continuous,0.5,0.9,2.0666446602602072e-301
-Log-uniform,B,8,9,continuous,0.9,0.99,1.0334913551475555e-298
-Log-uniform,B,8,9,continuous,0.99,0.999,4.6553807641735847e-33
-Log-uniform,B,8,9,continuous,0.999,0.9999,1.6332538028190822e-05
-Log-uniform,B,8,9,continuous,0.9999,0.99999,0.05658908788900095
-Log-uniform,B,8,9,continuous,0.99999,0.999999,0.12371208080231262
-Log-uniform,B,8,9,continuous,0.999999,0.9999999,0.023538303771671362
-Log-uniform,B,8,9,continuous,0.9999999,1.0,0.0028141993022943053
-Log-uniform,B,9,10,zero_atom,0.0,0.0,0.0
-Log-uniform,B,9,10,continuous,0.0,0.1,6.781815719720309e-301
-Log-uniform,B,9,10,continuous,0.1,0.5,6.781815719720309e-301
-Log-uniform,B,9,10,continuous,0.5,0.9,6.781815719720309e-301
-Log-uniform,B,9,10,continuous,0.9,0.99,6.781815719720309e-301
-Log-uniform,B,9,10,continuous,0.99,0.999,1.7926354795203102e-92
-Log-uniform,B,9,10,continuous,0.999,0.9999,1.983943471681529e-11
-Log-uniform,B,9,10,continuous,0.9999,0.99999,0.02007854362080851
-Log-uniform,B,9,10,continuous,0.99999,0.999999,0.4297125450320152
-Log-uniform,B,9,10,continuous,0.999999,0.9999999,0.20066581557154664
-Log-uniform,B,9,10,continuous,0.9999999,1.0,0.027719303517888063
-Log-uniform,C,-1,0,zero_atom,0.0,0.0,0.13460597758098333
-Log-uniform,C,-1,0,continuous,0.0,0.1,1.3791243482379208e-06
-Log-uniform,C,-1,0,continuous,0.1,0.5,6.257189037037595e-06
-Log-uniform,C,-1,0,continuous,0.5,0.9,7.695669965724762e-06
-Log-uniform,C,-1,0,continuous,0.9,0.99,1.9707679359894604e-06
-Log-uniform,C,-1,0,continuous,0.99,0.999,2.024568602537013e-07
-Log-uniform,C,-1,0,continuous,0.999,0.9999,2.0300681408424535e-08
-Log-uniform,C,-1,0,continuous,0.9999,0.99999,2.030619311414348e-09
-Log-uniform,C,-1,0,continuous,0.99999,0.999999,2.0306744406479544e-10
-Log-uniform,C,-1,0,continuous,0.999999,0.9999999,2.0306799539800014e-11
-Log-uniform,C,-1,0,continuous,0.9999999,1.0,2.2563116772377238e-12
-Log-uniform,C,0,1,zero_atom,0.0,0.0,0.09220956358265045
-Log-uniform,C,0,1,continuous,0.0,0.1,1.022862370146047e-06
-Log-uniform,C,0,1,continuous,0.1,0.5,7.550318206006712e-06
-Log-uniform,C,0,1,continuous,0.5,0.9,2.664952742147396e-05
-Log-uniform,C,0,1,continuous,0.9,0.99,1.546627769482999e-05
-Log-uniform,C,0,1,continuous,0.99,0.999,1.9740971492913755e-06
-Log-uniform,C,0,1,continuous,0.999,0.9999,2.0263525998927487e-07
-Log-uniform,C,0,1,continuous,0.9999,0.99999,2.0316905246051337e-08
-Log-uniform,C,0,1,continuous,0.99999,0.999999,2.032225460867917e-09
-Log-uniform,C,0,1,continuous,0.999999,0.9999999,2.0322789662395496e-10
-Log-uniform,C,0,1,continuous,0.9999999,1.0,2.2580937439642566e-11
-Log-uniform,C,1,2,zero_atom,0.0,0.0,1.1380968699770676e-05
-Log-uniform,C,1,2,continuous,0.0,0.1,2.115874093671344e-10
-Log-uniform,C,1,2,continuous,0.1,0.5,3.503666749175258e-08
-Log-uniform,C,1,2,continuous,0.5,0.9,6.744735209993553e-06
-Log-uniform,C,1,2,continuous,0.9,0.99,4.1666950780463065e-05
-Log-uniform,C,1,2,continuous,0.99,0.999,1.61558526569356e-05
-Log-uniform,C,1,2,continuous,0.999,0.9999,1.9828332830459605e-06
-Log-uniform,C,1,2,continuous,0.9999,0.99999,2.0260681030075322e-07
-Log-uniform,C,1,2,continuous,0.99999,0.999999,2.0304660998047645e-08
-Log-uniform,C,1,2,continuous,0.999999,0.9999999,2.0309066554918987e-09
-Log-uniform,C,1,2,continuous,0.9999999,1.0,2.2566124026096382e-10
-Log-uniform,C,2,3,zero_atom,0.0,0.0,9.325580119916333e-45
-Log-uniform,C,2,3,continuous,0.0,0.1,8.936776561631954e-31
-Log-uniform,C,2,3,continuous,0.1,0.5,2.7010562729738205e-20
-Log-uniform,C,2,3,continuous,0.5,0.9,4.347927801826694e-09
-Log-uniform,C,2,3,continuous,0.9,0.99,2.0524808168589547e-05
-Log-uniform,C,2,3,continuous,0.99,0.999,7.198663457361779e-05
-Log-uniform,C,2,3,continuous,0.999,0.9999,1.7927355907373908e-05
-Log-uniform,C,2,3,continuous,0.9999,0.99999,2.0066420893477317e-06
-Log-uniform,C,2,3,continuous,0.99999,0.999999,2.0299163380478865e-07
-Log-uniform,C,2,3,continuous,0.999999,0.9999999,2.032263926053519e-08
-Log-uniform,C,2,3,continuous,0.9999999,1.0,2.2583347334158508e-09
-Log-uniform,C,3,4,zero_atom,0.0,0.0,0.0
-Log-uniform,C,3,4,continuous,0.0,0.1,3.42744387937169e-229
-Log-uniform,C,3,4,continuous,0.1,0.5,2.2019303402449193e-76
-Log-uniform,C,3,4,continuous,0.5,0.9,1.453040108746134e-19
-Log-uniform,C,3,4,continuous,0.9,0.99,1.2388981642084682e-06
-Log-uniform,C,3,4,continuous,0.99,0.999,0.00014971624440172937
-Log-uniform,C,3,4,continuous,0.999,0.9999,0.00013453233885508115
-Log-uniform,C,3,4,continuous,0.9999,0.99999,1.9436146667775864e-05
-Log-uniform,C,3,4,continuous,0.99999,0.999999,2.0215396569343264e-06
-Log-uniform,C,3,4,continuous,0.999999,0.9999999,2.0295552513083295e-07
-Log-uniform,C,3,4,continuous,0.9999999,1.0,2.255963569365343e-08
-Log-uniform,C,4,5,zero_atom,0.0,0.0,0.0
-Log-uniform,C,4,5,continuous,0.0,0.1,1.0804450498842082e-303
-Log-uniform,C,4,5,continuous,0.1,0.5,5.7948398949700566e-272
-Log-uniform,C,4,5,continuous,0.5,0.9,2.7860005655121754e-49
-Log-uniform,C,4,5,continuous,0.9,0.99,9.794928810280214e-10
-Log-uniform,C,4,5,continuous,0.99,0.999,0.0001548141686785487
-Log-uniform,C,4,5,continuous,0.999,0.9999,0.0007226182380713904
-Log-uniform,C,4,5,continuous,0.9999,0.99999,0.0001801312885446799
-Log-uniform,C,4,5,continuous,0.99999,0.999999,2.0074136953124468e-05
-Log-uniform,C,4,5,continuous,0.999999,0.9999999,2.029668555454157e-06
-Log-uniform,C,4,5,continuous,0.9999999,1.0,2.257704645273265e-07
-Log-uniform,C,5,6,zero_atom,0.0,0.0,0.0
-Log-uniform,C,5,6,continuous,0.0,0.1,3.977096485316698e-303
-Log-uniform,C,5,6,continuous,0.1,0.5,3.977096485316698e-303
-Log-uniform,C,5,6,continuous,0.5,0.9,3.3760036941561715e-132
-Log-uniform,C,5,6,continuous,0.9,0.99,9.444546839068988e-18
-Log-uniform,C,5,6,continuous,0.99,0.999,3.5597805231100546e-05
-Log-uniform,C,5,6,continuous,0.999,0.9999,0.002245173775008514
-Log-uniform,C,5,6,continuous,0.9999,0.99999,0.0014779815938218185
-Log-uniform,C,5,6,continuous,0.99999,0.999999,0.00019642702328110694
-Log-uniform,C,5,6,continuous,0.999999,0.9999999,2.023762064526634e-05
-Log-uniform,C,5,6,continuous,0.9999999,1.0,2.255444464915538e-06
-Log-uniform,C,6,7,zero_atom,0.0,0.0,0.0
-Log-uniform,C,6,7,continuous,0.0,0.1,1.42396157836916e-302
-Log-uniform,C,6,7,continuous,0.1,0.5,1.42396157836916e-302
-Log-uniform,C,6,7,continuous,0.5,0.9,1.42396157836916e-302
-Log-uniform,C,6,7,continuous,0.9,0.99,5.838127930433506e-40
-Log-uniform,C,6,7,continuous,0.99,0.999,2.5266506381596794e-07
-Log-uniform,C,6,7,continuous,0.999,0.9999,0.003201228835496435
-Log-uniform,C,6,7,continuous,0.9999,0.99999,0.008967853809674074
-Log-uniform,C,6,7,continuous,0.99999,0.999999,0.0018510532530128508
-Log-uniform,C,6,7,continuous,0.999999,0.9999999,0.0002011068404848572
-Log-uniform,C,6,7,continuous,0.9999999,1.0,2.2535724094251047e-05
-Log-uniform,C,7,8,zero_atom,0.0,0.0,0.0
-Log-uniform,C,7,8,continuous,0.0,0.1,4.913284803894265e-302
-Log-uniform,C,7,8,continuous,0.1,0.5,4.913284803894265e-302
-Log-uniform,C,7,8,continuous,0.5,0.9,4.913284803894265e-302
-Log-uniform,C,7,8,continuous,0.9,0.99,1.0601504448136587e-104
-Log-uniform,C,7,8,continuous,0.99,0.999,9.481367147942859e-14
-Log-uniform,C,7,8,continuous,0.999,0.9999,0.0010375053716172797
-Log-uniform,C,7,8,continuous,0.9999,0.99999,0.030250997552551773
-Log-uniform,C,7,8,continuous,0.99999,0.999999,0.015632278539478323
-Log-uniform,C,7,8,continuous,0.999999,0.9999999,0.001976615927054113
-Log-uniform,C,7,8,continuous,0.9999999,1.0,0.00022511087022387204
-Log-uniform,C,8,9,zero_atom,0.0,0.0,0.0
-Log-uniform,C,8,9,continuous,0.0,0.1,1.6447088839973406e-301
-Log-uniform,C,8,9,continuous,0.1,0.5,1.6447088839973406e-301
-Log-uniform,C,8,9,continuous,0.5,0.9,1.6447088839973406e-301
-Log-uniform,C,8,9,continuous,0.9,0.99,8.224889580832042e-299
-Log-uniform,C,8,9,continuous,0.99,0.999,3.7049165966744266e-33
-Log-uniform,C,8,9,continuous,0.999,0.9999,1.2998011177116282e-05
-Log-uniform,C,8,9,continuous,0.9999,0.99999,0.045035596770964775
-Log-uniform,C,8,9,continuous,0.99999,0.999999,0.09845444757191199
-Log-uniform,C,8,9,continuous,0.999999,0.9999999,0.018732614305655062
-Log-uniform,C,8,9,continuous,0.9999999,1.0,0.0022396392968880253
-Log-uniform,C,9,10,zero_atom,0.0,0.0,0.0
-Log-uniform,C,9,10,continuous,0.0,0.1,5.397208711463934e-301
-Log-uniform,C,9,10,continuous,0.1,0.5,5.397208711463934e-301
-Log-uniform,C,9,10,continuous,0.5,0.9,5.397208711463934e-301
-Log-uniform,C,9,10,continuous,0.9,0.99,5.397208711463934e-301
-Log-uniform,C,9,10,continuous,0.99,0.999,1.4266426907491026e-92
-Log-uniform,C,9,10,continuous,0.999,0.9999,1.578892354340343e-11
-Log-uniform,C,9,10,continuous,0.9999,0.99999,0.015979214862565674
-Log-uniform,C,9,10,continuous,0.99999,0.999999,0.3419804352288976
-Log-uniform,C,9,10,continuous,0.999999,0.9999999,0.15969695029407735
-Log-uniform,C,9,10,continuous,0.9999999,1.0,0.022060001717154925
-Log-uniform,Uniform,-1,0,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,-1,0,continuous,0.0,0.1,1.7837200850828984e-06
-Log-uniform,Uniform,-1,0,continuous,0.1,0.5,8.0928697805856e-06
-Log-uniform,Uniform,-1,0,continuous,0.5,0.9,9.953359973356347e-06
-Log-uniform,Uniform,-1,0,continuous,0.9,0.99,2.548935021670232e-06
-Log-uniform,Uniform,-1,0,continuous,0.99,0.999,2.6185192688299096e-07
-Log-uniform,Uniform,-1,0,continuous,0.999,0.9999,2.6256322147703035e-08
-Log-uniform,Uniform,-1,0,continuous,0.9999,0.99999,2.626345083062891e-09
-Log-uniform,Uniform,-1,0,continuous,0.99999,0.999999,2.6264163856407805e-10
-Log-uniform,Uniform,-1,0,continuous,0.999999,0.9999999,2.626423516427153e-11
-Log-uniform,Uniform,-1,0,continuous,0.9999999,1.0,2.9182491499321263e-12
-Log-uniform,Uniform,0,1,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,0,1,continuous,0.0,0.1,1.3229410069049458e-06
-Log-uniform,Uniform,0,1,continuous,0.1,0.5,9.765366154276516e-06
-Log-uniform,Uniform,0,1,continuous,0.5,0.9,3.446773844605489e-05
-Log-uniform,Uniform,0,1,continuous,0.9,0.99,2.0003642311866863e-05
-Log-uniform,Uniform,0,1,continuous,0.99,0.999,2.553240931171241e-06
-Log-uniform,Uniform,0,1,continuous,0.999,0.9999,2.620826640111713e-07
-Log-uniform,Uniform,0,1,continuous,0.9999,0.99999,2.627730559641745e-08
-Log-uniform,Uniform,0,1,continuous,0.99999,0.999999,2.6284224309420993e-09
-Log-uniform,Uniform,0,1,continuous,0.999999,0.9999999,2.628491633263241e-10
-Log-uniform,Uniform,0,1,continuous,0.9999999,1.0,2.920554024193201e-11
-Log-uniform,Uniform,1,2,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,1,2,continuous,0.0,0.1,2.736611186083602e-10
-Log-uniform,Uniform,1,2,continuous,0.1,0.5,4.5315426124743226e-08
-Log-uniform,Uniform,1,2,continuous,0.5,0.9,8.723448090814093e-06
-Log-uniform,Uniform,1,2,continuous,0.9,0.99,5.389084536592546e-05
-Log-uniform,Uniform,1,2,continuous,0.99,0.999,2.0895518894025403e-05
-Log-uniform,Uniform,1,2,continuous,0.999,0.9999,2.5645399973242924e-06
-Log-uniform,Uniform,1,2,continuous,0.9999,0.99999,2.6204586799571755e-07
-Log-uniform,Uniform,1,2,continuous,0.99999,0.999999,2.6261469235382396e-08
-Log-uniform,Uniform,1,2,continuous,0.999999,0.9999999,2.6267167256947622e-09
-Log-uniform,Uniform,1,2,continuous,0.9999999,1.0,2.918638099548354e-10
-Log-uniform,Uniform,2,3,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,2,3,continuous,0.0,0.1,1.155857183527223e-30
-Log-uniform,Uniform,2,3,continuous,0.1,0.5,3.493469121329291e-20
-Log-uniform,Uniform,2,3,continuous,0.5,0.9,5.623485770893422e-09
-Log-uniform,Uniform,2,3,continuous,0.9,0.99,2.6546201304881052e-05
-Log-uniform,Uniform,2,3,continuous,0.99,0.999,9.310545935219274e-05
-Log-uniform,Uniform,2,3,continuous,0.999,0.9999,2.3186730656498993e-05
-Log-uniform,Uniform,2,3,continuous,0.9999,0.99999,2.5953336281209486e-06
-Log-uniform,Uniform,2,3,continuous,0.99999,0.999999,2.6254358773667997e-07
-Log-uniform,Uniform,2,3,continuous,0.999999,0.9999999,2.6284721807157307e-08
-Log-uniform,Uniform,2,3,continuous,0.9999999,1.0,2.9208657130743745e-09
-Log-uniform,Uniform,3,4,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,3,4,continuous,0.0,0.1,4.43295812733707e-229
-Log-uniform,Uniform,3,4,continuous,0.1,0.5,2.8479138801853026e-76
-Log-uniform,Uniform,3,4,continuous,0.5,0.9,1.8793206208802204e-19
-Log-uniform,Uniform,3,4,continuous,0.9,0.99,1.6023555393641285e-06
-Log-uniform,Uniform,3,4,continuous,0.99,0.999,0.00019363871904933843
-Log-uniform,Uniform,3,4,continuous,0.999,0.9999,0.00017400028881774804
-Log-uniform,Uniform,3,4,continuous,0.9999,0.99999,2.513815757964413e-05
-Log-uniform,Uniform,3,4,continuous,0.99999,0.999999,2.6146017170043335e-06
-Log-uniform,Uniform,3,4,continuous,0.999999,0.9999999,2.6249688580797954e-07
-Log-uniform,Uniform,3,4,continuous,0.9999999,1.0,2.9177989171416355e-08
-Log-uniform,Uniform,4,5,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,4,5,continuous,0.0,0.1,1.397416802023121e-303
-Log-uniform,Uniform,4,5,continuous,0.1,0.5,7.49488059122757e-272
-Log-uniform,Uniform,4,5,continuous,0.5,0.9,3.603333645806297e-49
-Log-uniform,Uniform,4,5,continuous,0.9,0.99,1.2668481470272662e-09
-Log-uniform,Uniform,4,5,continuous,0.99,0.999,0.0002002322288633104
-Log-uniform,Uniform,4,5,continuous,0.999,0.9999,0.0009346138125557846
-Log-uniform,Uniform,4,5,continuous,0.9999,0.99999,0.00023297666939136555
-Log-uniform,Uniform,4,5,continuous,0.99999,0.999999,2.5963316012615075e-05
-Log-uniform,Uniform,4,5,continuous,0.999999,0.9999999,2.6251154024293994e-06
-Log-uniform,Uniform,4,5,continuous,0.9999999,1.0,2.920050775047402e-07
-Log-uniform,Uniform,5,6,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,5,6,continuous,0.0,0.1,5.143863126074086e-303
-Log-uniform,Uniform,5,6,continuous,0.1,0.5,5.143863126074086e-303
-Log-uniform,Uniform,5,6,continuous,0.5,0.9,4.36642685938684e-132
-Log-uniform,Uniform,5,6,continuous,0.9,0.99,1.2215307425235367e-17
-Log-uniform,Uniform,5,6,continuous,0.99,0.999,4.604118566734851e-05
-Log-uniform,Uniform,5,6,continuous,0.999,0.9999,0.002903843704957339
-Log-uniform,Uniform,5,6,continuous,0.9999,0.99999,0.0019115792260873113
-Log-uniform,Uniform,5,6,continuous,0.99999,0.999999,0.0002540531077761177
-Log-uniform,Uniform,5,6,continuous,0.999999,0.9999999,2.6174761155781135e-05
-Log-uniform,Uniform,5,6,continuous,0.9999999,1.0,2.9171275222565003e-06
-Log-uniform,Uniform,6,7,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,6,7,continuous,0.0,0.1,1.841711279311875e-302
-Log-uniform,Uniform,6,7,continuous,0.1,0.5,1.841711279311875e-302
-Log-uniform,Uniform,6,7,continuous,0.5,0.9,1.841711279311875e-302
-Log-uniform,Uniform,6,7,continuous,0.9,0.99,7.550868101272324e-40
-Log-uniform,Uniform,6,7,continuous,0.99,0.999,3.267897849117985e-07
-Log-uniform,Uniform,6,7,continuous,0.999,0.9999,0.0041403780435877325
-Log-uniform,Uniform,6,7,continuous,0.9999,0.99999,0.01159876626124452
-Log-uniform,Uniform,6,7,continuous,0.99999,0.999999,0.002394099466212493
-Log-uniform,Uniform,6,7,continuous,0.999999,0.9999999,0.0002601058498305316
-Log-uniform,Uniform,6,7,continuous,0.9999999,1.0,2.914706259095609e-05
-Log-uniform,Uniform,7,8,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,7,8,continuous,0.0,0.1,6.354702387523127e-302
-Log-uniform,Uniform,7,8,continuous,0.1,0.5,6.354702387523127e-302
-Log-uniform,Uniform,7,8,continuous,0.5,0.9,6.354702387523127e-302
-Log-uniform,Uniform,7,8,continuous,0.9,0.99,1.3711683388374654e-104
-Log-uniform,Uniform,7,8,continuous,0.99,0.999,1.226292976223579e-13
-Log-uniform,Uniform,7,8,continuous,0.999,0.9999,0.0013418798472375872
-Log-uniform,Uniform,7,8,continuous,0.9999,0.99999,0.039125777162315294
-Log-uniform,Uniform,7,8,continuous,0.99999,0.999999,0.02021834306826949
-Log-uniform,Uniform,7,8,continuous,0.999999,0.9999999,0.002556498646467904
-Log-uniform,Uniform,7,8,continuous,0.9999999,1.0,0.0002911519770511218
-Log-uniform,Uniform,8,9,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,8,9,continuous,0.0,0.1,2.127219546409042e-301
-Log-uniform,Uniform,8,9,continuous,0.1,0.5,2.127219546409042e-301
-Log-uniform,Uniform,8,9,continuous,0.5,0.9,2.127219546409042e-301
-Log-uniform,Uniform,8,9,continuous,0.9,0.99,1.0637837524704634e-298
-Log-uniform,Uniform,8,9,continuous,0.99,0.999,4.791833423497121e-33
-Log-uniform,Uniform,8,9,continuous,0.999,0.9999,1.681125681841314e-05
-Log-uniform,Uniform,8,9,continuous,0.9999,0.99999,0.058247755981323625
-Log-uniform,Uniform,8,9,continuous,0.99999,0.999999,0.12733817354768667
-Log-uniform,Uniform,8,9,continuous,0.999999,0.9999999,0.024228228894515733
-Log-uniform,Uniform,8,9,continuous,0.9999999,1.0,0.0028966855688570075
-Log-uniform,Uniform,9,10,zero_atom,0.0,0.0,0.0
-Log-uniform,Uniform,9,10,continuous,0.0,0.1,6.980595763045567e-301
-Log-uniform,Uniform,9,10,continuous,0.1,0.5,6.980595763045567e-301
-Log-uniform,Uniform,9,10,continuous,0.5,0.9,6.980595763045567e-301
-Log-uniform,Uniform,9,10,continuous,0.9,0.99,6.980595763045567e-301
-Log-uniform,Uniform,9,10,continuous,0.99,0.999,1.8451789535709642e-92
-Log-uniform,Uniform,9,10,continuous,0.999,0.9999,2.0420943247206293e-11
-Log-uniform,Uniform,9,10,continuous,0.9999,0.99999,0.020667060610328983
-Log-uniform,Uniform,9,10,continuous,0.99999,0.999999,0.4423077380966822
-Log-uniform,Uniform,9,10,continuous,0.999999,0.9999999,0.20654747929726866
-Log-uniform,Uniform,9,10,continuous,0.9999999,1.0,0.028531776840955442
-Soft cutoff,A,-1,0,zero_atom,0.0,0.0,0.030163121362725025
-Soft cutoff,A,-1,0,continuous,0.0,0.1,3.121308785548828e-05
-Soft cutoff,A,-1,0,continuous,0.1,0.5,0.0001416160851564889
-Soft cutoff,A,-1,0,continuous,0.5,0.9,0.00017417256323108381
-Soft cutoff,A,-1,0,continuous,0.9,0.99,4.460348539811411e-05
-Soft cutoff,A,-1,0,continuous,0.99,0.999,4.582113117006918e-06
-Soft cutoff,A,-1,0,continuous,0.999,0.9999,4.594559969425386e-07
-Soft cutoff,A,-1,0,continuous,0.9999,0.99999,4.595807408462035e-08
-Soft cutoff,A,-1,0,continuous,0.99999,0.999999,4.595932179924028e-09
-Soft cutoff,A,-1,0,continuous,0.999999,0.9999999,4.595944657995188e-10
-Soft cutoff,A,-1,0,continuous,0.9999999,1.0,5.106606572566286e-11
-Soft cutoff,A,0,1,zero_atom,0.0,0.0,0.020662739553455153
-Soft cutoff,A,0,1,continuous,0.0,0.1,2.3149974158278012e-05
-Soft cutoff,A,0,1,continuous,0.1,0.5,0.00017088288361488815
-Soft cutoff,A,0,1,continuous,0.5,0.9,0.0006031465122391097
-Soft cutoff,A,0,1,continuous,0.9,0.99,0.0003500411583460022
-Soft cutoff,A,0,1,continuous,0.99,0.999,4.4678833940493065e-05
-Soft cutoff,A,0,1,continuous,0.999,0.9999,4.586150754925966e-06
-Soft cutoff,A,0,1,continuous,0.9999,0.99999,4.598231834718134e-07
-Soft cutoff,A,0,1,continuous,0.99999,0.999999,4.599442531388213e-08
-Soft cutoff,A,0,1,continuous,0.999999,0.9999999,4.599563627637943e-09
-Soft cutoff,A,0,1,continuous,0.9999999,1.0,5.110639840825141e-10
-Soft cutoff,A,1,2,zero_atom,0.0,0.0,2.550299368879455e-06
-Soft cutoff,A,1,2,continuous,0.0,0.1,4.788760634605198e-09
-Soft cutoff,A,1,2,continuous,0.1,0.5,7.929687994870707e-07
-Soft cutoff,A,1,2,continuous,0.5,0.9,0.000152650492547389
-Soft cutoff,A,1,2,continuous,0.9,0.99,0.0009430289065777605
-Soft cutoff,A,1,2,continuous,0.99,0.999,0.0003656479593650429
-Soft cutoff,A,1,2,continuous,0.999,0.9999,4.487655057317963e-05
-Soft cutoff,A,1,2,continuous,0.9999,0.99999,4.585506426647564e-06
-Soft cutoff,A,1,2,continuous,0.99999,0.999999,4.595460209480772e-07
-Soft cutoff,A,1,2,continuous,0.999999,0.9999999,4.5964572988006756e-08
-Soft cutoff,A,1,2,continuous,0.9999999,1.0,5.1072866990134145e-09
-Soft cutoff,A,2,3,zero_atom,0.0,0.0,2.0897179123890432e-45
-Soft cutoff,A,2,3,continuous,0.0,0.1,2.0226189900253998e-29
-Soft cutoff,A,2,3,continuous,0.1,0.5,6.113174681462327e-19
-Soft cutoff,A,2,3,continuous,0.5,0.9,9.840460998598968e-08
-Soft cutoff,A,2,3,continuous,0.9,0.99,0.00046452680026764636
-Soft cutoff,A,2,3,continuous,0.99,0.999,0.001629225125550166
-Soft cutoff,A,2,3,continuous,0.999,0.9999,0.0004057368289287102
-Soft cutoff,A,2,3,continuous,0.9999,0.99999,4.541485860285012e-05
-Soft cutoff,A,2,3,continuous,0.99999,0.999999,4.594160606739389e-06
-Soft cutoff,A,2,3,continuous,0.999999,0.9999999,4.599473714892558e-07
-Soft cutoff,A,2,3,continuous,0.9999999,1.0,5.11112317110739e-08
-Soft cutoff,A,3,4,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,3,4,continuous,0.0,0.1,7.756929011951013e-228
-Soft cutoff,A,3,4,continuous,0.1,0.5,4.983367187928336e-75
-Soft cutoff,A,3,4,continuous,0.5,0.9,3.288483280716236e-18
-Soft cutoff,A,3,4,continuous,0.9,0.99,2.803683379739276e-05
-Soft cutoff,A,3,4,continuous,0.99,0.999,0.0033870513536571256
-Soft cutoff,A,3,4,continuous,0.999,0.9999,0.0030430991649152022
-Soft cutoff,A,3,4,continuous,0.9999,0.99999,0.00043962726395387427
-Soft cutoff,A,3,4,continuous,0.99999,0.999999,4.5725143254378656e-05
-Soft cutoff,A,3,4,continuous,0.999999,0.9999999,4.590643024244026e-06
-Soft cutoff,A,3,4,continuous,0.9999999,1.0,5.102754909966774e-07
-Soft cutoff,A,4,5,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,4,5,continuous,0.0,0.1,2.420090251778537e-302
-Soft cutoff,A,4,5,continuous,0.1,0.5,1.3097346805007636e-270
-Soft cutoff,A,4,5,continuous,0.5,0.9,6.296668235120614e-48
-Soft cutoff,A,4,5,continuous,0.9,0.99,2.212775400827822e-08
-Soft cutoff,A,4,5,continuous,0.99,0.999,0.0034787508557064363
-Soft cutoff,A,4,5,continuous,0.999,0.9999,0.016181699286704147
-Soft cutoff,A,4,5,continuous,0.9999,0.99999,0.004028866082574398
-Soft cutoff,A,4,5,continuous,0.99999,0.999999,0.0004489138738047027
-Soft cutoff,A,4,5,continuous,0.999999,0.9999999,4.538834588814728e-05
-Soft cutoff,A,4,5,continuous,0.9999999,1.0,5.0487708423764474e-06
-Soft cutoff,A,5,6,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,5,6,continuous,0.0,0.1,8.197513089355664e-302
-Soft cutoff,A,5,6,continuous,0.1,0.5,8.197513089355664e-302
-Soft cutoff,A,5,6,continuous,0.5,0.9,7.465552525438634e-131
-Soft cutoff,A,5,6,continuous,0.9,0.99,2.0848633219582508e-16
-Soft cutoff,A,5,6,continuous,0.99,0.999,0.0007688050595944584
-Soft cutoff,A,5,6,continuous,0.999,0.9999,0.046546754293552
-Soft cutoff,A,5,6,continuous,0.9999,0.99999,0.03020983659638305
-Soft cutoff,A,5,6,continuous,0.99999,0.999999,0.004003786989059406
-Soft cutoff,A,5,6,continuous,0.999999,0.9999999,0.0004123826175110487
-Soft cutoff,A,5,6,continuous,0.9999999,1.0,4.5957875849608226e-05
-Soft cutoff,A,6,7,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,6,7,continuous,0.0,0.1,2.090759165459225e-301
-Soft cutoff,A,6,7,continuous,0.1,0.5,2.090759165459225e-301
-Soft cutoff,A,6,7,continuous,0.5,0.9,2.090759165459225e-301
-Soft cutoff,A,6,7,continuous,0.9,0.99,1.1078064823564734e-38
-Soft cutoff,A,6,7,continuous,0.99,0.999,4.64478162630808e-06
-Soft cutoff,A,6,7,continuous,0.999,0.9999,0.05001871356274761
-Soft cutoff,A,6,7,continuous,0.9999,0.99999,0.1298055717907887
-Soft cutoff,A,6,7,continuous,0.99999,0.999999,0.026152548970214205
-Soft cutoff,A,6,7,continuous,0.999999,0.9999999,0.0028330362287868538
-Soft cutoff,A,6,7,continuous,0.9999999,1.0,0.00031737038662240974
-Soft cutoff,A,7,8,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,7,8,continuous,0.0,0.1,3.1316015128500225e-301
-Soft cutoff,A,7,8,continuous,0.1,0.5,3.1316015128500225e-301
-Soft cutoff,A,7,8,continuous,0.5,0.9,3.1316015128500225e-301
-Soft cutoff,A,7,8,continuous,0.9,0.99,1.1957975015730612e-103
-Soft cutoff,A,7,8,continuous,0.99,0.999,1.039343992241806e-12
-Soft cutoff,A,7,8,continuous,0.999,0.9999,0.009064991620895208
-Soft cutoff,A,7,8,continuous,0.9999,0.99999,0.19885900681020544
-Soft cutoff,A,7,8,continuous,0.99999,0.999999,0.0923678391134279
-Soft cutoff,A,7,8,continuous,0.999999,0.9999999,0.011462318389807895
-Soft cutoff,A,7,8,continuous,0.9999999,1.0,0.0013028088540049288
-Soft cutoff,A,8,9,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,8,9,continuous,0.0,0.1,2.314417663140645e-301
-Soft cutoff,A,8,9,continuous,0.1,0.5,2.314417663140645e-301
-Soft cutoff,A,8,9,continuous,0.5,0.9,2.314417663140645e-301
-Soft cutoff,A,8,9,continuous,0.9,0.99,2.918956467579365e-298
-Soft cutoff,A,8,9,continuous,0.99,0.999,1.3034446870169574e-32
-Soft cutoff,A,8,9,continuous,0.999,0.9999,3.9056604917938894e-05
-Soft cutoff,A,8,9,continuous,0.9999,0.99999,0.0773741894135785
-Soft cutoff,A,8,9,continuous,0.99999,0.999999,0.128873179054081
-Soft cutoff,A,8,9,continuous,0.999999,0.9999999,0.022500373620189557
-Soft cutoff,A,8,9,continuous,0.9999999,1.0,0.0026625709460817277
-Soft cutoff,A,9,10,zero_atom,0.0,0.0,0.0
-Soft cutoff,A,9,10,continuous,0.0,0.1,7.675509020583077e-302
-Soft cutoff,A,9,10,continuous,0.1,0.5,7.675509020583077e-302
-Soft cutoff,A,9,10,continuous,0.5,0.9,7.675509020583077e-302
-Soft cutoff,A,9,10,continuous,0.9,0.99,7.675509020583077e-302
-Soft cutoff,A,9,10,continuous,0.99,0.999,7.27017927334592e-93
-Soft cutoff,A,9,10,continuous,0.999,0.9999,7.381491293299987e-12
-Soft cutoff,A,9,10,continuous,0.9999,0.99999,0.004362766011607499
-Soft cutoff,A,9,10,continuous,0.99999,0.999999,0.051358750294041446
-Soft cutoff,A,9,10,continuous,0.999999,0.9999999,0.018576686490405524
-Soft cutoff,A,9,10,continuous,0.9999999,1.0,0.002454413053870035
-Soft cutoff,B,-1,0,zero_atom,0.0,0.0,0.20817879415442356
-Soft cutoff,B,-1,0,continuous,0.0,0.1,2.1348464728051495e-05
-Soft cutoff,B,-1,0,continuous,0.1,0.5,9.685956137647715e-05
-Soft cutoff,B,-1,0,continuous,0.5,0.9,0.00011912684960707307
-Soft cutoff,B,-1,0,continuous,0.9,0.99,3.0506944368285827e-05
-Soft cutoff,B,-1,0,continuous,0.99,0.999,3.1339763855232976e-06
-Soft cutoff,B,-1,0,continuous,0.999,0.9999,3.1424895192145607e-07
-Soft cutoff,B,-1,0,continuous,0.9999,0.99999,3.1433427160657535e-08
-Soft cutoff,B,-1,0,continuous,0.99999,0.999999,3.143428054599632e-09
-Soft cutoff,B,-1,0,continuous,0.999999,0.9999999,3.143436589085655e-10
-Soft cutoff,B,-1,0,continuous,0.9999999,1.0,3.4927082767076614e-11
-Soft cutoff,B,0,1,zero_atom,0.0,0.0,0.14260938556183272
-Soft cutoff,B,0,1,continuous,0.0,0.1,1.5833627517451863e-05
-Soft cutoff,B,0,1,continuous,0.1,0.5,0.0001168768444304595
-Soft cutoff,B,0,1,continuous,0.5,0.9,0.0004125273379551215
-Soft cutoff,B,0,1,continuous,0.9,0.99,0.00023941371507087042
-Soft cutoff,B,0,1,continuous,0.99,0.999,3.055847966356756e-05
-Soft cutoff,B,0,1,continuous,0.999,0.9999,3.1367379633299703e-06
-Soft cutoff,B,0,1,continuous,0.9999,0.99999,3.1450009236309166e-07
-Soft cutoff,B,0,1,continuous,0.99999,0.999999,3.145828990218793e-08
-Soft cutoff,B,0,1,continuous,0.999999,0.9999999,3.145911815059065e-09
-Soft cutoff,B,0,1,continuous,0.9999999,1.0,3.495466865846985e-10
-Soft cutoff,B,1,2,zero_atom,0.0,0.0,1.760156851678522e-05
-Soft cutoff,B,1,2,continuous,0.0,0.1,3.2753147645075016e-09
-Soft cutoff,B,1,2,continuous,0.1,0.5,5.423579533262504e-07
-Soft cutoff,B,1,2,continuous,0.5,0.9,0.00010440664092433292
-Soft cutoff,B,1,2,continuous,0.9,0.99,0.0006449928774370968
-Soft cutoff,B,1,2,continuous,0.99,0.999,0.0002500881232747394
-Soft cutoff,B,1,2,continuous,0.999,0.9999,3.069370968562115e-05
-Soft cutoff,B,1,2,continuous,0.9999,0.99999,3.1362972693624764e-06
-Soft cutoff,B,1,2,continuous,0.99999,0.999999,3.143105246282583e-07
-Soft cutoff,B,1,2,continuous,0.999999,0.9999999,3.143787214253046e-08
-Soft cutoff,B,1,2,continuous,0.9999999,1.0,3.4931734551460892e-09
-Soft cutoff,B,2,3,zero_atom,0.0,0.0,1.442274325301286e-44
-Soft cutoff,B,2,3,continuous,0.0,0.1,1.3833879674692925e-29
-Soft cutoff,B,2,3,continuous,0.1,0.5,4.1811593478941416e-19
-Soft cutoff,B,2,3,continuous,0.5,0.9,6.730469459125229e-08
-Soft cutoff,B,2,3,continuous,0.9,0.99,0.0003177171722535856
-Soft cutoff,B,2,3,continuous,0.99,0.999,0.0011143227894624102
-Soft cutoff,B,2,3,continuous,0.999,0.9999,0.00027750725661488806
-Soft cutoff,B,2,3,continuous,0.9999,0.99999,3.1061890175723694e-05
-Soft cutoff,B,2,3,continuous,0.99999,0.999999,3.1422163716088138e-06
-Soft cutoff,B,2,3,continuous,0.999999,0.9999999,3.145850318449619e-07
-Soft cutoff,B,2,3,continuous,0.9999999,1.0,3.495797443825376e-08
-Soft cutoff,B,3,4,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,3,4,continuous,0.0,0.1,5.305419514286149e-228
-Soft cutoff,B,3,4,continuous,0.1,0.5,3.408417620549865e-75
-Soft cutoff,B,3,4,continuous,0.5,0.9,2.249186932487792e-18
-Soft cutoff,B,3,4,continuous,0.9,0.99,1.9176037955009243e-05
-Soft cutoff,B,3,4,continuous,0.99,0.999,0.002316603428998264
-Soft cutoff,B,3,4,continuous,0.999,0.9999,0.0020813543180006814
-Soft cutoff,B,3,4,continuous,0.9999,0.99999,0.0003006869163814184
-Soft cutoff,B,3,4,continuous,0.99999,0.999999,3.127411207986471e-05
-Soft cutoff,B,3,4,continuous,0.999999,0.9999999,3.1398104902625672e-06
-Soft cutoff,B,3,4,continuous,0.9999999,1.0,3.4900738983491104e-07
-Soft cutoff,B,4,5,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,4,5,continuous,0.0,0.1,1.6552419170444529e-302
-Soft cutoff,B,4,5,continuous,0.1,0.5,8.958045022405537e-271
-Soft cutoff,B,4,5,continuous,0.5,0.9,4.306661370514757e-48
-Soft cutoff,B,4,5,continuous,0.9,0.99,1.5134471095709472e-08
-Soft cutoff,B,4,5,continuous,0.99,0.999,0.002379322106308986
-Soft cutoff,B,4,5,continuous,0.999,0.9999,0.011067614907616305
-Soft cutoff,B,4,5,continuous,0.9999,0.99999,0.0027555782323138256
-Soft cutoff,B,4,5,continuous,0.99999,0.999999,0.0003070385744987272
-Soft cutoff,B,4,5,continuous,0.999999,0.9999999,3.104375657236797e-05
-Soft cutoff,B,4,5,continuous,0.9999999,1.0,3.4531510226578416e-06
-Soft cutoff,B,5,6,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,5,6,continuous,0.0,0.1,5.606760851604702e-302
-Soft cutoff,B,5,6,continuous,0.1,0.5,5.606760851604702e-302
-Soft cutoff,B,5,6,continuous,0.5,0.9,5.106130015160245e-131
-Soft cutoff,B,5,6,continuous,0.9,0.99,1.425960523281195e-16
-Soft cutoff,B,5,6,continuous,0.99,0.999,0.000525830951858674
-Soft cutoff,B,5,6,continuous,0.999,0.9999,0.031836060143804364
-Soft cutoff,B,5,6,continuous,0.9999,0.99999,0.02066228224532045
-Soft cutoff,B,5,6,continuous,0.99999,0.999999,0.0027384251667217532
-Soft cutoff,B,5,6,continuous,0.999999,0.9999999,0.00028205270190364044
-Soft cutoff,B,5,6,continuous,0.9999999,1.0,3.143329157608533e-05
-Soft cutoff,B,6,7,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,6,7,continuous,0.0,0.1,1.4299930370653299e-301
-Soft cutoff,B,6,7,continuous,0.1,0.5,1.4299930370653299e-301
-Soft cutoff,B,6,7,continuous,0.5,0.9,1.4299930370653299e-301
-Soft cutoff,B,6,7,continuous,0.9,0.99,7.576939431173752e-39
-Soft cutoff,B,6,7,continuous,0.99,0.999,3.176839061160183e-06
-Soft cutoff,B,6,7,continuous,0.999,0.9999,0.034210737085054864
-Soft cutoff,B,6,7,continuous,0.9999,0.99999,0.0887816573518839
-Soft cutoff,B,6,7,continuous,0.99999,0.999999,0.017887264849417554
-Soft cutoff,B,6,7,continuous,0.999999,0.9999999,0.0019376799336088002
-Soft cutoff,B,6,7,continuous,0.9999999,1.0,0.00021706825469833317
-Soft cutoff,B,7,8,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,7,8,continuous,0.0,0.1,2.1418862737617974e-301
-Soft cutoff,B,7,8,continuous,0.1,0.5,2.1418862737617974e-301
-Soft cutoff,B,7,8,continuous,0.5,0.9,2.1418862737617974e-301
-Soft cutoff,B,7,8,continuous,0.9,0.99,8.178761711246671e-104
-Soft cutoff,B,7,8,continuous,0.99,0.999,7.108684235733178e-13
-Soft cutoff,B,7,8,continuous,0.999,0.9999,0.0062000803885455995
-Soft cutoff,B,7,8,continuous,0.9999,0.99999,0.13601135883762153
-Soft cutoff,B,7,8,continuous,0.99999,0.999999,0.06317579229741681
-Soft cutoff,B,7,8,continuous,0.999999,0.9999999,0.00783975302217602
-Soft cutoff,B,7,8,continuous,0.9999999,1.0,0.0008910675225689655
-Soft cutoff,B,8,9,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,8,9,continuous,0.0,0.1,1.5829662248187232e-301
-Soft cutoff,B,8,9,continuous,0.1,0.5,1.5829662248187232e-301
-Soft cutoff,B,8,9,continuous,0.5,0.9,1.5829662248187232e-301
-Soft cutoff,B,8,9,continuous,0.9,0.99,1.9964458332141213e-298
-Soft cutoff,B,8,9,continuous,0.99,0.999,8.915024061246417e-33
-Soft cutoff,B,8,9,continuous,0.999,0.9999,2.671310689760712e-05
-Soft cutoff,B,8,9,continuous,0.9999,0.99999,0.052920754306815955
-Soft cutoff,B,8,9,continuous,0.99999,0.999999,0.08814393917595545
-Soft cutoff,B,8,9,continuous,0.999999,0.9999999,0.015389327541784245
-Soft cutoff,B,8,9,continuous,0.9999999,1.0,0.0018210887109769186
-Soft cutoff,B,9,10,zero_atom,0.0,0.0,0.0
-Soft cutoff,B,9,10,continuous,0.0,0.1,5.249731598309229e-302
-Soft cutoff,B,9,10,continuous,0.1,0.5,5.249731598309229e-302
-Soft cutoff,B,9,10,continuous,0.5,0.9,5.249731598309229e-302
-Soft cutoff,B,9,10,continuous,0.9,0.99,5.249731598309229e-302
-Soft cutoff,B,9,10,continuous,0.99,0.999,4.972502768781524e-93
-Soft cutoff,B,9,10,continuous,0.999,0.9999,5.048635599432552e-12
-Soft cutoff,B,9,10,continuous,0.9999,0.99999,0.002983952012270001
-Soft cutoff,B,9,10,continuous,0.99999,0.999999,0.03512726694024795
-Soft cutoff,B,9,10,continuous,0.999999,0.9999999,0.012705687375136153
-Soft cutoff,B,9,10,continuous,0.9999999,1.0,0.0016787172980516354
-Soft cutoff,C,-1,0,zero_atom,0.0,0.0,0.5008309763080714
-Soft cutoff,C,-1,0,continuous,0.0,0.1,5.131333735626081e-06
-Soft cutoff,C,-1,0,continuous,0.1,0.5,2.328124018473275e-05
-Soft cutoff,C,-1,0,continuous,0.5,0.9,2.8633423058493682e-05
-Soft cutoff,C,-1,0,continuous,0.9,0.99,7.33267308923441e-06
-Soft cutoff,C,-1,0,continuous,0.99,0.999,7.532850234687095e-07
-Soft cutoff,C,-1,0,continuous,0.999,0.9999,7.553312469635762e-08
-Soft cutoff,C,-1,0,continuous,0.9999,0.99999,7.555363220282904e-09
-Soft cutoff,C,-1,0,continuous,0.99999,0.999999,7.555568340652646e-10
-Soft cutoff,C,-1,0,continuous,0.999999,0.9999999,7.555588854210228e-11
-Soft cutoff,C,-1,0,continuous,0.9999999,1.0,8.395101023550862e-12
-Soft cutoff,C,0,1,zero_atom,0.0,0.0,0.343085846431824
-Soft cutoff,C,0,1,continuous,0.0,0.1,3.8057831358186747e-06
-Soft cutoff,C,0,1,continuous,0.1,0.5,2.809261004851082e-05
-Soft cutoff,C,0,1,continuous,0.5,0.9,9.915539468914032e-05
-Soft cutoff,C,0,1,continuous,0.9,0.99,5.754566843865291e-05
-Soft cutoff,C,0,1,continuous,0.99,0.999,7.3450601532515755e-06
-Soft cutoff,C,0,1,continuous,0.999,0.9999,7.539487984775192e-07
-Soft cutoff,C,0,1,continuous,0.9999,0.99999,7.559348900999613e-08
-Soft cutoff,C,0,1,continuous,0.99999,0.999999,7.561339248348634e-09
-Soft cutoff,C,0,1,continuous,0.999999,0.9999999,7.561538326784696e-10
-Soft cutoff,C,0,1,continuous,0.9999999,1.0,8.401731590054667e-11
-Soft cutoff,C,1,2,zero_atom,0.0,0.0,4.234538287447197e-05
-Soft cutoff,C,1,2,continuous,0.0,0.1,7.872572271591876e-10
-Soft cutoff,C,1,2,continuous,0.1,0.5,1.3036158328665515e-07
-Soft cutoff,C,1,2,continuous,0.5,0.9,2.509526214756177e-05
-Soft cutoff,C,1,2,continuous,0.9,0.99,0.00015503099419054067
-Soft cutoff,C,1,2,continuous,0.99,0.999,6.011137757146867e-05
-Soft cutoff,C,1,2,continuous,0.999,0.9999,7.377564147476568e-06
-Soft cutoff,C,1,2,continuous,0.9999,0.99999,7.538428729296499e-07
-Soft cutoff,C,1,2,continuous,0.99999,0.999999,7.554792436048491e-08
-Soft cutoff,C,1,2,continuous,0.999999,0.9999999,7.556431619614162e-09
-Soft cutoff,C,1,2,continuous,0.9999999,1.0,8.396219130096038e-10
-Soft cutoff,C,2,3,zero_atom,0.0,0.0,3.4697850056182543e-44
-Soft cutoff,C,2,3,continuous,0.0,0.1,3.3251221749950534e-30
-Soft cutoff,C,2,3,continuous,0.1,0.5,1.0049867420998278e-19
-Soft cutoff,C,2,3,continuous,0.5,0.9,1.6177409210522883e-08
-Soft cutoff,C,2,3,continuous,0.9,0.99,7.636674885713657e-05
-Soft cutoff,C,2,3,continuous,0.99,0.999,0.0002678395001600339
-Soft cutoff,C,2,3,continuous,0.999,0.9999,6.670186197876478e-05
-Soft cutoff,C,2,3,continuous,0.9999,0.99999,7.466060299013877e-06
-Soft cutoff,C,2,3,continuous,0.99999,0.999999,7.552655929907015e-07
-Soft cutoff,C,2,3,continuous,0.999999,0.9999999,7.561390513051625e-08
-Soft cutoff,C,2,3,continuous,0.9999999,1.0,8.402526169877797e-09
-Soft cutoff,C,3,4,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,3,4,continuous,0.0,0.1,1.275214797977195e-228
-Soft cutoff,C,3,4,continuous,0.1,0.5,8.192499340923899e-76
-Soft cutoff,C,3,4,continuous,0.5,0.9,5.4061633618266e-19
-Soft cutoff,C,3,4,continuous,0.9,0.99,4.609167531606668e-06
-Soft cutoff,C,3,4,continuous,0.99,0.999,0.0005568206181902252
-Soft cutoff,C,3,4,continuous,0.999,0.9999,0.0005002759572548756
-Soft cutoff,C,3,4,continuous,0.9999,0.99999,7.227334319090288e-05
-Soft cutoff,C,3,4,continuous,0.99999,0.999999,7.517070122438169e-06
-Soft cutoff,C,3,4,continuous,0.999999,0.9999999,7.546873134622589e-07
-Soft cutoff,C,3,4,continuous,0.9999999,1.0,8.388769011054492e-08
-Soft cutoff,C,4,5,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,4,5,continuous,0.0,0.1,3.978552461616669e-303
-Soft cutoff,C,4,5,continuous,0.1,0.5,2.1531627315723266e-271
-Soft cutoff,C,4,5,continuous,0.5,0.9,1.0351525067468883e-48
-Soft cutoff,C,4,5,continuous,0.9,0.99,3.637733349613098e-09
-Soft cutoff,C,4,5,continuous,0.99,0.999,0.0005718957286882404
-Soft cutoff,C,4,5,continuous,0.999,0.9999,0.0026602206047044927
-Soft cutoff,C,4,5,continuous,0.9999,0.99999,0.0006623329464085251
-Soft cutoff,C,4,5,continuous,0.99999,0.999999,7.380003272055716e-05
-Soft cutoff,C,4,5,continuous,0.999999,0.9999999,7.461701691880624e-06
-Soft cutoff,C,4,5,continuous,0.9999999,1.0,8.300020897284052e-07
-Soft cutoff,C,5,6,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,5,6,continuous,0.0,0.1,1.347645438298116e-302
-Soft cutoff,C,5,6,continuous,0.1,0.5,1.347645438298116e-302
-Soft cutoff,C,5,6,continuous,0.5,0.9,1.227313417571274e-131
-Soft cutoff,C,5,6,continuous,0.9,0.99,3.427449904240331e-17
-Soft cutoff,C,5,6,continuous,0.99,0.999,0.0001263891402440469
-Soft cutoff,C,5,6,continuous,0.999,0.9999,0.0076521404000855515
-Soft cutoff,C,5,6,continuous,0.9999,0.99999,0.004966402375582804
-Soft cutoff,C,5,6,continuous,0.99999,0.999999,0.0006582100221016378
-Soft cutoff,C,5,6,continuous,0.999999,0.9999999,6.779440877548924e-05
-Soft cutoff,C,5,6,continuous,0.9999999,1.0,7.5553306310687276e-06
-Soft cutoff,C,6,7,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,6,7,continuous,0.0,0.1,3.437142486017754e-302
-Soft cutoff,C,6,7,continuous,0.1,0.5,3.437142486017754e-302
-Soft cutoff,C,6,7,continuous,0.5,0.9,3.437142486017754e-302
-Soft cutoff,C,6,7,continuous,0.9,0.99,1.821199107816405e-39
-Soft cutoff,C,6,7,continuous,0.99,0.999,7.635875298220469e-07
-Soft cutoff,C,6,7,continuous,0.999,0.9999,0.008222919613254958
-Soft cutoff,C,6,7,continuous,0.9999,0.99999,0.021339628834101062
-Soft cutoff,C,6,7,continuous,0.99999,0.999999,0.004299397016558777
-Soft cutoff,C,6,7,continuous,0.999999,0.9999999,0.0004657422694713862
-Soft cutoff,C,6,7,continuous,0.9999999,1.0,5.217469604750798e-05
-Soft cutoff,C,7,8,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,7,8,continuous,0.0,0.1,5.148254656451584e-302
-Soft cutoff,C,7,8,continuous,0.1,0.5,5.148254656451584e-302
-Soft cutoff,C,7,8,continuous,0.5,0.9,5.148254656451584e-302
-Soft cutoff,C,7,8,continuous,0.9,0.99,1.965853583345589e-104
-Soft cutoff,C,7,8,continuous,0.99,0.999,1.7086489215686225e-13
-Soft cutoff,C,7,8,continuous,0.999,0.9999,0.001490256187815407
-Soft cutoff,C,7,8,continuous,0.9999,0.99999,0.03269179694757057
-Soft cutoff,C,7,8,continuous,0.99999,0.999999,0.01518498301494626
-Soft cutoff,C,7,8,continuous,0.999999,0.9999999,0.0018843691887974016
-Soft cutoff,C,7,8,continuous,0.9999999,1.0,0.00021417768900593978
-Soft cutoff,C,8,9,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,8,9,continuous,0.0,0.1,3.804830040586412e-302
-Soft cutoff,C,8,9,continuous,0.1,0.5,3.804830040586412e-302
-Soft cutoff,C,8,9,continuous,0.5,0.9,3.804830040586412e-302
-Soft cutoff,C,8,9,continuous,0.9,0.99,4.798672872181177e-299
-Soft cutoff,C,8,9,continuous,0.99,0.999,2.142822179586648e-33
-Soft cutoff,C,8,9,continuous,0.999,0.9999,6.420783337499891e-06
-Soft cutoff,C,8,9,continuous,0.9999,0.99999,0.012720074035699948
-Soft cutoff,C,8,9,continuous,0.99999,0.999999,0.021186346392874093
-Soft cutoff,C,8,9,continuous,0.999999,0.9999999,0.00369899084499481
-Soft cutoff,C,8,9,continuous,0.9999999,1.0,0.0004377183117025284
-Soft cutoff,C,9,10,zero_atom,0.0,0.0,0.0
-Soft cutoff,C,9,10,continuous,0.0,0.1,1.2618296067908888e-302
-Soft cutoff,C,9,10,continuous,0.1,0.5,1.2618296067908888e-302
-Soft cutoff,C,9,10,continuous,0.5,0.9,1.2618296067908888e-302
-Soft cutoff,C,9,10,continuous,0.9,0.99,1.2618296067908888e-302
-Soft cutoff,C,9,10,continuous,0.99,0.999,1.1951946677653001e-93
-Soft cutoff,C,9,10,continuous,0.999,0.9999,1.2134940146871893e-12
-Soft cutoff,C,9,10,continuous,0.9999,0.99999,0.0007172250473792223
-Soft cutoff,C,9,10,continuous,0.99999,0.999999,0.008443217448512454
-Soft cutoff,C,9,10,continuous,0.999999,0.9999999,0.0030539489885043915
-Soft cutoff,C,9,10,continuous,0.9999999,1.0,0.0004034978071632806
-Soft cutoff,Uniform,-1,0,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,-1,0,continuous,0.0,0.1,3.28845576756686e-05
-Soft cutoff,Uniform,-1,0,continuous,0.1,0.5,0.0001491996671938405
-Soft cutoff,Uniform,-1,0,continuous,0.5,0.9,0.00018349955402071876
-Soft cutoff,Uniform,-1,0,continuous,0.9,0.99,4.699201485290474e-05
-Soft cutoff,Uniform,-1,0,continuous,0.99,0.999,4.827486590569957e-06
-Soft cutoff,Uniform,-1,0,continuous,0.999,0.9999,4.840599975510616e-07
-Soft cutoff,Uniform,-1,0,continuous,0.9999,0.99999,4.8419142152659865e-08
-Soft cutoff,Uniform,-1,0,continuous,0.99999,0.999999,4.842045668275609e-09
-Soft cutoff,Uniform,-1,0,continuous,0.999999,0.9999999,4.842058814551063e-10
-Soft cutoff,Uniform,-1,0,continuous,0.9999999,1.0,5.3800668213278707e-11
-Soft cutoff,Uniform,0,1,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,0,1,continuous,0.0,0.1,2.4389661923957123e-05
-Soft cutoff,Uniform,0,1,continuous,0.1,0.5,0.0001800337111161618
-Soft cutoff,Uniform,0,1,continuous,0.5,0.9,0.0006354451812148364
-Soft cutoff,Uniform,0,1,continuous,0.9,0.99,0.0003687859629198126
-Soft cutoff,Uniform,0,1,continuous,0.99,0.999,4.7071398331370896e-05
-Soft cutoff,Uniform,0,1,continuous,0.999,0.9999,4.831740445159324e-06
-Soft cutoff,Uniform,0,1,continuous,0.9999,0.99999,4.844468470244482e-07
-Soft cutoff,Uniform,0,1,continuous,0.99999,0.999999,4.845744000069e-08
-Soft cutoff,Uniform,0,1,continuous,0.999999,0.9999999,4.845871581057685e-09
-Soft cutoff,Uniform,0,1,continuous,0.9999999,1.0,5.384316072260486e-10
-Soft cutoff,Uniform,1,2,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,1,2,continuous,0.0,0.1,5.045200142092207e-09
-Soft cutoff,Uniform,1,2,continuous,0.1,0.5,8.354325064686984e-07
-Soft cutoff,Uniform,1,2,continuous,0.5,0.9,0.00016082497027000104
-Soft cutoff,Uniform,1,2,continuous,0.9,0.99,0.0009935283753967424
-Soft cutoff,Uniform,1,2,continuous,0.99,0.999,0.0003852285126162563
-Soft cutoff,Uniform,1,2,continuous,0.999,0.9999,4.727970274652913e-05
-Soft cutoff,Uniform,1,2,continuous,0.9999,0.99999,4.831061612916539e-06
-Soft cutoff,Uniform,1,2,continuous,0.99999,0.999999,4.84154842367955e-07
-Soft cutoff,Uniform,1,2,continuous,0.999999,0.9999999,4.842598907418933e-08
-Soft cutoff,Uniform,1,2,continuous,0.9999999,1.0,5.380783368741599e-09
-Soft cutoff,Uniform,2,3,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,2,3,continuous,0.0,0.1,2.1309308179100164e-29
-Soft cutoff,Uniform,2,3,continuous,0.1,0.5,6.440536941577776e-19
-Soft cutoff,Uniform,2,3,continuous,0.5,0.9,1.0367420511607469e-07
-Soft cutoff,Uniform,2,3,continuous,0.9,0.99,0.0004894023438507456
-Soft cutoff,Uniform,2,3,continuous,0.99,0.999,0.0017164705989952986
-Soft cutoff,Uniform,2,3,continuous,0.999,0.9999,0.0004274641526600199
-Soft cutoff,Uniform,2,3,continuous,0.9999,0.99999,4.784683732580987e-05
-Soft cutoff,Uniform,2,3,continuous,0.99999,0.999999,4.840179226838073e-06
-Soft cutoff,Uniform,2,3,continuous,0.999999,0.9999999,4.845776853458959e-07
-Soft cutoff,Uniform,2,3,continuous,0.9999999,1.0,5.38482528501818e-08
-Soft cutoff,Uniform,3,4,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,3,4,continuous,0.0,0.1,8.172314788609362e-228
-Soft cutoff,Uniform,3,4,continuous,0.1,0.5,5.250227932243785e-75
-Soft cutoff,Uniform,3,4,continuous,0.5,0.9,3.4645825049689972e-18
-Soft cutoff,Uniform,3,4,continuous,0.9,0.99,2.953821430042792e-05
-Soft cutoff,Uniform,3,4,continuous,0.99,0.999,0.003568428926528159
-Soft cutoff,Uniform,3,4,continuous,0.999,0.9999,0.003206057999283694
-Soft cutoff,Uniform,3,4,continuous,0.9999,0.99999,0.00046316943021533063
-Soft cutoff,Uniform,3,4,continuous,0.99999,0.999999,4.8173737809552644e-05
-Soft cutoff,Uniform,3,4,continuous,0.999999,0.9999999,4.836473276789707e-06
-Soft cutoff,Uniform,3,4,continuous,0.9999999,1.0,5.376008901089819e-07
-Soft cutoff,Uniform,4,5,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,4,5,continuous,0.0,0.1,2.5496867798980434e-302
-Soft cutoff,Uniform,4,5,continuous,0.1,0.5,1.3798713488443802e-270
-Soft cutoff,Uniform,4,5,continuous,0.5,0.9,6.633856627740399e-48
-Soft cutoff,Uniform,4,5,continuous,0.9,0.99,2.3312701591306533e-08
-Soft cutoff,Uniform,4,5,continuous,0.99,0.999,0.003665038963251598
-Soft cutoff,Uniform,4,5,continuous,0.999,0.9999,0.017048233931471875
-Soft cutoff,Uniform,4,5,continuous,0.9999,0.99999,0.004244613018531173
-Soft cutoff,Uniform,4,5,continuous,0.99999,0.999999,0.00047295334069111846
-Soft cutoff,Uniform,4,5,continuous,0.999999,0.9999999,4.781890484761928e-05
-Soft cutoff,Uniform,4,5,continuous,0.9999999,1.0,5.319133971173869e-06
-Soft cutoff,Uniform,5,6,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,5,6,continuous,0.0,0.1,8.63649226991059e-302
-Soft cutoff,Uniform,5,6,continuous,0.1,0.5,8.63649226991059e-302
-Soft cutoff,Uniform,5,6,continuous,0.5,0.9,7.865335007550462e-131
-Soft cutoff,Uniform,5,6,continuous,0.9,0.99,2.1965083516966771e-16
-Soft cutoff,Uniform,5,6,continuous,0.99,0.999,0.0008099747913641436
-Soft cutoff,Uniform,5,6,continuous,0.999,0.9999,0.049039346355869894
-Soft cutoff,Uniform,5,6,continuous,0.9999,0.99999,0.031827582023468526
-Soft cutoff,Uniform,5,6,continuous,0.99999,0.999999,0.0042181909323548376
-Soft cutoff,Uniform,5,6,continuous,0.999999,0.9999999,0.00043446582512985163
-Soft cutoff,Uniform,5,6,continuous,0.9999999,1.0,4.841893330210591e-05
-Soft cutoff,Uniform,6,7,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,6,7,continuous,0.0,0.1,2.2027199193106265e-301
-Soft cutoff,Uniform,6,7,continuous,0.1,0.5,2.2027199193106265e-301
-Soft cutoff,Uniform,6,7,continuous,0.5,0.9,2.2027199193106265e-301
-Soft cutoff,Uniform,6,7,continuous,0.9,0.99,1.1671298376884383e-38
-Soft cutoff,Uniform,6,7,continuous,0.99,0.999,4.89351101654484e-06
-Soft cutoff,Uniform,6,7,continuous,0.999,0.9999,0.05269723004120223
-Soft cutoff,Uniform,6,7,continuous,0.9999,0.99999,0.13675669744500377
-Soft cutoff,Uniform,6,7,continuous,0.99999,0.999999,0.027553025479519735
-Soft cutoff,Uniform,6,7,continuous,0.999999,0.9999999,0.0029847461325880594
-Soft cutoff,Uniform,6,7,continuous,0.9999999,1.0,0.00033436566198620374
-Soft cutoff,Uniform,7,8,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,7,8,continuous,0.0,0.1,3.299299673371474e-301
-Soft cutoff,Uniform,7,8,continuous,0.1,0.5,3.299299673371474e-301
-Soft cutoff,Uniform,7,8,continuous,0.5,0.9,3.299299673371474e-301
-Soft cutoff,Uniform,7,8,continuous,0.9,0.99,1.2598328012582528e-103
-Soft cutoff,Uniform,7,8,continuous,0.99,0.999,1.0950011615632466e-12
-Soft cutoff,Uniform,7,8,continuous,0.999,0.9999,0.00955042452598504
-Soft cutoff,Uniform,7,8,continuous,0.9999,0.99999,0.2095079637443348
-Soft cutoff,Uniform,7,8,continuous,0.99999,0.999999,0.09731416342931001
-Soft cutoff,Uniform,7,8,continuous,0.999999,0.9999999,0.012076128831971279
-Soft cutoff,Uniform,7,8,continuous,0.9999999,1.0,0.001372574642350347
-Soft cutoff,Uniform,8,9,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,8,9,continuous,0.0,0.1,2.438355393785633e-301
-Soft cutoff,Uniform,8,9,continuous,0.1,0.5,2.438355393785633e-301
-Soft cutoff,Uniform,8,9,continuous,0.5,0.9,2.438355393785633e-301
-Soft cutoff,Uniform,8,9,continuous,0.9,0.99,3.0752674248472854e-298
-Soft cutoff,Uniform,8,9,continuous,0.99,0.999,1.373244524402804e-32
-Soft cutoff,Uniform,8,9,continuous,0.999,0.9999,4.114809732975301e-05
-Soft cutoff,Uniform,8,9,continuous,0.9999,0.99999,0.08151759948131944
-Soft cutoff,Uniform,8,9,continuous,0.99999,0.999999,0.1357743748094287
-Soft cutoff,Uniform,8,9,continuous,0.999999,0.9999999,0.023705275090465446
-Soft cutoff,Uniform,8,9,continuous,0.9999999,1.0,0.002805152385030327
-Soft cutoff,Uniform,9,10,zero_atom,0.0,0.0,0.0
-Soft cutoff,Uniform,9,10,continuous,0.0,0.1,8.08653473331693e-302
-Soft cutoff,Uniform,9,10,continuous,0.1,0.5,8.08653473331693e-302
-Soft cutoff,Uniform,9,10,continuous,0.5,0.9,8.08653473331693e-302
-Soft cutoff,Uniform,9,10,continuous,0.9,0.99,8.08653473331693e-302
-Soft cutoff,Uniform,9,10,continuous,0.99,0.999,7.659499461689975e-93
-Soft cutoff,Uniform,9,10,continuous,0.999,0.9999,7.776772272285389e-12
-Soft cutoff,Uniform,9,10,continuous,0.9999,0.99999,0.004596393384672039
-Soft cutoff,Uniform,9,10,continuous,0.99999,0.999999,0.05410902612436348
-Soft cutoff,Uniform,9,10,continuous,0.999999,0.9999999,0.01957147338785773
-Soft cutoff,Uniform,9,10,continuous,0.9999999,1.0,0.002585847577900282
+mu_prior,q_prior,log10_mu_lo,log10_mu_hi,q_bin,q_lo,q_hi,posterior_probability,unresolved
+Log-uniform,A,-1,0,zero_atom,0.0,0.0,0.0017187258330801415,False
+Log-uniform,A,-1,0,continuous,0.0,0.1,1.779240452492987e-06,False
+Log-uniform,A,-1,0,continuous,0.1,0.5,8.070597296120084e-06,False
+Log-uniform,A,-1,0,continuous,0.5,0.9,9.924595215738275e-06,False
+Log-uniform,A,-1,0,continuous,0.9,0.99,2.5415545685661055e-06,False
+Log-uniform,A,-1,0,continuous,0.99,0.999,2.610982575618669e-07,False
+Log-uniform,A,-1,0,continuous,0.999,0.9999,2.6180912885705874e-08,False
+Log-uniform,A,-1,0,continuous,0.9999,0.99999,2.6188040040693176e-09,False
+Log-uniform,A,-1,0,continuous,0.99999,0.999999,2.618875297475512e-10,False
+Log-uniform,A,-1,0,continuous,0.999999,0.9999999,2.6188824239695692e-11,False
+Log-uniform,A,-1,0,continuous,0.9999999,1.0,2.9098701469781772e-12,False
+Log-uniform,A,0,1,zero_atom,0.0,0.0,0.0011773842576285193,False
+Log-uniform,A,0,1,continuous,0.0,0.1,1.321037308972368e-06,False
+Log-uniform,A,0,1,continuous,0.1,0.5,9.738029086724532e-06,False
+Log-uniform,A,0,1,continuous,0.5,0.9,3.436791170958161e-05,False
+Log-uniform,A,0,1,continuous,0.9,0.99,1.994576173936885e-05,False
+Log-uniform,A,0,1,continuous,0.99,0.999,2.5467427148551135e-06,False
+Log-uniform,A,0,1,continuous,0.999,0.9999,2.6129711062964675e-07,False
+Log-uniform,A,0,1,continuous,0.9999,0.99999,2.6185105102353082e-08,False
+Log-uniform,A,0,1,continuous,0.99999,0.999999,2.6188500436415478e-09,False
+Log-uniform,A,0,1,continuous,0.999999,0.9999999,2.618879924625116e-10,False
+Log-uniform,A,0,1,continuous,0.9999999,1.0,2.909869894239131e-11,False
+Log-uniform,A,1,2,zero_atom,0.0,0.0,1.453186943202725e-07,False
+Log-uniform,A,1,2,continuous,0.0,0.1,,True
+Log-uniform,A,1,2,continuous,0.1,0.5,4.518418191476964e-08,False
+Log-uniform,A,1,2,continuous,0.5,0.9,8.698182918425051e-06,False
+Log-uniform,A,1,2,continuous,0.9,0.99,5.37347647101817e-05,False
+Log-uniform,A,1,2,continuous,0.99,0.999,2.0835000520840843e-05,False
+Log-uniform,A,1,2,continuous,0.999,0.9999,2.5575065066651836e-06,False
+Log-uniform,A,1,2,continuous,0.9999,0.99999,2.612869759900065e-07,False
+Log-uniform,A,1,2,continuous,0.99999,0.999999,2.618312947123457e-08,False
+Log-uniform,A,1,2,continuous,0.999999,0.9999999,2.618832735828339e-09,False
+Log-uniform,A,1,2,continuous,0.9999999,1.0,2.909865193498908e-10,False
+Log-uniform,A,2,3,zero_atom,0.0,0.0,1.1907432157621507e-46,False
+Log-uniform,A,2,3,continuous,0.0,0.1,,True
+Log-uniform,A,2,3,continuous,0.1,0.5,3.483351207097754e-20,False
+Log-uniform,A,2,3,continuous,0.5,0.9,5.6071988238112855e-09,False
+Log-uniform,A,2,3,continuous,0.9,0.99,2.646931721670181e-05,False
+Log-uniform,A,2,3,continuous,0.99,0.999,9.283580388380436e-05,False
+Log-uniform,A,2,3,continuous,0.999,0.9999,2.3119576391226953e-05,False
+Log-uniform,A,2,3,continuous,0.9999,0.99999,2.5878169270610106e-06,False
+Log-uniform,A,2,3,continuous,0.99999,0.999999,2.6173350749827583e-07,False
+Log-uniform,A,2,3,continuous,0.999999,0.9999999,2.6187467464482836e-08,False
+Log-uniform,A,2,3,continuous,0.9999999,1.0,2.9098563378933393e-09,False
+Log-uniform,A,3,4,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,3,4,continuous,0.0,0.1,,True
+Log-uniform,A,3,4,continuous,0.1,0.5,,True
+Log-uniform,A,3,4,continuous,0.5,0.9,1.8738776631224175e-19,False
+Log-uniform,A,3,4,continuous,0.9,0.99,1.5977147380996535e-06,False
+Log-uniform,A,3,4,continuous,0.99,0.999,0.00019307789544300528,False
+Log-uniform,A,3,4,continuous,0.999,0.9999,0.00017349634275800693,False
+Log-uniform,A,3,4,continuous,0.9999,0.99999,2.5065351519692316e-05,False
+Log-uniform,A,3,4,continuous,0.99999,0.999999,2.6070292109888378e-06,False
+Log-uniform,A,3,4,continuous,0.999999,0.9999999,2.617460517898062e-07,False
+Log-uniform,A,3,4,continuous,0.9999999,1.0,2.9095722459953596e-08,False
+Log-uniform,A,4,5,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,4,5,continuous,0.0,0.1,,True
+Log-uniform,A,4,5,continuous,0.1,0.5,,True
+Log-uniform,A,4,5,continuous,0.5,0.9,,True
+Log-uniform,A,4,5,continuous,0.9,0.99,1.263179054657836e-09,False
+Log-uniform,A,4,5,continuous,0.99,0.999,0.00019965230889045695,False
+Log-uniform,A,4,5,continuous,0.999,0.9999,0.0009319069495303735,False
+Log-uniform,A,4,5,continuous,0.9999,0.99999,0.00023230191376119046,False
+Log-uniform,A,4,5,continuous,0.99999,0.999999,2.5888120098297975e-05,False
+Log-uniform,A,4,5,continuous,0.999999,0.9999999,2.6167550731552104e-06,False
+Log-uniform,A,4,5,continuous,0.9999999,1.0,2.909156752738814e-07,False
+Log-uniform,A,5,6,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,5,6,continuous,0.0,0.1,,True
+Log-uniform,A,5,6,continuous,0.1,0.5,,True
+Log-uniform,A,5,6,continuous,0.5,0.9,,True
+Log-uniform,A,5,6,continuous,0.9,0.99,1.2179929000939836e-17,False
+Log-uniform,A,5,6,continuous,0.99,0.999,4.59078394858004e-05,False
+Log-uniform,A,5,6,continuous,0.999,0.9999,0.002895433485623305,False
+Log-uniform,A,5,6,continuous,0.9999,0.99999,0.0019060428397672823,False
+Log-uniform,A,5,6,continuous,0.99999,0.999999,0.00025331730978659945,False
+Log-uniform,A,5,6,continuous,0.999999,0.9999999,2.6098952845146897e-05,False
+Log-uniform,A,5,6,continuous,0.9999999,1.0,2.908676441433898e-06,False
+Log-uniform,A,6,7,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,6,7,continuous,0.0,0.1,,True
+Log-uniform,A,6,7,continuous,0.1,0.5,,True
+Log-uniform,A,6,7,continuous,0.5,0.9,,True
+Log-uniform,A,6,7,continuous,0.9,0.99,7.528998998337108e-40,False
+Log-uniform,A,6,7,continuous,0.99,0.999,3.2584332427330566e-07,False
+Log-uniform,A,6,7,continuous,0.999,0.9999,0.0041283865278570475,False
+Log-uniform,A,6,7,continuous,0.9999,0.99999,0.011565173486237496,False
+Log-uniform,A,6,7,continuous,0.99999,0.999999,0.0023871655869579025,False
+Log-uniform,A,6,7,continuous,0.999999,0.9999999,0.00025935252165538335,False
+Log-uniform,A,6,7,continuous,0.9999999,1.0,2.906264579232942e-05,False
+Log-uniform,A,7,8,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,7,8,continuous,0.0,0.1,,True
+Log-uniform,A,7,8,continuous,0.1,0.5,,True
+Log-uniform,A,7,8,continuous,0.5,0.9,,True
+Log-uniform,A,7,8,continuous,0.9,0.99,1.3671971104789034e-104,False
+Log-uniform,A,7,8,continuous,0.99,0.999,1.2227413412382356e-13,False
+Log-uniform,A,7,8,continuous,0.999,0.9999,0.001337993445290169,False
+Log-uniform,A,7,8,continuous,0.9999,0.99999,0.03901245964223991,False
+Log-uniform,A,7,8,continuous,0.99999,0.999999,0.020159785956728883,False
+Log-uniform,A,7,8,continuous,0.999999,0.9999999,0.0025490944206115486,False
+Log-uniform,A,7,8,continuous,0.9999999,1.0,0.00029028520503510634,False
+Log-uniform,A,8,9,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,8,9,continuous,0.0,0.1,,True
+Log-uniform,A,8,9,continuous,0.1,0.5,,True
+Log-uniform,A,8,9,continuous,0.5,0.9,,True
+Log-uniform,A,8,9,continuous,0.9,0.99,,True
+Log-uniform,A,8,9,continuous,0.99,0.999,4.7779551386584774e-33,False
+Log-uniform,A,8,9,continuous,0.999,0.9999,1.6762567435879056e-05,False
+Log-uniform,A,8,9,continuous,0.9999,0.99999,0.05807905668048943,False
+Log-uniform,A,8,9,continuous,0.99999,0.999999,0.12696937202929956,False
+Log-uniform,A,8,9,continuous,0.999999,0.9999999,0.024158058202749084,False
+Log-uniform,A,8,9,continuous,0.9999999,1.0,0.002888296081196189,False
+Log-uniform,A,9,10,zero_atom,0.0,0.0,0.0,False
+Log-uniform,A,9,10,continuous,0.0,0.1,,True
+Log-uniform,A,9,10,continuous,0.1,0.5,,True
+Log-uniform,A,9,10,continuous,0.5,0.9,,True
+Log-uniform,A,9,10,continuous,0.9,0.99,,True
+Log-uniform,A,9,10,continuous,0.99,0.999,1.8398348781830826e-92,False
+Log-uniform,A,9,10,continuous,0.999,0.9999,2.0361799357674182e-11,False
+Log-uniform,A,9,10,continuous,0.9999,0.99999,0.020607203906639282,False
+Log-uniform,A,9,10,continuous,0.99999,0.999999,0.4410267101022121,False
+Log-uniform,A,9,10,continuous,0.999999,0.9999999,0.20594926885796266,False
+Log-uniform,A,9,10,continuous,0.9999999,1.0,0.02844914205592568,False
+Log-uniform,B,-1,0,zero_atom,0.0,0.0,0.016898573542591208,False
+Log-uniform,B,-1,0,continuous,0.0,0.1,1.7335955835247979e-06,False
+Log-uniform,B,-1,0,continuous,0.1,0.5,7.863553129852245e-06,False
+Log-uniform,B,-1,0,continuous,0.5,0.9,9.66998834259195e-06,False
+Log-uniform,B,-1,0,continuous,0.9,0.99,2.4763531928357167e-06,False
+Log-uniform,B,-1,0,continuous,0.99,0.999,2.544000084648799e-07,False
+Log-uniform,B,-1,0,continuous,0.999,0.9999,2.5509264297421357e-08,False
+Log-uniform,B,-1,0,continuous,0.9999,0.99999,2.5516208611435673e-09,False
+Log-uniform,B,-1,0,continuous,0.99999,0.999999,2.551690325579327e-10,False
+Log-uniform,B,-1,0,continuous,0.999999,0.9999999,2.5516972692493666e-11,False
+Log-uniform,B,-1,0,continuous,0.9999999,1.0,2.835219954876731e-12,False
+Log-uniform,B,0,1,zero_atom,0.0,0.0,0.011576083911980723,False
+Log-uniform,B,0,1,continuous,0.0,0.1,1.287147243812459e-06,False
+Log-uniform,B,0,1,continuous,0.1,0.5,9.488208405630441e-06,False
+Log-uniform,B,0,1,continuous,0.5,0.9,3.348623277490129e-05,False
+Log-uniform,B,0,1,continuous,0.9,0.99,1.9434070540021077e-05,False
+Log-uniform,B,0,1,continuous,0.99,0.999,2.481408241736332e-06,False
+Log-uniform,B,0,1,continuous,0.999,0.9999,2.545937601298617e-07,False
+Log-uniform,B,0,1,continuous,0.9999,0.99999,2.5513348966390408e-08,False
+Log-uniform,B,0,1,continuous,0.99999,0.999999,2.5516657196105457e-09,False
+Log-uniform,B,0,1,continuous,0.999999,0.9999999,2.551694834023425e-10,False
+Log-uniform,B,0,1,continuous,0.9999999,1.0,2.8352197086214867e-11,False
+Log-uniform,B,1,2,zero_atom,0.0,0.0,1.428778572952276e-06,False
+Log-uniform,B,1,2,continuous,0.0,0.1,,True
+Log-uniform,B,1,2,continuous,0.1,0.5,4.402502095929299e-08,False
+Log-uniform,B,1,2,continuous,0.5,0.9,8.475038587923483e-06,False
+Log-uniform,B,1,2,continuous,0.9,0.99,5.235624597720433e-05,False
+Log-uniform,B,1,2,continuous,0.99,0.999,2.030049667264347e-05,False
+Log-uniform,B,1,2,continuous,0.999,0.9999,2.4918958978132677e-06,False
+Log-uniform,B,1,2,continuous,0.9999,0.99999,2.545838854856019e-07,False
+Log-uniform,B,1,2,continuous,0.99999,0.999999,2.551142401837288e-08,False
+Log-uniform,B,1,2,continuous,0.999999,0.9999999,2.5516488558142575e-09,False
+Log-uniform,B,1,2,continuous,0.9999999,1.0,2.8352151284746723e-10,False
+Log-uniform,B,2,3,zero_atom,0.0,0.0,1.1707429663658291e-45,False
+Log-uniform,B,2,3,continuous,0.0,0.1,,True
+Log-uniform,B,2,3,continuous,0.1,0.5,3.393988856328705e-20,False
+Log-uniform,B,2,3,continuous,0.5,0.9,5.463351006484043e-09,False
+Log-uniform,B,2,3,continuous,0.9,0.99,2.5790269865715083e-05,False
+Log-uniform,B,2,3,continuous,0.99,0.999,9.04541819406345e-05,False
+Log-uniform,B,2,3,continuous,0.999,0.9999,2.2526463732677083e-05,False
+Log-uniform,B,2,3,continuous,0.9999,0.99999,2.521428730691118e-06,False
+Log-uniform,B,2,3,continuous,0.99999,0.999999,2.5501896161573134e-07,False
+Log-uniform,B,2,3,continuous,0.999999,0.9999999,2.5515650724170864e-08,False
+Log-uniform,B,2,3,continuous,0.9999999,1.0,2.8352065000519754e-09,False
+Log-uniform,B,3,4,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,3,4,continuous,0.0,0.1,,True
+Log-uniform,B,3,4,continuous,0.1,0.5,,True
+Log-uniform,B,3,4,continuous,0.5,0.9,1.825804958685086e-19,False
+Log-uniform,B,3,4,continuous,0.9,0.99,1.5567267537229939e-06,False
+Log-uniform,B,3,4,continuous,0.99,0.999,0.00018812464967692493,False
+Log-uniform,B,3,4,continuous,0.999,0.9999,0.0001690454447242121,False
+Log-uniform,B,3,4,continuous,0.9999,0.99999,2.4422321689657318e-05,False
+Log-uniform,B,3,4,continuous,0.99999,0.999999,2.5401481401560037e-06,False
+Log-uniform,B,3,4,continuous,0.999999,0.9999999,2.5503118409435416e-07,False
+Log-uniform,B,3,4,continuous,0.9999999,1.0,2.834929696284973e-08,False
+Log-uniform,B,4,5,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,4,5,continuous,0.0,0.1,,True
+Log-uniform,B,4,5,continuous,0.1,0.5,,True
+Log-uniform,B,4,5,continuous,0.5,0.9,,True
+Log-uniform,B,4,5,continuous,0.9,0.99,1.2307732927764496e-09,False
+Log-uniform,B,4,5,continuous,0.99,0.999,0.00019453040225567213,False
+Log-uniform,B,4,5,continuous,0.999,0.9999,0.0009079996858762349,False
+Log-uniform,B,4,5,continuous,0.9999,0.99999,0.0002263424098617416,False
+Log-uniform,B,4,5,continuous,0.99999,0.999999,2.5223982854754603e-05,False
+Log-uniform,B,4,5,continuous,0.999999,0.9999999,2.54962449377306e-06,False
+Log-uniform,B,4,5,continuous,0.9999999,1.0,2.834524862147168e-07,False
+Log-uniform,B,5,6,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,5,6,continuous,0.0,0.1,,True
+Log-uniform,B,5,6,continuous,0.1,0.5,,True
+Log-uniform,B,5,6,continuous,0.5,0.9,,True
+Log-uniform,B,5,6,continuous,0.9,0.99,1.1867463497746731e-17,False
+Log-uniform,B,5,6,continuous,0.99,0.999,4.473011372366073e-05,False
+Log-uniform,B,5,6,continuous,0.999,0.9999,0.002821153653534166,False
+Log-uniform,B,5,6,continuous,0.9999,0.99999,0.0018571449656508128,False
+Log-uniform,B,5,6,continuous,0.99999,0.999999,0.0002468186741489134,False
+Log-uniform,B,5,6,continuous,0.999999,0.9999999,2.5429406870540423e-05,False
+Log-uniform,B,5,6,continuous,0.9999999,1.0,2.8340568728117463e-06,False
+Log-uniform,B,6,7,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,6,7,continuous,0.0,0.1,,True
+Log-uniform,B,6,7,continuous,0.1,0.5,,True
+Log-uniform,B,6,7,continuous,0.5,0.9,,True
+Log-uniform,B,6,7,continuous,0.9,0.99,7.3358490661516044e-40,False
+Log-uniform,B,6,7,continuous,0.99,0.999,3.174840967052865e-07,False
+Log-uniform,B,6,7,continuous,0.999,0.9999,0.004022476355991273,False
+Log-uniform,B,6,7,continuous,0.9999,0.99999,0.011268479002007425,False
+Log-uniform,B,6,7,continuous,0.99999,0.999999,0.0023259249265011376,False
+Log-uniform,B,6,7,continuous,0.999999,0.9999999,0.0002526990578973273,False
+Log-uniform,B,6,7,continuous,0.9999999,1.0,2.831706884841436e-05,False
+Log-uniform,B,7,8,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,7,8,continuous,0.0,0.1,,True
+Log-uniform,B,7,8,continuous,0.1,0.5,,True
+Log-uniform,B,7,8,continuous,0.5,0.9,,True
+Log-uniform,B,7,8,continuous,0.9,0.99,1.332122855689981e-104,False
+Log-uniform,B,7,8,continuous,0.99,0.999,1.1913729737842436e-13,False
+Log-uniform,B,7,8,continuous,0.999,0.9999,0.0013036683851753354,False
+Log-uniform,B,7,8,continuous,0.9999,0.99999,0.03801162886301512,False
+Log-uniform,B,7,8,continuous,0.99999,0.999999,0.01964260415191307,False
+Log-uniform,B,7,8,continuous,0.999999,0.9999999,0.002483699616523474,False
+Log-uniform,B,7,8,continuous,0.9999999,1.0,0.0002828381901425065,False
+Log-uniform,B,8,9,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,8,9,continuous,0.0,0.1,,True
+Log-uniform,B,8,9,continuous,0.1,0.5,,True
+Log-uniform,B,8,9,continuous,0.5,0.9,,True
+Log-uniform,B,8,9,continuous,0.9,0.99,,True
+Log-uniform,B,8,9,continuous,0.99,0.999,4.655380848076012e-33,False
+Log-uniform,B,8,9,continuous,0.999,0.9999,1.633253832255203e-05,False
+Log-uniform,B,8,9,continuous,0.9999,0.99999,0.056589088908981934,False
+Log-uniform,B,8,9,continuous,0.99999,0.999999,0.12371208303211524,False
+Log-uniform,B,8,9,continuous,0.999999,0.9999999,0.023538304194995193,False
+Log-uniform,B,8,9,continuous,0.9999999,1.0,0.002814199353020516,False
+Log-uniform,B,9,10,zero_atom,0.0,0.0,0.0,False
+Log-uniform,B,9,10,continuous,0.0,0.1,,True
+Log-uniform,B,9,10,continuous,0.1,0.5,,True
+Log-uniform,B,9,10,continuous,0.5,0.9,,True
+Log-uniform,B,9,10,continuous,0.9,0.99,,True
+Log-uniform,B,9,10,continuous,0.99,0.999,1.7926355118354346e-92,False
+Log-uniform,B,9,10,continuous,0.999,0.9999,1.9839435074456956e-11,False
+Log-uniform,B,9,10,continuous,0.9999,0.99999,0.020078543982792917,False
+Log-uniform,B,9,10,continuous,0.99999,0.999999,0.4297125527796979,False
+Log-uniform,B,9,10,continuous,0.999999,0.9999999,0.20066581918260007,False
+Log-uniform,B,9,10,continuous,0.9999999,1.0,0.027719304017688268,False
+Log-uniform,C,-1,0,zero_atom,0.0,0.0,0.13460597951132738,False
+Log-uniform,C,-1,0,continuous,0.0,0.1,1.379656649166314e-06,False
+Log-uniform,C,-1,0,continuous,0.1,0.5,6.258093562752804e-06,False
+Log-uniform,C,-1,0,continuous,0.5,0.9,7.695718563779377e-06,False
+Log-uniform,C,-1,0,continuous,0.9,0.99,1.9707694116487446e-06,False
+Log-uniform,C,-1,0,continuous,0.99,0.999,2.0246051995177893e-07,False
+Log-uniform,C,-1,0,continuous,0.999,0.9999,2.0301174297941335e-08,False
+Log-uniform,C,-1,0,continuous,0.9999,0.99999,2.030670082852021e-09,False
+Log-uniform,C,-1,0,continuous,0.99999,0.999999,2.0307253651056143e-10,False
+Log-uniform,C,-1,0,continuous,0.999999,0.9999999,2.0307308911236948e-11,False
+Log-uniform,C,-1,0,continuous,0.9999999,1.0,2.256368267068065e-12,False
+Log-uniform,C,0,1,zero_atom,0.0,0.0,0.09220956490500022,False
+Log-uniform,C,0,1,continuous,0.0,0.1,1.0243572781670922e-06,False
+Log-uniform,C,0,1,continuous,0.1,0.5,7.551051663899502e-06,False
+Log-uniform,C,0,1,continuous,0.5,0.9,2.664952780364687e-05,False
+Log-uniform,C,0,1,continuous,0.9,0.99,1.546632034352072e-05,False
+Log-uniform,C,0,1,continuous,0.99,0.999,1.9747923982633128e-06,False
+Log-uniform,C,0,1,continuous,0.999,0.9999,2.0261471437602615e-07,False
+Log-uniform,C,0,1,continuous,0.9999,0.99999,2.0304425021902767e-08,False
+Log-uniform,C,0,1,continuous,0.99999,0.999999,2.03070578280582e-09,False
+Log-uniform,C,0,1,continuous,0.999999,0.9999999,2.0307289530848041e-10,False
+Log-uniform,C,0,1,continuous,0.9999999,1.0,2.2563680710894362e-11,False
+Log-uniform,C,1,2,zero_atom,0.0,0.0,1.1380968862981743e-05,False
+Log-uniform,C,1,2,continuous,0.0,0.1,,True
+Log-uniform,C,1,2,continuous,0.1,0.5,3.503666799420298e-08,False
+Log-uniform,C,1,2,continuous,0.5,0.9,6.744735306717785e-06,False
+Log-uniform,C,1,2,continuous,0.9,0.99,4.1666951377996386e-05,False
+Log-uniform,C,1,2,continuous,0.99,0.999,1.6155852888621856e-05,False
+Log-uniform,C,1,2,continuous,0.999,0.9999,1.9831388457152e-06,False
+Log-uniform,C,1,2,continuous,0.9999,0.99999,2.0260685578504876e-07,False
+Log-uniform,C,1,2,continuous,0.99999,0.999999,2.030289308022218e-08,False
+Log-uniform,C,1,2,continuous,0.999999,0.9999999,2.030692362000587e-09,False
+Log-uniform,C,1,2,continuous,0.9999999,1.0,2.2563644260466899e-10,False
+Log-uniform,C,2,3,zero_atom,0.0,0.0,9.325580253651688e-45,False
+Log-uniform,C,2,3,continuous,0.0,0.1,,True
+Log-uniform,C,2,3,continuous,0.1,0.5,2.7010563117088668e-20,False
+Log-uniform,C,2,3,continuous,0.5,0.9,4.347927864179037e-09,False
+Log-uniform,C,2,3,continuous,0.9,0.99,2.0524808462929766e-05,False
+Log-uniform,C,2,3,continuous,0.99,0.999,7.198663560595694e-05,False
+Log-uniform,C,2,3,continuous,0.999,0.9999,1.7927356164464525e-05,False
+Log-uniform,C,2,3,continuous,0.9999,0.99999,2.0066421181253656e-06,False
+Log-uniform,C,2,3,continuous,0.99999,0.999999,2.0295310474964646e-07,False
+Log-uniform,C,2,3,continuous,0.999999,0.9999999,2.0306256842113174e-08,False
+Log-uniform,C,2,3,continuous,0.9999999,1.0,2.256357559242887e-09,False
+Log-uniform,C,3,4,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,3,4,continuous,0.0,0.1,,True
+Log-uniform,C,3,4,continuous,0.1,0.5,,True
+Log-uniform,C,3,4,continuous,0.5,0.9,1.45304012958376e-19,False
+Log-uniform,C,3,4,continuous,0.9,0.99,1.2388981819751488e-06,False
+Log-uniform,C,3,4,continuous,0.99,0.999,0.00014971624654876745,False
+Log-uniform,C,3,4,continuous,0.999,0.9999,0.0001345323407843694,False
+Log-uniform,C,3,4,continuous,0.9999,0.99999,1.943614694651328e-05,False
+Log-uniform,C,3,4,continuous,0.99999,0.999999,2.0215396859215328e-06,False
+Log-uniform,C,3,4,continuous,0.999999,0.9999999,2.0296283183020752e-07,False
+Log-uniform,C,3,4,continuous,0.9999999,1.0,2.2561372690199032e-08,False
+Log-uniform,C,4,5,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,4,5,continuous,0.0,0.1,,True
+Log-uniform,C,4,5,continuous,0.1,0.5,,True
+Log-uniform,C,4,5,continuous,0.5,0.9,,True
+Log-uniform,C,4,5,continuous,0.9,0.99,9.794928950746591e-10,False
+Log-uniform,C,4,5,continuous,0.99,0.999,0.0001548141708986978,False
+Log-uniform,C,4,5,continuous,0.999,0.9999,0.0007226182484342679,False
+Log-uniform,C,4,5,continuous,0.9999,0.99999,0.00018013129112797607,False
+Log-uniform,C,4,5,continuous,0.99999,0.999999,2.0074137240971745e-05,False
+Log-uniform,C,4,5,continuous,0.999999,0.9999999,2.02908130312561e-06,False
+Log-uniform,C,4,5,continuous,0.9999999,1.0,2.2558150877018724e-07,False
+Log-uniform,C,5,6,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,5,6,continuous,0.0,0.1,,True
+Log-uniform,C,5,6,continuous,0.1,0.5,,True
+Log-uniform,C,5,6,continuous,0.5,0.9,,True
+Log-uniform,C,5,6,continuous,0.9,0.99,9.444546974511024e-18,False
+Log-uniform,C,5,6,continuous,0.99,0.999,3.5597805741601435e-05,False
+Log-uniform,C,5,6,continuous,0.999,0.9999,0.002245173807206216,False
+Log-uniform,C,5,6,continuous,0.9999,0.99999,0.001477981615017906,False
+Log-uniform,C,5,6,continuous,0.99999,0.999999,0.00019642702609774573,False
+Log-uniform,C,5,6,continuous,0.999999,0.9999999,2.0237620934614476e-05,False
+Log-uniform,C,5,6,continuous,0.9999999,1.0,2.255442645244998e-06,False
+Log-uniform,C,6,7,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,6,7,continuous,0.0,0.1,,True
+Log-uniform,C,6,7,continuous,0.1,0.5,,True
+Log-uniform,C,6,7,continuous,0.5,0.9,,True
+Log-uniform,C,6,7,continuous,0.9,0.99,5.838128014157913e-40,False
+Log-uniform,C,6,7,continuous,0.99,0.999,2.526650674394407e-07,False
+Log-uniform,C,6,7,continuous,0.999,0.9999,0.0032012288814061004,False
+Log-uniform,C,6,7,continuous,0.9999,0.99999,0.00896785393828742,False
+Log-uniform,C,6,7,continuous,0.99999,0.999999,0.0018510532795569174,False
+Log-uniform,C,6,7,continuous,0.999999,0.9999999,0.00020110684336034705,False
+Log-uniform,C,6,7,continuous,0.9999999,1.0,2.253572441744533e-05,False
+Log-uniform,C,7,8,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,7,8,continuous,0.0,0.1,,True
+Log-uniform,C,7,8,continuous,0.1,0.5,,True
+Log-uniform,C,7,8,continuous,0.5,0.9,,True
+Log-uniform,C,7,8,continuous,0.9,0.99,1.0601504600180652e-104,False
+Log-uniform,C,7,8,continuous,0.99,0.999,9.481367283922621e-14,False
+Log-uniform,C,7,8,continuous,0.999,0.9999,0.0010375053864973896,False
+Log-uniform,C,7,8,continuous,0.9999,0.99999,0.030250997986434845,False
+Log-uniform,C,7,8,continuous,0.99999,0.999999,0.015632278763671105,False
+Log-uniform,C,7,8,continuous,0.999999,0.9999999,0.001976615955320596,False
+Log-uniform,C,7,8,continuous,0.9999999,1.0,0.0002250926302401332,False
+Log-uniform,C,8,9,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,8,9,continuous,0.0,0.1,,True
+Log-uniform,C,8,9,continuous,0.1,0.5,,True
+Log-uniform,C,8,9,continuous,0.5,0.9,,True
+Log-uniform,C,8,9,continuous,0.9,0.99,,True
+Log-uniform,C,8,9,continuous,0.99,0.999,3.704916649816621e-33,False
+Log-uniform,C,8,9,continuous,0.999,0.9999,1.2998011363559882e-05,False
+Log-uniform,C,8,9,continuous,0.9999,0.99999,0.04503559741701652,False
+Log-uniform,C,8,9,continuous,0.99999,0.999999,0.09845444898425555,False
+Log-uniform,C,8,9,continuous,0.999999,0.9999999,0.01873261457363417,False
+Log-uniform,C,8,9,continuous,0.9999999,1.0,0.002239639329018143,False
+Log-uniform,C,9,10,zero_atom,0.0,0.0,0.0,False
+Log-uniform,C,9,10,continuous,0.0,0.1,,True
+Log-uniform,C,9,10,continuous,0.1,0.5,,True
+Log-uniform,C,9,10,continuous,0.5,0.9,,True
+Log-uniform,C,9,10,continuous,0.9,0.99,,True
+Log-uniform,C,9,10,continuous,0.99,0.999,1.4266427112180278e-92,False
+Log-uniform,C,9,10,continuous,0.999,0.9999,1.5788923769940137e-11,False
+Log-uniform,C,9,10,continuous,0.9999,0.99999,0.01597921509185841,False
+Log-uniform,C,9,10,continuous,0.99999,0.999999,0.34198044013663725,False
+Log-uniform,C,9,10,continuous,0.999999,0.9999999,0.15969695258035901,False
+Log-uniform,C,9,10,continuous,0.9999999,1.0,0.02206000203375524,False
+Log-uniform,Uniform,-1,0,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,-1,0,continuous,0.0,0.1,1.7844085554242193e-06,False
+Log-uniform,Uniform,-1,0,continuous,0.1,0.5,8.094039702392059e-06,False
+Log-uniform,Uniform,-1,0,continuous,0.5,0.9,9.953422870569235e-06,False
+Log-uniform,Uniform,-1,0,continuous,0.9,0.99,2.5489369409696156e-06,False
+Log-uniform,Uniform,-1,0,continuous,0.99,0.999,2.6185666133374295e-07,False
+Log-uniform,Uniform,-1,0,continuous,0.999,0.9999,2.6256959747408782e-08,False
+Log-uniform,Uniform,-1,0,continuous,0.9999,0.99999,2.626410760441561e-09,False
+Log-uniform,Uniform,-1,0,continuous,0.99999,0.999999,2.626482260931436e-10,False
+Log-uniform,Uniform,-1,0,continuous,0.999999,0.9999999,2.6264894081255925e-11,False
+Log-uniform,Uniform,-1,0,continuous,0.9999999,1.0,2.918322353881989e-12,False
+Log-uniform,Uniform,0,1,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,0,1,continuous,0.0,0.1,1.3248744838630362e-06,False
+Log-uniform,Uniform,0,1,continuous,0.1,0.5,9.766314828877602e-06,False
+Log-uniform,Uniform,0,1,continuous,0.5,0.9,3.4467739085357464e-05,False
+Log-uniform,Uniform,0,1,continuous,0.9,0.99,2.0003697556625284e-05,False
+Log-uniform,Uniform,0,1,continuous,0.99,0.999,2.554140157101492e-06,False
+Log-uniform,Uniform,0,1,continuous,0.999,0.9999,2.620560920036794e-07,False
+Log-uniform,Uniform,0,1,continuous,0.9999,0.99999,2.6261164141053828e-08,False
+Log-uniform,Uniform,0,1,continuous,0.99999,0.999999,2.626456933743466e-09,False
+Log-uniform,Uniform,0,1,continuous,0.999999,0.9999999,2.6264869015213736e-10,False
+Log-uniform,Uniform,0,1,continuous,0.9999999,1.0,2.9183221004088206e-11,False
+Log-uniform,Uniform,1,2,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,1,2,continuous,0.0,0.1,,True
+Log-uniform,Uniform,1,2,continuous,0.1,0.5,4.5315426965247144e-08,False
+Log-uniform,Uniform,1,2,continuous,0.5,0.9,8.723448252615335e-06,False
+Log-uniform,Uniform,1,2,continuous,0.9,0.99,5.389084636548504e-05,False
+Log-uniform,Uniform,1,2,continuous,0.99,0.999,2.0895519281592436e-05,False
+Log-uniform,Uniform,1,2,continuous,0.999,0.9999,2.5649352141539455e-06,False
+Log-uniform,Uniform,1,2,continuous,0.9999,0.99999,2.62045927926275e-07,False
+Log-uniform,Uniform,1,2,continuous,0.99999,0.999999,2.6259182771382687e-08,False
+Log-uniform,Uniform,1,2,continuous,0.999999,0.9999999,2.626439575656805e-09,False
+Log-uniform,Uniform,1,2,continuous,0.9999999,1.0,2.918317386014507e-10,False
+Log-uniform,Uniform,2,3,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,2,3,continuous,0.0,0.1,,True
+Log-uniform,Uniform,2,3,continuous,0.1,0.5,3.493469186125653e-20,False
+Log-uniform,Uniform,2,3,continuous,0.5,0.9,5.623485875197026e-09,False
+Log-uniform,Uniform,2,3,continuous,0.9,0.99,2.6546201797256215e-05,False
+Log-uniform,Uniform,2,3,continuous,0.99,0.999,9.310546107909966e-05,False
+Log-uniform,Uniform,2,3,continuous,0.999,0.9999,2.3186731086562784e-05,False
+Log-uniform,Uniform,2,3,continuous,0.9999,0.99999,2.5953336762600846e-06,False
+Log-uniform,Uniform,2,3,continuous,0.99999,0.999999,2.6249375646035863e-07,False
+Log-uniform,Uniform,2,3,continuous,0.999999,0.9999999,2.626353336506143e-08,False
+Log-uniform,Uniform,2,3,continuous,0.9999999,1.0,2.9183085046863437e-09,False
+Log-uniform,Uniform,3,4,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,3,4,continuous,0.0,0.1,,True
+Log-uniform,Uniform,3,4,continuous,0.1,0.5,,True
+Log-uniform,Uniform,3,4,continuous,0.5,0.9,1.8793206557376002e-19,False
+Log-uniform,Uniform,3,4,continuous,0.9,0.99,1.602355569084401e-06,False
+Log-uniform,Uniform,3,4,continuous,0.99,0.999,0.00019363872264092393,False
+Log-uniform,Uniform,3,4,continuous,0.999,0.9999,0.0001740002920450802,False
+Log-uniform,Uniform,3,4,continuous,0.9999,0.99999,2.5138158045915228e-05,False
+Log-uniform,Uniform,3,4,continuous,0.99999,0.999999,2.6146017654955887e-06,False
+Log-uniform,Uniform,3,4,continuous,0.999999,0.9999999,2.6250633718889204e-07,False
+Log-uniform,Uniform,3,4,continuous,0.9999999,1.0,2.918023587595699e-08,False
+Log-uniform,Uniform,4,5,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,4,5,continuous,0.0,0.1,,True
+Log-uniform,Uniform,4,5,continuous,0.1,0.5,,True
+Log-uniform,Uniform,4,5,continuous,0.5,0.9,,True
+Log-uniform,Uniform,4,5,continuous,0.9,0.99,1.26684817052461e-09,False
+Log-uniform,Uniform,4,5,continuous,0.99,0.999,0.00020023223257719546,False
+Log-uniform,Uniform,4,5,continuous,0.999,0.9999,0.0009346138298908979,False
+Log-uniform,Uniform,4,5,continuous,0.9999,0.99999,0.00023297667371269555,False
+Log-uniform,Uniform,4,5,continuous,0.99999,0.999999,2.596331649414017e-05,False
+Log-uniform,Uniform,4,5,continuous,0.999999,0.9999999,2.6243558780632497e-06,False
+Log-uniform,Uniform,4,5,continuous,0.9999999,1.0,2.9176068874691574e-07,False
+Log-uniform,Uniform,5,6,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,5,6,continuous,0.0,0.1,,True
+Log-uniform,Uniform,5,6,continuous,0.1,0.5,,True
+Log-uniform,Uniform,5,6,continuous,0.5,0.9,,True
+Log-uniform,Uniform,5,6,continuous,0.9,0.99,1.2215307651803894e-17,False
+Log-uniform,Uniform,5,6,continuous,0.99,0.999,4.604118652131809e-05,False
+Log-uniform,Uniform,5,6,continuous,0.999,0.9999,0.0029038437588178425,False
+Log-uniform,Uniform,5,6,continuous,0.9999,0.99999,0.001911579261544032,False
+Log-uniform,Uniform,5,6,continuous,0.99999,0.999999,0.0002540531124879182,False
+Log-uniform,Uniform,5,6,continuous,0.999999,0.9999999,2.6174761640136977e-05,False
+Log-uniform,Uniform,5,6,continuous,0.9999999,1.0,2.9171251810193307e-06,False
+Log-uniform,Uniform,6,7,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,6,7,continuous,0.0,0.1,,True
+Log-uniform,Uniform,6,7,continuous,0.1,0.5,,True
+Log-uniform,Uniform,6,7,continuous,0.5,0.9,,True
+Log-uniform,Uniform,6,7,continuous,0.9,0.99,7.55086824132674e-40,False
+Log-uniform,Uniform,6,7,continuous,0.99,0.999,3.267897909731493e-07,False
+Log-uniform,Uniform,6,7,continuous,0.999,0.9999,0.004140378120385187,False
+Log-uniform,Uniform,6,7,continuous,0.9999,0.99999,0.011598766476387135,False
+Log-uniform,Uniform,6,7,continuous,0.99999,0.999999,0.0023940995106161737,False
+Log-uniform,Uniform,6,7,continuous,0.999999,0.9999999,0.0002601058546439132,False
+Log-uniform,Uniform,6,7,continuous,0.9999999,1.0,2.9147063131592504e-05,False
+Log-uniform,Uniform,7,8,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,7,8,continuous,0.0,0.1,,True
+Log-uniform,Uniform,7,8,continuous,0.1,0.5,,True
+Log-uniform,Uniform,7,8,continuous,0.5,0.9,,True
+Log-uniform,Uniform,7,8,continuous,0.9,0.99,1.3711683642711258e-104,False
+Log-uniform,Uniform,7,8,continuous,0.99,0.999,1.2262929989700155e-13,False
+Log-uniform,Uniform,7,8,continuous,0.999,0.9999,0.0013418798721285905,False
+Log-uniform,Uniform,7,8,continuous,0.9999,0.99999,0.0391257778880954,False
+Log-uniform,Uniform,7,8,continuous,0.99999,0.999999,0.020218343443295695,False
+Log-uniform,Uniform,7,8,continuous,0.999999,0.9999999,0.002556498693782548,False
+Log-uniform,Uniform,7,8,continuous,0.9999999,1.0,0.00029112838720136904,False
+Log-uniform,Uniform,8,9,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,8,9,continuous,0.0,0.1,,True
+Log-uniform,Uniform,8,9,continuous,0.1,0.5,,True
+Log-uniform,Uniform,8,9,continuous,0.5,0.9,,True
+Log-uniform,Uniform,8,9,continuous,0.9,0.99,,True
+Log-uniform,Uniform,8,9,continuous,0.99,0.999,4.7918335123896945e-33,False
+Log-uniform,Uniform,8,9,continuous,0.999,0.9999,1.68112571302815e-05,False
+Log-uniform,Uniform,8,9,continuous,0.9999,0.99999,0.05824775706196574,False
+Log-uniform,Uniform,8,9,continuous,0.99999,0.999999,0.1273381759101027,False
+Log-uniform,Uniform,8,9,continuous,0.999999,0.9999999,0.02422822934304413,False
+Log-uniform,Uniform,8,9,continuous,0.9999999,1.0,0.002896685622599984,False
+Log-uniform,Uniform,9,10,zero_atom,0.0,0.0,0.0,False
+Log-uniform,Uniform,9,10,continuous,0.0,0.1,,True
+Log-uniform,Uniform,9,10,continuous,0.1,0.5,,True
+Log-uniform,Uniform,9,10,continuous,0.5,0.9,,True
+Log-uniform,Uniform,9,10,continuous,0.9,0.99,,True
+Log-uniform,Uniform,9,10,continuous,0.99,0.999,1.8451789878078377e-92,False
+Log-uniform,Uniform,9,10,continuous,0.999,0.9999,2.0420943626116435e-11,False
+Log-uniform,Uniform,9,10,continuous,0.9999,0.99999,0.020667060993839147,False
+Log-uniform,Uniform,9,10,continuous,0.99999,0.999999,0.44230774630506897,False
+Log-uniform,Uniform,9,10,continuous,0.999999,0.9999999,0.20654748312325696,False
+Log-uniform,Uniform,9,10,continuous,0.9999999,1.0,0.0285317773704748,False
+Soft cutoff,A,-1,0,zero_atom,0.0,0.0,0.030163124283850516,False
+Soft cutoff,A,-1,0,continuous,0.0,0.1,3.122513775406654e-05,False
+Soft cutoff,A,-1,0,continuous,0.1,0.5,0.00014163656855701725,False
+Soft cutoff,A,-1,0,continuous,0.5,0.9,0.00017417367749847856,False
+Soft cutoff,A,-1,0,continuous,0.9,0.99,4.460352247598229e-05,False
+Soft cutoff,A,-1,0,continuous,0.99,0.999,4.582196323319901e-06,False
+Soft cutoff,A,-1,0,continuous,0.999,0.9999,4.5946719019223693e-07,False
+Soft cutoff,A,-1,0,continuous,0.9999,0.99999,4.595922696304664e-08,False
+Soft cutoff,A,-1,0,continuous,0.99999,0.999999,4.596047814100084e-09,False
+Soft cutoff,A,-1,0,continuous,0.999999,0.9999999,4.596060320883993e-10,False
+Soft cutoff,A,-1,0,continuous,0.9999999,1.0,5.1067350710536074e-11,False
+Soft cutoff,A,0,1,zero_atom,0.0,0.0,0.020662741554523096,False
+Soft cutoff,A,0,1,continuous,0.0,0.1,2.3183809637559824e-05,False
+Soft cutoff,A,0,1,continuous,0.1,0.5,0.00017089949773026972,False
+Soft cutoff,A,0,1,continuous,0.5,0.9,0.0006031465706503937,False
+Soft cutoff,A,0,1,continuous,0.9,0.99,0.0003500421524739525,False
+Soft cutoff,A,0,1,continuous,0.99,0.999,4.469457287856157e-05,False
+Soft cutoff,A,0,1,continuous,0.999,0.9999,4.585686133834264e-06,False
+Soft cutoff,A,0,1,continuous,0.9999,0.99999,4.595407622053513e-07,False
+Soft cutoff,A,0,1,continuous,0.99999,0.999999,4.5960034930254815e-08,False
+Soft cutoff,A,0,1,continuous,0.999999,0.9999999,4.596055933257861e-09,False
+Soft cutoff,A,0,1,continuous,0.9999999,1.0,5.106734626002608e-10,False
+Soft cutoff,A,1,2,zero_atom,0.0,0.0,2.5502996158613376e-06,False
+Soft cutoff,A,1,2,continuous,0.0,0.1,,True
+Soft cutoff,A,1,2,continuous,0.1,0.5,7.929688762815559e-07,False
+Soft cutoff,A,1,2,continuous,0.5,0.9,0.00015265050733071465,False
+Soft cutoff,A,1,2,continuous,0.9,0.99,0.0009430289979047088,False
+Soft cutoff,A,1,2,continuous,0.99,0.999,0.00036564799477595294,False
+Soft cutoff,A,1,2,continuous,0.999,0.9999,4.4883469935736616e-05,False
+Soft cutoff,A,1,2,continuous,0.9999,0.99999,4.585507834276804e-06,False
+Soft cutoff,A,1,2,continuous,0.99999,0.999999,4.595060463665473e-07,False
+Soft cutoff,A,1,2,continuous,0.999999,0.9999999,4.595972677157777e-08,False
+Soft cutoff,A,1,2,continuous,0.9999999,1.0,5.1067258861395575e-09,False
+Soft cutoff,A,2,3,zero_atom,0.0,0.0,2.0897181147662503e-45,False
+Soft cutoff,A,2,3,continuous,0.0,0.1,,True
+Soft cutoff,A,2,3,continuous,0.1,0.5,6.113175273488285e-19,False
+Soft cutoff,A,2,3,continuous,0.5,0.9,9.840461951591264e-08,False
+Soft cutoff,A,2,3,continuous,0.9,0.99,0.00046452684525440736,False
+Soft cutoff,A,2,3,continuous,0.99,0.999,0.0016292252833312929,False
+Soft cutoff,A,2,3,continuous,0.999,0.9999,0.00040573686822199226,False
+Soft cutoff,A,2,3,continuous,0.9999,0.99999,4.541486300104114e-05,False
+Soft cutoff,A,2,3,continuous,0.99999,0.999999,4.59328899435336e-06,False
+Soft cutoff,A,2,3,continuous,0.999999,0.9999999,4.5957664114579463e-07,False
+Soft cutoff,A,2,3,continuous,0.9999999,1.0,5.1066488356279414e-08,False
+Soft cutoff,A,3,4,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,3,4,continuous,0.0,0.1,,True
+Soft cutoff,A,3,4,continuous,0.1,0.5,,True
+Soft cutoff,A,3,4,continuous,0.5,0.9,3.288483599187029e-18,False
+Soft cutoff,A,3,4,continuous,0.9,0.99,2.8036836512599773e-05,False
+Soft cutoff,A,3,4,continuous,0.99,0.999,0.0033870516816736917,False
+Soft cutoff,A,3,4,continuous,0.999,0.9999,0.003043099459621926,False
+Soft cutoff,A,3,4,continuous,0.9999,0.99999,0.00043962730652947015,False
+Soft cutoff,A,3,4,continuous,0.99999,0.999999,4.572514768252694e-05,False
+Soft cutoff,A,3,4,continuous,0.999999,0.9999999,4.590808764862338e-06,False
+Soft cutoff,A,3,4,continuous,0.9999999,1.0,5.103148430173193e-07,False
+Soft cutoff,A,4,5,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,4,5,continuous,0.0,0.1,,True
+Soft cutoff,A,4,5,continuous,0.1,0.5,,True
+Soft cutoff,A,4,5,continuous,0.5,0.9,,True
+Soft cutoff,A,4,5,continuous,0.9,0.99,2.212775615122496e-08,False
+Soft cutoff,A,4,5,continuous,0.99,0.999,0.003478751192603647,False
+Soft cutoff,A,4,5,continuous,0.999,0.9999,0.01618170085380957,False
+Soft cutoff,A,4,5,continuous,0.9999,0.99999,0.004028866472748947,False
+Soft cutoff,A,4,5,continuous,0.99999,0.999999,0.00044891391727877036,False
+Soft cutoff,A,4,5,continuous,0.999999,0.9999999,4.5375283511792004e-05,False
+Soft cutoff,A,4,5,continuous,0.9999999,1.0,5.044568011135771e-06,False
+Soft cutoff,A,5,6,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,5,6,continuous,0.0,0.1,,True
+Soft cutoff,A,5,6,continuous,0.1,0.5,,True
+Soft cutoff,A,5,6,continuous,0.5,0.9,,True
+Soft cutoff,A,5,6,continuous,0.9,0.99,2.084863523865456e-16,False
+Soft cutoff,A,5,6,continuous,0.99,0.999,0.0007688051340488972,False
+Soft cutoff,A,5,6,continuous,0.999,0.9999,0.046546758801345324,False
+Soft cutoff,A,5,6,continuous,0.9999,0.99999,0.030209839522048875,False
+Soft cutoff,A,5,6,continuous,0.99999,0.999999,0.004003787376797876,False
+Soft cutoff,A,5,6,continuous,0.999999,0.9999999,0.00041238265743014075,False
+Soft cutoff,A,5,6,continuous,0.9999999,1.0,4.5957839945572046e-05,False
+Soft cutoff,A,6,7,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,6,7,continuous,0.0,0.1,,True
+Soft cutoff,A,6,7,continuous,0.1,0.5,,True
+Soft cutoff,A,6,7,continuous,0.5,0.9,,True
+Soft cutoff,A,6,7,continuous,0.9,0.99,1.10780658964148e-38,False
+Soft cutoff,A,6,7,continuous,0.99,0.999,4.644782076130007e-06,False
+Soft cutoff,A,6,7,continuous,0.999,0.9999,0.050018718406800076,False
+Soft cutoff,A,6,7,continuous,0.9999,0.99999,0.12980558436182774,False
+Soft cutoff,A,6,7,continuous,0.99999,0.999999,0.026152551502918956,False
+Soft cutoff,A,6,7,continuous,0.999999,0.9999999,0.0028330365030300006,False
+Soft cutoff,A,6,7,continuous,0.9999999,1.0,0.00031737041735813176,False
+Soft cutoff,A,7,8,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,7,8,continuous,0.0,0.1,,True
+Soft cutoff,A,7,8,continuous,0.1,0.5,,True
+Soft cutoff,A,7,8,continuous,0.5,0.9,,True
+Soft cutoff,A,7,8,continuous,0.9,0.99,1.1957976173804457e-103,False
+Soft cutoff,A,7,8,continuous,0.99,0.999,1.0393440928974462e-12,False
+Soft cutoff,A,7,8,continuous,0.999,0.9999,0.009064992498800543,False
+Soft cutoff,A,7,8,continuous,0.9999,0.99999,0.19885902606893957,False
+Soft cutoff,A,7,8,continuous,0.99999,0.999999,0.09236784805879403,False
+Soft cutoff,A,7,8,continuous,0.999999,0.9999999,0.01146231949940352,False
+Soft cutoff,A,7,8,continuous,0.9999999,1.0,0.001302623512368885,False
+Soft cutoff,A,8,9,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,8,9,continuous,0.0,0.1,,True
+Soft cutoff,A,8,9,continuous,0.1,0.5,,True
+Soft cutoff,A,8,9,continuous,0.5,0.9,,True
+Soft cutoff,A,8,9,continuous,0.9,0.99,,True
+Soft cutoff,A,8,9,continuous,0.99,0.999,1.3034448132520097e-32,False
+Soft cutoff,A,8,9,continuous,0.999,0.9999,3.9056608700474485e-05,False
+Soft cutoff,A,8,9,continuous,0.9999,0.99999,0.07737419690714424,False
+Soft cutoff,A,8,9,continuous,0.99999,0.999999,0.128873191535193,False
+Soft cutoff,A,8,9,continuous,0.999999,0.9999999,0.022500375798407135,False
+Soft cutoff,A,8,9,continuous,0.9999999,1.0,0.002662571203949286,False
+Soft cutoff,A,9,10,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,A,9,10,continuous,0.0,0.1,,True
+Soft cutoff,A,9,10,continuous,0.1,0.5,,True
+Soft cutoff,A,9,10,continuous,0.5,0.9,,True
+Soft cutoff,A,9,10,continuous,0.9,0.99,,True
+Soft cutoff,A,9,10,continuous,0.99,0.999,7.2701799774714186e-93,False
+Soft cutoff,A,9,10,continuous,0.999,0.9999,7.381492008207565e-12,False
+Soft cutoff,A,9,10,continuous,0.9999,0.99999,0.004362766434151515,False
+Soft cutoff,A,9,10,continuous,0.99999,0.999999,0.05135875526829134,False
+Soft cutoff,A,9,10,continuous,0.999999,0.9999999,0.018576688288943086,False
+Soft cutoff,A,9,10,continuous,0.9999999,1.0,0.0024544132915896317,False
+Soft cutoff,B,-1,0,zero_atom,0.0,0.0,0.20817880794366328,False
+Soft cutoff,B,-1,0,continuous,0.0,0.1,2.1356705708028107e-05,False
+Soft cutoff,B,-1,0,continuous,0.1,0.5,9.68735682126246e-05,False
+Soft cutoff,B,-1,0,continuous,0.5,0.9,0.00011912760807390084,False
+Soft cutoff,B,-1,0,continuous,0.9,0.99,3.0506968794298214e-05,False
+Soft cutoff,B,-1,0,continuous,0.99,0.999,3.134033199286906e-06,False
+Soft cutoff,B,-1,0,continuous,0.999,0.9999,3.142565980242071e-07,False
+Soft cutoff,B,-1,0,continuous,0.9999,0.99999,3.143421471985112e-08,False
+Soft cutoff,B,-1,0,continuous,0.99999,0.999999,3.1435070473941523e-09,False
+Soft cutoff,B,-1,0,continuous,0.999999,0.9999999,3.143515601518249e-10,False
+Soft cutoff,B,-1,0,continuous,0.9999999,1.0,3.4927960574698925e-11,False
+Soft cutoff,B,0,1,zero_atom,0.0,0.0,0.14260939500791975,False
+Soft cutoff,B,0,1,continuous,0.0,0.1,1.5856769104431853e-05,False
+Soft cutoff,B,0,1,continuous,0.1,0.5,0.00011688820422256927,False
+Soft cutoff,B,0,1,continuous,0.5,0.9,0.00041252736527989486,False
+Soft cutoff,B,0,1,continuous,0.9,0.99,0.00023941438768568184,False
+Soft cutoff,B,0,1,continuous,0.99,0.999,3.0569243512437115e-05,False
+Soft cutoff,B,0,1,continuous,0.999,0.9999,3.1364200856705325e-06,False
+Soft cutoff,B,0,1,continuous,0.9999,0.99999,3.143069182452036e-07,False
+Soft cutoff,B,0,1,continuous,0.99999,0.999999,3.143476733608048e-08,False
+Soft cutoff,B,0,1,continuous,0.999999,0.9999999,3.1435126005630317e-09,False
+Soft cutoff,B,0,1,continuous,0.9999999,1.0,3.4927957530733733e-10,False
+Soft cutoff,B,1,2,zero_atom,0.0,0.0,1.760156968266885e-05,False
+Soft cutoff,B,1,2,continuous,0.0,0.1,,True
+Soft cutoff,B,1,2,continuous,0.1,0.5,5.423579892506773e-07,False
+Soft cutoff,B,1,2,continuous,0.5,0.9,0.00010440664783996623,False
+Soft cutoff,B,1,2,continuous,0.9,0.99,0.000644992920159804,False
+Soft cutoff,B,1,2,continuous,0.99,0.999,0.0002500881398399477,False
+Soft cutoff,B,1,2,continuous,0.999,0.9999,3.069844130464461e-05,False
+Soft cutoff,B,1,2,continuous,0.9999,0.99999,3.136298136130821e-06,False
+Soft cutoff,B,1,2,continuous,0.99999,0.999999,3.1428317404402237e-07,False
+Soft cutoff,B,1,2,continuous,0.999999,0.9999999,3.1434556568261647e-08,False
+Soft cutoff,B,1,2,continuous,0.9999999,1.0,3.4927897753677002e-09,False
+Soft cutoff,B,2,3,zero_atom,0.0,0.0,1.4422744208339097e-44,False
+Soft cutoff,B,2,3,continuous,0.0,0.1,,True
+Soft cutoff,B,2,3,continuous,0.1,0.5,4.1811596248436303e-19,False
+Soft cutoff,B,2,3,continuous,0.5,0.9,6.730469904934617e-08,False
+Soft cutoff,B,2,3,continuous,0.9,0.99,0.00031771719329837326,False
+Soft cutoff,B,2,3,continuous,0.99,0.999,0.0011143228632723547,False
+Soft cutoff,B,2,3,continuous,0.999,0.9999,0.0002775072749962672,False
+Soft cutoff,B,2,3,continuous,0.9999,0.99999,3.106189223320033e-05,False
+Soft cutoff,B,2,3,continuous,0.99999,0.999999,3.1416201285310125e-06,False
+Soft cutoff,B,2,3,continuous,0.999999,0.9999999,3.143314579599104e-07,False
+Soft cutoff,B,2,3,continuous,0.9999999,1.0,3.49273707599727e-08,False
+Soft cutoff,B,3,4,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,3,4,continuous,0.0,0.1,,True
+Soft cutoff,B,3,4,continuous,0.1,0.5,,True
+Soft cutoff,B,3,4,continuous,0.5,0.9,2.2491870814682962e-18,False
+Soft cutoff,B,3,4,continuous,0.9,0.99,1.917603922518197e-05,False
+Soft cutoff,B,3,4,continuous,0.99,0.999,0.0023166035824442816,False
+Soft cutoff,B,3,4,continuous,0.999,0.9999,0.0020813544558643594,False
+Soft cutoff,B,3,4,continuous,0.9999,0.99999,0.00030068693629830987,False
+Soft cutoff,B,3,4,continuous,0.99999,0.999999,3.127411415133546e-05,False
+Soft cutoff,B,3,4,continuous,0.999999,0.9999999,3.1399237539066525e-06,False
+Soft cutoff,B,3,4,continuous,0.9999999,1.0,3.490342943111625e-07,False
+Soft cutoff,B,4,5,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,4,5,continuous,0.0,0.1,,True
+Soft cutoff,B,4,5,continuous,0.1,0.5,,True
+Soft cutoff,B,4,5,continuous,0.5,0.9,,True
+Soft cutoff,B,4,5,continuous,0.9,0.99,1.5134472098179142e-08,False
+Soft cutoff,B,4,5,continuous,0.99,0.999,0.002379322263909381,False
+Soft cutoff,B,4,5,continuous,0.999,0.9999,0.011067615640707662,False
+Soft cutoff,B,4,5,continuous,0.9999,0.99999,0.0027555784148377313,False
+Soft cutoff,B,4,5,continuous,0.99999,0.999999,0.0003070385948357325,False
+Soft cutoff,B,4,5,continuous,0.999999,0.9999999,3.1034821495814775e-05,False
+Soft cutoff,B,4,5,continuous,0.9999999,1.0,3.4502763538306123e-06,False
+Soft cutoff,B,5,6,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,5,6,continuous,0.0,0.1,,True
+Soft cutoff,B,5,6,continuous,0.1,0.5,,True
+Soft cutoff,B,5,6,continuous,0.5,0.9,,True
+Soft cutoff,B,5,6,continuous,0.9,0.99,1.4259606177333277e-16,False
+Soft cutoff,B,5,6,continuous,0.99,0.999,0.0005258309866884441,False
+Soft cutoff,B,5,6,continuous,0.999,0.9999,0.031836062252549605,False
+Soft cutoff,B,5,6,continuous,0.9999,0.99999,0.02066228361394916,False
+Soft cutoff,B,5,6,continuous,0.99999,0.999999,0.0027384253481044824,False
+Soft cutoff,B,5,6,continuous,0.999999,0.9999999,0.0002820527205739263,False
+Soft cutoff,B,5,6,continuous,0.9999999,1.0,3.143326605713424e-05,False
+Soft cutoff,B,6,7,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,6,7,continuous,0.0,0.1,,True
+Soft cutoff,B,6,7,continuous,0.1,0.5,,True
+Soft cutoff,B,6,7,continuous,0.5,0.9,,True
+Soft cutoff,B,6,7,continuous,0.9,0.99,7.576939933053186e-39,False
+Soft cutoff,B,6,7,continuous,0.99,0.999,3.176839271586996e-06,False
+Soft cutoff,B,6,7,continuous,0.999,0.9999,0.03421073935110625,False
+Soft cutoff,B,6,7,continuous,0.9999,0.99999,0.08878166323263494,False
+Soft cutoff,B,6,7,continuous,0.99999,0.999999,0.01788726603421146,False
+Soft cutoff,B,6,7,continuous,0.999999,0.9999999,0.0019376800618736466,False
+Soft cutoff,B,6,7,continuous,0.9999999,1.0,0.0002170682690765378,False
+Soft cutoff,B,7,8,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,7,8,continuous,0.0,0.1,,True
+Soft cutoff,B,7,8,continuous,0.1,0.5,,True
+Soft cutoff,B,7,8,continuous,0.5,0.9,,True
+Soft cutoff,B,7,8,continuous,0.9,0.99,8.178762252995807e-104,False
+Soft cutoff,B,7,8,continuous,0.99,0.999,7.108684706602265e-13,False
+Soft cutoff,B,7,8,continuous,0.999,0.9999,0.006200080799232108,False
+Soft cutoff,B,7,8,continuous,0.9999,0.99999,0.13601136784693083,False
+Soft cutoff,B,7,8,continuous,0.99999,0.999999,0.06317579648207036,False
+Soft cutoff,B,7,8,continuous,0.999999,0.9999999,0.007839753541144022,False
+Soft cutoff,B,7,8,continuous,0.9999999,1.0,0.0008909407292653863,False
+Soft cutoff,B,8,9,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,8,9,continuous,0.0,0.1,,True
+Soft cutoff,B,8,9,continuous,0.1,0.5,,True
+Soft cutoff,B,8,9,continuous,0.5,0.9,,True
+Soft cutoff,B,8,9,continuous,0.9,0.99,,True
+Soft cutoff,B,8,9,continuous,0.99,0.999,8.915024651781878e-33,False
+Soft cutoff,B,8,9,continuous,0.999,0.9999,2.6713108667103117e-05,False
+Soft cutoff,B,8,9,continuous,0.9999,0.99999,0.05292075781237166,False
+Soft cutoff,B,8,9,continuous,0.99999,0.999999,0.08814394501471864,False
+Soft cutoff,B,8,9,continuous,0.999999,0.9999999,0.015389328560577375,False
+Soft cutoff,B,8,9,continuous,0.9999999,1.0,0.001821088831610021,False
+Soft cutoff,B,9,10,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,B,9,10,continuous,0.0,0.1,,True
+Soft cutoff,B,9,10,continuous,0.1,0.5,,True
+Soft cutoff,B,9,10,continuous,0.5,0.9,,True
+Soft cutoff,B,9,10,continuous,0.9,0.99,,True
+Soft cutoff,B,9,10,continuous,0.99,0.999,4.972503098181997e-93,False
+Soft cutoff,B,9,10,continuous,0.999,0.9999,5.0486359338773426e-12,False
+Soft cutoff,B,9,10,continuous,0.9999,0.99999,0.0029839522099435003,False
+Soft cutoff,B,9,10,continuous,0.99999,0.999999,0.03512726926729698,False
+Soft cutoff,B,9,10,continuous,0.999999,0.9999999,0.012705688216381414,False
+Soft cutoff,B,9,10,continuous,0.9999999,1.0,0.0016787174092618943,False
+Soft cutoff,C,-1,0,zero_atom,0.0,0.0,0.5008309842817478,False
+Soft cutoff,C,-1,0,continuous,0.0,0.1,5.133314285749642e-06,False
+Soft cutoff,C,-1,0,continuous,0.1,0.5,2.3284605707259288e-05,False
+Soft cutoff,C,-1,0,continuous,0.5,0.9,2.8633603923430286e-05,False
+Soft cutoff,C,-1,0,continuous,0.9,0.99,7.3326785913345256e-06,False
+Soft cutoff,C,-1,0,continuous,0.99,0.999,7.532986413660964e-07,False
+Soft cutoff,C,-1,0,continuous,0.999,0.9999,7.553495871895367e-08,False
+Soft cutoff,C,-1,0,continuous,0.9999,0.99999,7.5555521384591e-09,False
+Soft cutoff,C,-1,0,continuous,0.99999,0.999999,7.555757828173487e-10,False
+Soft cutoff,C,-1,0,continuous,0.999999,0.9999999,7.555778388932264e-11,False
+Soft cutoff,C,-1,0,continuous,0.9999999,1.0,8.395311591656376e-12,False
+Soft cutoff,C,0,1,zero_atom,0.0,0.0,0.34308585189405705,False
+Soft cutoff,C,0,1,continuous,0.0,0.1,3.81134527405206e-06,False
+Soft cutoff,C,0,1,continuous,0.1,0.5,2.8095339083395437e-05,False
+Soft cutoff,C,0,1,continuous,0.5,0.9,9.915539626778277e-05,False
+Soft cutoff,C,0,1,continuous,0.9,0.99,5.754582721336698e-05,False
+Soft cutoff,C,0,1,continuous,0.99,0.999,7.347646990704439e-06,False
+Soft cutoff,C,0,1,continuous,0.999,0.9999,7.538723552215497e-07,False
+Soft cutoff,C,0,1,continuous,0.9999,0.99999,7.554705372615349e-08,False
+Soft cutoff,C,0,1,continuous,0.99999,0.999999,7.555684965722981e-09,False
+Soft cutoff,C,0,1,continuous,0.999999,0.9999999,7.555771175813115e-10,False
+Soft cutoff,C,0,1,continuous,0.9999999,1.0,8.395310860006551e-11,False
+Soft cutoff,C,1,2,zero_atom,0.0,0.0,4.234538354864828e-05,False
+Soft cutoff,C,1,2,continuous,0.0,0.1,,True
+Soft cutoff,C,1,2,continuous,0.1,0.5,1.3036158536212802e-07,False
+Soft cutoff,C,1,2,continuous,0.5,0.9,2.5095262547100755e-05,False
+Soft cutoff,C,1,2,continuous,0.9,0.99,0.0001550309966587728,False
+Soft cutoff,C,1,2,continuous,0.99,0.999,6.0111378528495496e-05,False
+Soft cutoff,C,1,2,continuous,0.999,0.9999,7.378701071867187e-06,False
+Soft cutoff,C,1,2,continuous,0.9999,0.99999,7.538430433359571e-07,False
+Soft cutoff,C,1,2,continuous,0.99999,0.999999,7.554134655161107e-08,False
+Soft cutoff,C,1,2,continuous,0.999999,0.9999999,7.555634305407193e-09,False
+Soft cutoff,C,1,2,continuous,0.9999999,1.0,8.395296491947008e-10,False
+Soft cutoff,C,2,3,zero_atom,0.0,0.0,3.4697850608603304e-44,False
+Soft cutoff,C,2,3,continuous,0.0,0.1,,True
+Soft cutoff,C,2,3,continuous,0.1,0.5,1.0049867581001165e-19,False
+Soft cutoff,C,2,3,continuous,0.5,0.9,1.617740946808173e-08,False
+Soft cutoff,C,2,3,continuous,0.9,0.99,7.63667500729637e-05,False
+Soft cutoff,C,2,3,continuous,0.99,0.999,0.0002678395044242792,False
+Soft cutoff,C,2,3,continuous,0.999,0.9999,6.670186304071714e-05,False
+Soft cutoff,C,2,3,continuous,0.9999,0.99999,7.466060417883867e-06,False
+Soft cutoff,C,2,3,continuous,0.99999,0.999999,7.551222415414317e-07,False
+Soft cutoff,C,2,3,continuous,0.999999,0.9999999,7.555295211094161e-08,False
+Soft cutoff,C,2,3,continuous,0.9999999,1.0,8.395169823333046e-09,False
+Soft cutoff,C,3,4,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,3,4,continuous,0.0,0.1,,True
+Soft cutoff,C,3,4,continuous,0.1,0.5,,True
+Soft cutoff,C,3,4,continuous,0.5,0.9,5.406163447897596e-19,False
+Soft cutoff,C,3,4,continuous,0.9,0.99,4.609167604988779e-06,False
+Soft cutoff,C,3,4,continuous,0.99,0.999,0.0005568206270553147,False
+Soft cutoff,C,3,4,continuous,0.999,0.9999,0.0005002759652197164,False
+Soft cutoff,C,3,4,continuous,0.9999,0.99999,7.227334434159424e-05,False
+Soft cutoff,C,3,4,continuous,0.99999,0.999999,7.517070242105151e-06,False
+Soft cutoff,C,3,4,continuous,0.999999,0.9999999,7.547144996259762e-07,False
+Soft cutoff,C,3,4,continuous,0.9999999,1.0,8.38941526703027e-08,False
+Soft cutoff,C,4,5,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,4,5,continuous,0.0,0.1,,True
+Soft cutoff,C,4,5,continuous,0.1,0.5,,True
+Soft cutoff,C,4,5,continuous,0.5,0.9,,True
+Soft cutoff,C,4,5,continuous,0.9,0.99,3.637733407529151e-09,False
+Soft cutoff,C,4,5,continuous,0.99,0.999,0.000571895737793351,False
+Soft cutoff,C,4,5,continuous,0.999,0.9999,0.0026602206470576722,False
+Soft cutoff,C,4,5,continuous,0.9999,0.99999,0.0006623329569537779,False
+Soft cutoff,C,4,5,continuous,0.99999,0.999999,7.38000338954096e-05,False
+Soft cutoff,C,4,5,continuous,0.999999,0.9999999,7.459553674529026e-06,False
+Soft cutoff,C,4,5,continuous,0.9999999,1.0,8.293110903450372e-07,False
+Soft cutoff,C,5,6,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,5,6,continuous,0.0,0.1,,True
+Soft cutoff,C,5,6,continuous,0.1,0.5,,True
+Soft cutoff,C,5,6,continuous,0.5,0.9,,True
+Soft cutoff,C,5,6,continuous,0.9,0.99,3.42744995880862e-17,False
+Soft cutoff,C,5,6,continuous,0.99,0.999,0.00012638914225628694,False
+Soft cutoff,C,5,6,continuous,0.999,0.9999,0.007652140521915587,False
+Soft cutoff,C,5,6,continuous,0.9999,0.99999,0.004966402454655033,False
+Soft cutoff,C,5,6,continuous,0.99999,0.999999,0.0006582100325800478,False
+Soft cutoff,C,5,6,continuous,0.999999,0.9999999,6.77944098519102e-05,False
+Soft cutoff,C,5,6,continuous,0.9999999,1.0,7.555324117155464e-06,False
+Soft cutoff,C,6,7,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,6,7,continuous,0.0,0.1,,True
+Soft cutoff,C,6,7,continuous,0.1,0.5,,True
+Soft cutoff,C,6,7,continuous,0.5,0.9,,True
+Soft cutoff,C,6,7,continuous,0.9,0.99,1.8211991368120073e-39,False
+Soft cutoff,C,6,7,continuous,0.99,0.999,7.635875419792787e-07,False
+Soft cutoff,C,6,7,continuous,0.999,0.9999,0.008222919744175558,False
+Soft cutoff,C,6,7,continuous,0.9999,0.99999,0.0213396291738656,False
+Soft cutoff,C,6,7,continuous,0.99999,0.999999,0.0042993970850057645,False
+Soft cutoff,C,6,7,continuous,0.999999,0.9999999,0.00046574227686666176,False
+Soft cutoff,C,6,7,continuous,0.9999999,1.0,5.2174696878211637e-05,False
+Soft cutoff,C,7,8,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,7,8,continuous,0.0,0.1,,True
+Soft cutoff,C,7,8,continuous,0.1,0.5,,True
+Soft cutoff,C,7,8,continuous,0.5,0.9,,True
+Soft cutoff,C,7,8,continuous,0.9,0.99,1.9658536146457842e-104,False
+Soft cutoff,C,7,8,continuous,0.99,0.999,1.7086489487736956e-13,False
+Soft cutoff,C,7,8,continuous,0.999,0.9999,0.001490256211543726,False
+Soft cutoff,C,7,8,continuous,0.9999,0.99999,0.03269179746811542,False
+Soft cutoff,C,7,8,continuous,0.99999,0.999999,0.01518498325671628,False
+Soft cutoff,C,7,8,continuous,0.999999,0.9999999,0.0018843692187219226,False
+Soft cutoff,C,7,8,continuous,0.9999999,1.0,0.00021414720209283098,False
+Soft cutoff,C,8,9,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,8,9,continuous,0.0,0.1,,True
+Soft cutoff,C,8,9,continuous,0.1,0.5,,True
+Soft cutoff,C,8,9,continuous,0.5,0.9,,True
+Soft cutoff,C,8,9,continuous,0.9,0.99,,True
+Soft cutoff,C,8,9,continuous,0.99,0.999,2.1428222137087058e-33,False
+Soft cutoff,C,8,9,continuous,0.999,0.9999,6.4207834397454036e-06,False
+Soft cutoff,C,8,9,continuous,0.9999,0.99999,0.012720074238267294,False
+Soft cutoff,C,8,9,continuous,0.99999,0.999999,0.021186346730259053,False
+Soft cutoff,C,8,9,continuous,0.999999,0.9999999,0.003698990903752114,False
+Soft cutoff,C,8,9,continuous,0.9999999,1.0,0.00043771831867350195,False
+Soft cutoff,C,9,10,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,C,9,10,continuous,0.0,0.1,,True
+Soft cutoff,C,9,10,continuous,0.1,0.5,,True
+Soft cutoff,C,9,10,continuous,0.5,0.9,,True
+Soft cutoff,C,9,10,continuous,0.9,0.99,,True
+Soft cutoff,C,9,10,continuous,0.99,0.999,1.1951946868021338e-93,False
+Soft cutoff,C,9,10,continuous,0.999,0.9999,1.2134940340157184e-12,False
+Soft cutoff,C,9,10,continuous,0.9999,0.99999,0.0007172250588038597,False
+Soft cutoff,C,9,10,continuous,0.99999,0.999999,0.00844321758300986,False
+Soft cutoff,C,9,10,continuous,0.999999,0.9999999,0.003053949037042458,False
+Soft cutoff,C,9,10,continuous,0.9999999,1.0,0.0004034978135912313,False
+Soft cutoff,Uniform,-1,0,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,-1,0,continuous,0.0,0.1,3.289725302038331e-05,False
+Soft cutoff,Uniform,-1,0,continuous,0.1,0.5,0.00014922124826021783,False
+Soft cutoff,Uniform,-1,0,continuous,0.5,0.9,0.00018350072890909437,False
+Soft cutoff,Uniform,-1,0,continuous,0.9,0.99,4.6992054160006016e-05,False
+Soft cutoff,Uniform,-1,0,continuous,0.99,0.999,4.827574277640885e-06,False
+Soft cutoff,Uniform,-1,0,continuous,0.999,0.9999,4.840717927129113e-07,False
+Soft cutoff,Uniform,-1,0,continuous,0.9999,0.99999,4.842035701916687e-08,False
+Soft cutoff,Uniform,-1,0,continuous,0.99999,0.999999,4.842167519806674e-09,False
+Soft cutoff,Uniform,-1,0,continuous,0.999999,0.9999999,4.842180696332522e-10,False
+Soft cutoff,Uniform,-1,0,continuous,0.9999999,1.0,5.380202228848033e-11,False
+Soft cutoff,Uniform,0,1,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,0,1,continuous,0.0,0.1,2.4425309429543834e-05,False
+Soft cutoff,Uniform,0,1,continuous,0.1,0.5,0.00018005121585594675,False
+Soft cutoff,Uniform,0,1,continuous,0.5,0.9,0.0006354452460495052,False
+Soft cutoff,Uniform,0,1,continuous,0.9,0.99,0.0003687870121961439,False
+Soft cutoff,Uniform,0,1,continuous,0.99,0.999,4.7087980338293825e-05,False
+Soft cutoff,Uniform,0,1,continuous,0.999,0.9999,4.831250968529759e-06,False
+Soft cutoff,Uniform,0,1,continuous,0.9999,0.99999,4.841493045288625e-07,False
+Soft cutoff,Uniform,0,1,continuous,0.99999,0.999999,4.842120825325553e-08,False
+Soft cutoff,Uniform,0,1,continuous,0.999999,0.9999999,4.842176073747726e-09,False
+Soft cutoff,Uniform,0,1,continuous,0.9999999,1.0,5.380201759964423e-10,False
+Soft cutoff,Uniform,1,2,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,1,2,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,1,2,continuous,0.1,0.5,8.354325917081362e-07,False
+Soft cutoff,Uniform,1,2,continuous,0.5,0.9,0.00016082498667902261,False
+Soft cutoff,Uniform,1,2,continuous,0.9,0.99,0.000993528476766752,False
+Soft cutoff,Uniform,1,2,continuous,0.99,0.999,0.0003852285519212408,False
+Soft cutoff,Uniform,1,2,continuous,0.999,0.9999,4.728699288817071e-05,False
+Soft cutoff,Uniform,1,2,continuous,0.9999,0.99999,4.831063120978809e-06,False
+Soft cutoff,Uniform,1,2,continuous,0.99999,0.999999,4.841127296467292e-07,False
+Soft cutoff,Uniform,1,2,continuous,0.999999,0.9999999,4.842088359259114e-08,False
+Soft cutoff,Uniform,1,2,continuous,0.9999999,1.0,5.380192552079148e-09,False
+Soft cutoff,Uniform,2,3,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,2,3,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,2,3,continuous,0.1,0.5,6.440537598707771e-19,False
+Soft cutoff,Uniform,2,3,continuous,0.5,0.9,1.0367421569398625e-07,False
+Soft cutoff,Uniform,2,3,continuous,0.9,0.99,0.0004894023937846203,False
+Soft cutoff,Uniform,2,3,continuous,0.99,0.999,0.0017164707741273337,False
+Soft cutoff,Uniform,2,3,continuous,0.999,0.9999,0.00042746419627431425,False
+Soft cutoff,Uniform,2,3,continuous,0.9999,0.99999,4.7846842207660846e-05,False
+Soft cutoff,Uniform,2,3,continuous,0.99999,0.999999,4.839260964455007e-06,False
+Soft cutoff,Uniform,2,3,continuous,0.999999,0.9999999,4.841871047970684e-07,False
+Soft cutoff,Uniform,2,3,continuous,0.9999999,1.0,5.3801113754900816e-08,False
+Soft cutoff,Uniform,3,4,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,3,4,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,3,4,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,3,4,continuous,0.5,0.9,3.4645828584614527e-18,False
+Soft cutoff,Uniform,3,4,continuous,0.9,0.99,2.9538217314221384e-05,False
+Soft cutoff,Uniform,3,4,continuous,0.99,0.999,0.0035684292906161185,False
+Soft cutoff,Uniform,3,4,continuous,0.999,0.9999,0.00320605832639879,False
+Soft cutoff,Uniform,3,4,continuous,0.9999,0.99999,0.0004631694774728766,False
+Soft cutoff,Uniform,3,4,continuous,0.99999,0.999999,4.817374272466042e-05,False
+Soft cutoff,Uniform,3,4,continuous,0.999999,0.9999999,4.836647917948778e-06,False
+Soft cutoff,Uniform,3,4,continuous,0.9999999,1.0,5.376423522298666e-07,False
+Soft cutoff,Uniform,4,5,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,4,5,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,4,5,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,4,5,continuous,0.5,0.9,,True
+Soft cutoff,Uniform,4,5,continuous,0.9,0.99,2.3312703969909267e-08,False
+Soft cutoff,Uniform,4,5,continuous,0.99,0.999,0.0036650393371967863,False
+Soft cutoff,Uniform,4,5,continuous,0.999,0.9999,0.01704823567090905,False
+Soft cutoff,Uniform,4,5,continuous,0.9999,0.99999,0.004244613451612409,False
+Soft cutoff,Uniform,4,5,continuous,0.99999,0.999999,0.0004729533889459894,False
+Soft cutoff,Uniform,4,5,continuous,0.999999,0.9999999,4.7805143225177514e-05,False
+Soft cutoff,Uniform,4,5,continuous,0.9999999,1.0,5.314706104675321e-06,False
+Soft cutoff,Uniform,5,6,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,5,6,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,5,6,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,5,6,continuous,0.5,0.9,,True
+Soft cutoff,Uniform,5,6,continuous,0.9,0.99,2.1965085758072495e-16,False
+Soft cutoff,Uniform,5,6,continuous,0.99,0.999,0.0008099748740061998,False
+Soft cutoff,Uniform,5,6,continuous,0.999,0.9999,0.04903935135937681,False
+Soft cutoff,Uniform,5,6,continuous,0.9999,0.99999,0.03182758527086368,False
+Soft cutoff,Uniform,5,6,continuous,0.99999,0.999999,0.004218191362732517,False
+Soft cutoff,Uniform,5,6,continuous,0.999999,0.9999999,0.0004344658694397792,False
+Soft cutoff,Uniform,5,6,continuous,0.9999999,1.0,4.8418895726500536e-05,False
+Soft cutoff,Uniform,6,7,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,6,7,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,6,7,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,6,7,continuous,0.5,0.9,,True
+Soft cutoff,Uniform,6,7,continuous,0.9,0.99,1.1671299567713687e-38,False
+Soft cutoff,Uniform,6,7,continuous,0.99,0.999,4.8935115158328e-06,False
+Soft cutoff,Uniform,6,7,continuous,0.999,0.9999,0.05269723541794498,False
+Soft cutoff,Uniform,6,7,continuous,0.9999,0.99999,0.13675671139845114,False
+Soft cutoff,Uniform,6,7,continuous,0.99999,0.999999,0.027553028290742618,False
+Soft cutoff,Uniform,6,7,continuous,0.999999,0.9999999,0.0029847464369960157,False
+Soft cutoff,Uniform,6,7,continuous,0.9999999,1.0,0.0003343656961018659,False
+Soft cutoff,Uniform,7,8,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,7,8,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,7,8,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,7,8,continuous,0.5,0.9,,True
+Soft cutoff,Uniform,7,8,continuous,0.9,0.99,1.2598329298006978e-103,False
+Soft cutoff,Uniform,7,8,continuous,0.99,0.999,1.0950012732877438e-12,False
+Soft cutoff,Uniform,7,8,continuous,0.999,0.9999,0.009550425500431333,False
+Soft cutoff,Uniform,7,8,continuous,0.9999,0.99999,0.2095079851208962,False
+Soft cutoff,Uniform,7,8,continuous,0.99999,0.999999,0.09731417335837812,False
+Soft cutoff,Uniform,7,8,continuous,0.999999,0.9999999,0.012076130063613345,False
+Soft cutoff,Uniform,7,8,continuous,0.9999999,1.0,0.0013723793827336692,False
+Soft cutoff,Uniform,8,9,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,8,9,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,8,9,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,8,9,continuous,0.5,0.9,,True
+Soft cutoff,Uniform,8,9,continuous,0.9,0.99,,True
+Soft cutoff,Uniform,8,9,continuous,0.99,0.999,1.3732446645194794e-32,False
+Soft cutoff,Uniform,8,9,continuous,0.999,0.9999,4.114810152824011e-05,False
+Soft cutoff,Uniform,8,9,continuous,0.9999,0.99999,0.08151760779892123,False
+Soft cutoff,Uniform,8,9,continuous,0.99999,0.999999,0.1357743886630391,False
+Soft cutoff,Uniform,8,9,continuous,0.999999,0.9999999,0.02370527750826368,False
+Soft cutoff,Uniform,8,9,continuous,0.9999999,1.0,0.0028051526712543975,False
+Soft cutoff,Uniform,9,10,zero_atom,0.0,0.0,0.0,False
+Soft cutoff,Uniform,9,10,continuous,0.0,0.1,,True
+Soft cutoff,Uniform,9,10,continuous,0.1,0.5,,True
+Soft cutoff,Uniform,9,10,continuous,0.5,0.9,,True
+Soft cutoff,Uniform,9,10,continuous,0.9,0.99,,True
+Soft cutoff,Uniform,9,10,continuous,0.99,0.999,7.659500243244059e-93,False
+Soft cutoff,Uniform,9,10,continuous,0.999,0.9999,7.776773065807119e-12,False
+Soft cutoff,Uniform,9,10,continuous,0.9999,0.99999,0.004596393853680484,False
+Soft cutoff,Uniform,9,10,continuous,0.99999,0.999999,0.054109031645597404,False
+Soft cutoff,Uniform,9,10,continuous,0.999999,0.9999999,0.019571475384205922,False
+Soft cutoff,Uniform,9,10,continuous,0.9999999,1.0,0.002585847841760138,False
