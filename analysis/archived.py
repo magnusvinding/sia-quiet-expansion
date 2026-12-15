@@ -193,8 +193,14 @@ def point_grids(work: Path, out: Path) -> None:
         np.load(ORIGINAL / "cook_grid/results/posterior_kernels.npz") as retained,
         np.load(cook / "results/posterior_kernels.npz") as fresh,
     ):
+        if set(fresh.files) != set(retained.files):
+            raise ValueError("Cook kernel archive and reconstructed arrays differ in their names")
         for k in retained.files:
-            np.testing.assert_allclose(fresh[k], retained[k], rtol=1e-12, atol=1e-14)
+            # The fixed-count integrals are strictly positive, including some
+            # far below the old grid's absolute tolerance.
+            np.testing.assert_allclose(
+                fresh[k], retained[k], rtol=1e-12, atol=0 if k == "by_count" else 1e-14
+            )
     for source, target in (
         ("weights_and_territory", "cook_point_weights"),
         ("unconditional_launch_and_territory_statistics", "cook_launch_statistics"),

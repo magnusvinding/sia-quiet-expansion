@@ -16,10 +16,10 @@ olson,Soft cutoff,q_only,3000.4302409680504
 olson,Soft cutoff,p_only,18.342385617585915
 olson,Soft cutoff,both,3645.388003213941
 cook,Log-uniform,neither,1.0
-cook,Log-uniform,q_only,34083.068223854345
+cook,Log-uniform,q_only,34083.06790878956
 cook,Log-uniform,p_only,25.977608348178098
-cook,Log-uniform,both,65194.85446956149
+cook,Log-uniform,both,65194.84781850134
 cook,Soft cutoff,neither,1.0
-cook,Soft cutoff,q_only,1848.729390513017
+cook,Soft cutoff,q_only,1848.7290754482071
 cook,Soft cutoff,p_only,18.342385617585915
-cook,Soft cutoff,both,3477.3255853160626
+cook,Soft cutoff,both,3477.321110898893

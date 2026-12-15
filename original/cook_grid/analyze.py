@@ -216,10 +216,14 @@ def posterior_nodes(half=None, details=False):
                 relative_MC_SE='' if blank else rse,weight_method=method,weight_status=status))
     if details:
         write_table('weights_and_territory.csv',weight_rows);write_table('launch_simulation_checks.csv',diag)
-    return np.array(node),np.array(outside)
+    # Keep one row per N for integration between grid points. The last two
+    # columns integrate all q and q <= 0.9 independently of the ten bins.
+    by_count = fixed.sum(axis=2) @ fixed_kernel
+    outside_by_count = fixed[:, :, 0] @ fixed_kernel[:, -2]
+    return np.array(node), np.array(outside), by_count, outside_by_count
 
 
-def integrate(nodes,outside,mask=None):
+def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     if mask is None:mask=np.ones(len(X),dtype=bool)
     grid=X[mask]; n=nodes[mask]
     # Interpolate the q-integrated likelihood and positive bin fractions;
@@ -238,20 +242,36 @@ def integrate(nodes,outside,mask=None):
     z,w=roots_legendre(24); edges=np.unique(np.r_[grid,np.arange(-1.,11.)])
     y=((edges[1:,None]+edges[:-1,None])/2+(edges[1:,None]-edges[:-1,None])*z/2).ravel()
     dy=((edges[1:,None]-edges[:-1,None])*w/2).ravel(); mu=10**y
-    tf=np.exp(total(y));frac=np.exp(fractions(y));frac/=frac.sum(axis=1,keepdims=True)
-    # The archived 24-point quadrature uses the same physical bounds as
-    # analysis/fixed.py. Keep the separately fitted low-q CDF as a diagnostic.
+    # Mix N=0,...,208 directly at each low-abundance quadrature point,
+    # including in half-sample and coarse-grid checks. Use the interpolators
+    # only where the omitted Poisson tail can no longer be neglected.
+    direct = mu <= 100
+    pn = poisson.pmf(np.arange(len(by_count)), mu[direct, None])
+    mixed = pn @ by_count
+    integrals = np.empty((len(mu), len(EDGES) - 1))
+    integrals[direct] = mixed[:, :-2]
+    high_y = y[~direct]
+    frac = np.exp(fractions(high_y))
+    frac /= frac.sum(axis=1)[:, None]
+    integrals[~direct] = np.exp(total(high_y))[:, None] * frac
+    low_fraction = np.empty_like(mu)
+    low_fraction[direct] = mixed[:, -1] / mixed[:, -2]
+    low_fraction[~direct] = np.exp(low(high_y))
+    unreached = np.empty_like(mu)
+    unreached[direct] = pn @ outside_by_count
+    unreached[~direct] = np.exp(-mu[~direct] * V**3) * cond(high_y)
+    # The 24-point quadrature uses the same physical bounds as analysis/fixed.py.
     widths = np.diff(EDGES)
     floor = np.exp(-mu[:, None] * (1 - EDGES[1:])) * (-np.expm1(-mu[:, None] * widths)) / mu[:, None]
-    bins = np.clip(tf[:, None] * frac, floor, widths)
+    bins = np.clip(integrals, floor, widths)
     # This script also runs in isolation. Verification matches these cells
     # by both bin edges against the independently integrated 32-point table.
     unresolved_from = {0.1: 1, 0.5: 3, 0.9: 4, 0.99: 8}
     out=[]; joint=[]
     for prior,shape in [('Log-uniform',np.ones_like(y)),('Soft cutoff',ndtr(7-y))]:
         wt=dy*shape*mu
-        atom=wt*np.exp(-mu); us=wt*bins.sum(axis=1); weight_out=wt*np.exp(-mu*V**3)*cond(y)
-        all_u=us.sum(); high_u=(us*(1-np.exp(low(y)))).sum();za=atom.sum()
+        atom=wt*np.exp(-mu); us=wt*bins.sum(axis=1); weight_out=wt*unreached
+        all_u=us.sum(); high_u=(us*(1-low_fraction)).sum();za=atom.sum()
         for name,eps in EPS.items():
             norm=(1-eps)*za+eps*all_u
             qi=eps*high_u/norm; inside=eps*(all_u-weight_out.sum())/norm
@@ -321,13 +341,13 @@ def main():
     for mode,i,n,b,_ in tasks():
         path=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')
         if not path.exists() or path.stat().st_size!=4*n:raise RuntimeError(f'Missing batch {path}')
-    raw,outs=posterior_nodes(details=True)
-    np.savez_compressed(OUT/'posterior_kernels.npz',nodes=raw,outside=outs,x=X)
-    summary,joint=integrate(raw,outs)
+    raw, outs, by_count, outside_by_count = posterior_nodes(details=True)
+    np.savez_compressed(OUT/'posterior_kernels.npz', nodes=raw, outside=outs, x=X, by_count=by_count)
+    summary,joint=integrate(raw, outs, by_count, outside_by_count)
     write_table('posterior_joint_bins.csv',joint)
     alt=[integrate(*posterior_nodes(half))[0] for half in [0,1]]
     halfmask=np.arange(len(X))%2==0
-    coarser,_=integrate(raw,outs,halfmask)
+    coarser,_=integrate(raw, outs, by_count, outside_by_count, halfmask)
     for i,row in enumerate(summary):
         for key in ['Pr_q_ge_90','Pr_inside_quiet']:
             row[key+'_half_sample_diff_pp']=100*abs(alt[0][i][key]-alt[1][i][key])

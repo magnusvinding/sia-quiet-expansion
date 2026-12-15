@@ -248,6 +248,8 @@ python analyze.py
 python surface.py
 ```
 
+The [Cook analyzer](original/cook_grid/analyze.py) stores the conditional q-bin integrals for each potential count N = 0,…,208 in the `by_count` array of [posterior_kernels.npz](original/cook_grid/results/posterior_kernels.npz). Its last two columns integrate over all q and over q ≤ 0.9. The [replay](analysis/archived.py) rebuilds the array from the original histories and checks every entry with relative tolerance 10⁻¹² and no absolute allowance. Both posterior calculations [mix the rows with Poisson probabilities](CALCULATIONS.md#fixed-speed-integration) through μ = 100.
+
 The batch runner creates `runs/` on a fresh checkout and checks the records above before reusing a batch. To regenerate all of them, start with the separate checkout above before extracting any archived histories.
 
 If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.

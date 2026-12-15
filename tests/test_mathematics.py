@@ -130,6 +130,42 @@ class TestNumericalMethods(unittest.TestCase):
             self.assertTrue(np.isnan(bins[3, 1]))
             self.assertTrue(np.isfinite(bins[3, 2:]).all())
 
+    def test_cook_uses_poisson_weights_between_nodes_and_below_the_grid(self):
+        mu = np.array([0.001, 0.05, 0.18, 0.48, 1.3, 3.8, 19.5, 91.54, 100.0])
+        with np.load(ROOT / "original/cook_grid/results/posterior_kernels.npz") as data:
+            by_count = data["by_count"]
+        # Independent recursion for P(N=n) without scipy.stats.poisson.
+        weights = np.exp(-mu)
+        expected = np.outer(weights, by_count[0, :-2])
+        for n in range(1, 209):
+            weights = weights * (mu / n)
+            expected += np.outer(weights, by_count[n, :-2])
+        kernel = fixed.cook_kernel()
+        np.testing.assert_allclose(kernel(np.log10(mu)), expected, rtol=2e-12, atol=0)
+        # The public calculation must also bypass the old low-mu approximation.
+        actual = likelihood("cook", for_integration=True)(np.log10(mu))
+        np.testing.assert_allclose(actual, expected, rtol=1e-9, atol=0)
+        self.assertAlmostEqual(actual[3].sum(), 0.794351560455733, places=12)
+        # Evaluate both sides of the switch between the two estimators.
+        y = np.array([np.nextafter(2.0, -np.inf), 2.0, np.nextafter(2.0, np.inf)])
+        for row in kernel(y):
+            np.testing.assert_allclose(row, expected[-1], rtol=1e-9, atol=0)
+
+    def test_cook_rejects_missing_or_misplaced_fixed_counts(self):
+        path = Path("original/cook_grid/results/posterior_kernels.npz")
+        with np.load(ROOT / path) as data:
+            saved = dict(data)
+        counts = saved["by_count"]
+        swapped = counts.copy()
+        swapped[[2, 3]] = counts[[3, 2]]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixed, "ROOT", Path(tmp)):
+            target = Path(tmp) / path
+            target.parent.mkdir(parents=True)
+            for changed in (counts[:-1], swapped):
+                np.savez(target, **{**saved, "by_count": changed})
+                with self.assertRaisesRegex(ValueError, "Cook"):
+                    fixed.cook_kernel()
+
     def test_interpolated_fixed_speed_likelihood_obeys_both_bounds(self):
         y = np.r_[np.linspace(-3, 10, 26001), np.log10([0.18, 0.48]), fixed.quadrature()[0]]
         mu = 10.0 ** y[:, None]
