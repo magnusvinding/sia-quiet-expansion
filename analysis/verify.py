@@ -1,4 +1,5 @@
 """Verify numerical results against archived runs, independent estimators and analytic identities."""
+
 import json
 from math import comb, exp, fsum
 from pathlib import Path
@@ -20,7 +21,7 @@ REF = ROOT / "reference"
 def clear_reports(out):
     """An interrupted or failed run must never inherit an earlier pass."""
     for name in ("verification_summary.csv", "verification.csv"):
-        (out/name).unlink(missing_ok=True)
+        (out / name).unlink(missing_ok=True)
 
 
 def check_fixed(result, check):
@@ -33,16 +34,22 @@ def check_fixed(result, check):
     for mode, name in (("1", "fixed_q_mu_joint"), ("uniform", "fixed_q_intrinsic_joint")):
         joint = result(name)
         summary = headlines.xs(mode, level="p")
-        for field, selected in (("q_ge_90_percent", joint.q_lower >= .9),
-                                ("q_zero_percent", joint.q_atom)):
+        for field, selected in (("q_ge_90_percent", joint.q_lower >= 0.9), ("q_zero_percent", joint.q_atom)):
             totals = joint.posterior_percent.where(selected, 0).groupby([joint[k] for k in keys]).sum()
-            check(f"{name} vs {field}", summary[field], totals.loc[summary.index],
-                  1e-10, "percentage points", "normalization", summary.index)
+            check(
+                f"{name} vs {field}",
+                summary[field],
+                totals.loc[summary.index],
+                1e-10,
+                "percentage points",
+                "normalization",
+                summary.index,
+            )
 
     # For uniform p the integrated prior is simply P(mu0 >= mu) dmu.
     # This avoids using the exported path weights to validate their own scale.
     y, dy = quadrature()
-    mu = 10.**y
+    mu = 10.0**y
     expected_paths, expected = {}, {}
     for shape in MAIN:
         bins = likelihood(shape)(y)
@@ -51,43 +58,83 @@ def check_fixed(result, check):
             fixed = (y >= -1) * dy * prior_density(y, prior) * mu
             uniform = LN10 * dy * mu * prior_tail(y, prior)
             baseline = fixed @ np.exp(-mu)
-            for mode, w, atom, continuous in (("1", fixed, "neither", "q_only"),
-                                               ("uniform", uniform, "p_only", "both")):
+            for mode, w, atom, continuous in (
+                ("1", fixed, "neither", "q_only"),
+                ("uniform", uniform, "p_only", "both"),
+            ):
                 zero = w @ np.exp(-mu)
                 total = w @ bins.sum(axis=1)
-                high = w @ bins[:, Q_EDGES[:-1] >= .9].sum(axis=1)
+                high = w @ bins[:, Q_EDGES[:-1] >= 0.9].sum(axis=1)
                 out, high_out = w @ outside
                 expected_paths[shape, prior, atom] = zero / baseline
                 expected_paths[shape, prior, continuous] = total / baseline
                 for qp, eps in Q_PRIORS.items():
                     den = eps * total + (1 - eps) * zero
-                    expected[shape, prior, qp, mode] = 100 * np.array([
-                        eps * high, (1 - eps) * zero, eps * (total - out), eps * (high - high_out)
-                    ]) / den
+                    expected[shape, prior, qp, mode] = (
+                        100
+                        * np.array(
+                            [eps * high, (1 - eps) * zero, eps * (total - out), eps * (high - high_out)]
+                        )
+                        / den
+                    )
 
     labels = ["q_ge_90_percent", "q_zero_percent", "inside_percent", "q_ge_90_and_inside_percent"]
     for field, values in zip(labels, np.array(list(expected.values())).T, strict=True):
-        check("Fixed speed " + field, headlines.loc[list(expected), field], values, 1e-9,
-              "percentage points", "unbinned prior integration", expected)
-    check("Relative weights of all four paths",
-          paths.loc[list(expected_paths), "relative_weight"] / list(expected_paths.values()) - 1,
-          0, 1e-10, "relative", "unbinned prior integration", expected_paths)
+        check(
+            "Fixed speed " + field,
+            headlines.loc[list(expected), field],
+            values,
+            1e-9,
+            "percentage points",
+            "unbinned prior integration",
+            expected,
+        )
+    check(
+        "Relative weights of all four paths",
+        paths.loc[list(expected_paths), "relative_weight"] / list(expected_paths.values()) - 1,
+        0,
+        1e-10,
+        "relative",
+        "unbinned prior integration",
+        expected_paths,
+    )
 
 
 def check_speeds(result, check):
     keys = ["shape", "mu0_prior", "q_prior"]
-    grid = pd.MultiIndex.from_product([MAIN, PRIORS, list(Q_PRIORS), ["0.1", "0.5", "0.9", "uniform"]],
-                                      names=keys + ["speed"])
+    grid = pd.MultiIndex.from_product(
+        [MAIN, PRIORS, list(Q_PRIORS), ["0.1", "0.5", "0.9", "uniform"]], names=keys + ["speed"]
+    )
     benchmark = result("benchmark_speed").set_index(grid.names).loc[grid]
     paired = result("speed_estimators").set_index(grid.names).loc[grid]
     spatial = result("speed_comparison").set_index(grid.names).loc[grid]
-    check("Benchmark speeds vs primary estimates", benchmark.q_ge_90_percent,
-          paired.q_ge_90_percent_primary, 1e-10, "percentage points", "table consistency", grid)
-    check("Spatial speed estimates", spatial.q_ge_90_percent, paired.q_ge_90_percent_spatial,
-          1e-10, "percentage points", "table consistency", grid)
-    check("Speed differences", paired.difference_percentage_points,
-          benchmark.q_ge_90_percent - spatial.q_ge_90_percent, 1e-10,
-          "percentage points", "table consistency", grid)
+    check(
+        "Benchmark speeds vs primary estimates",
+        benchmark.q_ge_90_percent,
+        paired.q_ge_90_percent_primary,
+        1e-10,
+        "percentage points",
+        "table consistency",
+        grid,
+    )
+    check(
+        "Spatial speed estimates",
+        spatial.q_ge_90_percent,
+        paired.q_ge_90_percent_spatial,
+        1e-10,
+        "percentage points",
+        "table consistency",
+        grid,
+    )
+    check(
+        "Speed differences",
+        paired.difference_percentage_points,
+        benchmark.q_ge_90_percent - spatial.q_ge_90_percent,
+        1e-10,
+        "percentage points",
+        "table consistency",
+        grid,
+    )
 
     # Olson uses three sources, with no separate draws at 0.1c and 0.9c.
     fixed = result("fixed_headlines").query("p == 'uniform'").set_index(keys)
@@ -101,41 +148,79 @@ def check_speeds(result, check):
             source = full.high_q_given_evidence_pct.xs("olson", level="shape")
         else:
             source = spatial.q_ge_90_percent.xs(("olson", speed), level=("shape", "speed"))
-        check("Olson speed " + speed, values, source.loc[values.index], 1e-10,
-              "percentage points", "table consistency", values.index)
+        check(
+            "Olson speed " + speed,
+            values,
+            source.loc[values.index],
+            1e-10,
+            "percentage points",
+            "table consistency",
+            values.index,
+        )
 
 
 def check_examples(tables, check, archived_weights):
     """Check the unrounded worked examples against other tables or separate calculations."""
     examples = calculate_examples(tables)
     diagnostic = tables["model_diagnostics"].set_index("statistic").at["stellar_mass_density", "value"]
-    check("Worked example / stellar mass density", examples.density, diagnostic, 1e-7,
-          "MW per Gly^3", "table consistency")
+    check(
+        "Worked example / stellar mass density",
+        examples.density,
+        diagnostic,
+        1e-7,
+        "MW per Gly^3",
+        "table consistency",
+    )
 
     # For q = 0, the intrinsic-only weight is mu0 * exp(1 - p * mu0).
     weights = {(r["mu"], r["q"]): r["relative_weight"] for r in archived_weights}
     h = examples.hanson
-    check("Worked example / empty skies", h.empty_probability, weights[1e10, .99999] * exp(-1) / 1e10,
-          1e-10, "probability", "original histories")
-    check("Worked example / 3D weight ratio", h.weight_ratio, weights[1e4, .999] / (1e4 * exp(-9)),
-          1e-7, "ratio", "original histories")
+    check(
+        "Worked example / empty skies",
+        h.empty_probability,
+        weights[1e10, 0.99999] * exp(-1) / 1e10,
+        1e-10,
+        "probability",
+        "original histories",
+    )
+    check(
+        "Worked example / 3D weight ratio",
+        h.weight_ratio,
+        weights[1e4, 0.999] / (1e4 * exp(-9)),
+        1e-7,
+        "ratio",
+        "original histories",
+    )
     # Prior A assigns odds 1:99 to the continuous component versus the atom at zero.
     fixed = tables["fixed_headlines"].set_index(["shape", "p", "q_prior", "mu0_prior"])
     for prior in PRIORS:
         zero = fixed.at[("hanson", "uniform", "A", prior), "q_zero_percent"]
-        check(f"Worked example / odds multiplier / {prior}", h.odds_multipliers[prior],
-              99 * (100 - zero) / zero, 1e-8, "ratio", "table consistency")
+        check(
+            f"Worked example / odds multiplier / {prior}",
+            h.odds_multipliers[prior],
+            99 * (100 - zero) / zero,
+            1e-8,
+            "ratio",
+            "table consistency",
+        )
 
-    outcomes = tables["benchmark_outcomes"].set_index(
-        ["shape", "mu0_prior", "q_prior", "figure", "category"]).posterior_percent
+    outcomes = (
+        tables["benchmark_outcomes"]
+        .set_index(["shape", "mu0_prior", "q_prior", "figure", "category"])
+        .posterior_percent
+    )
     for prior, q, shape, *values in examples.expansion:
         if q == "q = 0":
             # Integrate the first two incomplete gamma functions over log10(mu0).
             def integral(order):
-                return quad(lambda x: prior_density(x, prior) * gammainc(order, 10.**x)
-                            / 10.**(x * (order - 1)), -1, 10)[0]
+                return quad(
+                    lambda x: prior_density(x, prior) * gammainc(order, 10.0**x) / 10.0 ** (x * (order - 1)),
+                    -1,
+                    10,
+                )[0]
+
             baseline = 100 * integral(2) / integral(1)
-            expected = [baseline, baseline, 0., 0.]
+            expected = [baseline, baseline, 0.0, 0.0]
             kind = "analytic"
         else:
             # Use the first figure's occupancy and the complements of intrinsic non-expansion.
@@ -145,23 +230,37 @@ def check_examples(tables, check, archived_weights):
             launch = 100 - inside - outside_intrinsic
             expected = [would, launch, inside, 100 * (1 - launch / would)]
             kind = "table consistency"
-        check(f"Worked example / expansion / {shape} / {prior} / {q}", values, expected,
-              1e-8, "percentage points", kind, ["would expand", "launch", "inside", "inside given would"])
+        check(
+            f"Worked example / expansion / {shape} / {prior} / {q}",
+            values,
+            expected,
+            1e-8,
+            "percentage points",
+            kind,
+            ["would expand", "launch", "inside", "inside given would"],
+        )
 
     # Sum exact binomial counts instead of evaluating a probability mass function.
-    expected_cases = [[.5, 1/3, .75], [.75, .75, .75]]
+    expected_cases = [[0.5, 1 / 3, 0.75], [0.75, 0.75, 0.75]]
     for n in (2, 10, 100, 1000):
-        terms = [(comb(n, k) / 2**n, 6*k, 2*(n-k)) for k in range(n + 1)]
+        terms = [(comb(n, k) / 2**n, 6 * k, 2 * (n - k)) for k in range(n + 1)]
         narrow = fsum(w * a / (a + b) for w, a, b in terms)
-        broad_joint = fsum(w * a / (2*a + b) for w, a, b in terms)
-        broad_evidence = fsum(w * (a + b) / (2*a + b) for w, a, b in terms)
-        expected_cases.append([narrow, broad_joint / broad_evidence, .75])
+        broad_joint = fsum(w * a / (2 * a + b) for w, a, b in terms)
+        broad_evidence = fsum(w * (a + b) / (2 * a + b) for w, a, b in terms)
+        expected_cases.append([narrow, broad_joint / broad_evidence, 0.75])
     for (case, values), expected in zip(examples.regions, expected_cases, strict=True):
-        check(f"Worked example / H1 / {case}", values, expected, 1e-12, "probability", "analytic",
-              ["SSA matches", "SSA all", "SIA"])
+        check(
+            f"Worked example / H1 / {case}",
+            values,
+            expected,
+            1e-12,
+            "probability",
+            "analytic",
+            ["SSA matches", "SSA all", "SIA"],
+        )
     odds, inside_a, inside_b = examples.fnc
     check("Worked example / FNC odds", odds, 3, 1e-12, "ratio", "analytic")
-    check("Worked example / FNC inside", [inside_a, inside_b], [.75, .25], 1e-12, "probability", "analytic")
+    check("Worked example / FNC inside", [inside_a, inside_b], [0.75, 0.25], 1e-12, "probability", "analytic")
 
 
 def numerical_checks(out):
@@ -169,27 +268,35 @@ def numerical_checks(out):
 
     def result(name):
         return tables[name].copy()
+
     def reference(name):
-        return pd.read_csv(REF/(name+".csv"))
+        return pd.read_csv(REF / (name + ".csv"))
 
-    rows=[]
+    rows = []
+
     def check(section, calc, expected, tolerance, unit, kind, identifiers=None):
-        a,b=np.broadcast_arrays(np.asarray(calc,float),np.asarray(expected,float))
+        a, b = np.broadcast_arrays(np.asarray(calc, float), np.asarray(expected, float))
         if not a.size:
-            raise ValueError("Empty check: "+section)
-        tol=np.broadcast_to(np.asarray(tolerance,float),a.shape)
-        good=np.isfinite(a)&np.isfinite(b)&(np.abs(a-b)<=tol+16*np.finfo(float).eps*np.maximum(1,abs(b)))
-        errors=np.abs(a-b)
-        worst=int(np.argmax(errors))
-        rows.append([section,kind,a.size,int(good.sum()),float(errors.flat[worst]),unit])
+            raise ValueError("Empty check: " + section)
+        tol = np.broadcast_to(np.asarray(tolerance, float), a.shape)
+        good = (
+            np.isfinite(a)
+            & np.isfinite(b)
+            & (np.abs(a - b) <= tol + 16 * np.finfo(float).eps * np.maximum(1, abs(b)))
+        )
+        errors = np.abs(a - b)
+        worst = int(np.argmax(errors))
+        rows.append([section, kind, a.size, int(good.sum()), float(errors.flat[worst]), unit])
         if not good.all():
-            i=int(np.flatnonzero(~good)[0])
-            who=list(identifiers)[i] if identifiers is not None else i
-            print(f"  {section} [{who}]: calculated {a.flat[i]:g}, reference {b.flat[i]:g}, tolerance {tol.flat[i]:g}")
+            i = int(np.flatnonzero(~good)[0])
+            who = list(identifiers)[i] if identifiers is not None else i
+            print(
+                f"  {section} [{who}]: calculated {a.flat[i]:g}, reference {b.flat[i]:g}, tolerance {tol.flat[i]:g}"
+            )
 
-    def pair(left,right,keys,n):
-        joint=left.merge(right,on=keys,validate="one_to_one")
-        if len(joint)!=n:
+    def pair(left, right, keys, n):
+        joint = left.merge(right, on=keys, validate="one_to_one")
+        if len(joint) != n:
             raise ValueError(f"Joined {len(joint)} rows on {keys}; expected {n}")
         return joint
 
@@ -199,50 +306,90 @@ def numerical_checks(out):
     # Use the numerical exports from the original runs to check the derived tables.
     date_keys = ["date_Gyr", "shape", "mu0_prior", "q_prior", "speed_over_c", "condition"]
     dates = pd.read_csv(ROOT / "original/decision_dates/quiet-expansion-by-date.csv")
-    selected = dates[(dates.q_prior == "Uniform") & (dates.speed_over_c == "uniform")
-                     & (dates.condition == "Independently expands")].copy()
+    selected = dates[
+        (dates.q_prior == "Uniform")
+        & (dates.speed_over_c == "uniform")
+        & (dates.condition == "Independently expands")
+    ].copy()
     selected["shape"] = selected["shape"].map({"Hanson et al.": "hanson", "Olson": "olson", "Cook": "cook"})
     joined = pair(result("decision_dates"), selected, date_keys, 30)
-    check("Decision-date posterior from original histograms", joined.posterior_percent_x,
-          joined.posterior_percent_y, 1e-8, "percentage points", "original histories")
+    check(
+        "Decision-date posterior from original histograms",
+        joined.posterior_percent_x,
+        joined.posterior_percent_y,
+        1e-8,
+        "percentage points",
+        "original histories",
+    )
 
     cooked = pair(result("cook_fixed_p1"), reference("cook_fixed_p1"), ["mu_prior", "q_prior"], 8)
     for column in ("Pr_q_ge_90", "Pr_inside_quiet"):
-        check("Cook fixed-p posterior " + column, cooked[column + "_x"], cooked[column + "_y"],
-              1e-9, "probability", "original histories")
+        check(
+            "Cook fixed-p posterior " + column,
+            cooked[column + "_x"],
+            cooked[column + "_y"],
+            1e-9,
+            "probability",
+            "original histories",
+        )
 
     low_rates = json.loads((REF / "hanson_occupancy.json").read_text())["rows"]
-    archived = pd.DataFrame([(row["mu"], cell["q"], cell["quiet_probability"])
-                             for row in low_rates for cell in row["cells"]],
-                            columns=["mu", "q", "quiet_probability"])
+    archived = pd.DataFrame(
+        [(row["mu"], cell["q"], cell["quiet_probability"]) for row in low_rates for cell in row["cells"]],
+        columns=["mu", "q", "quiet_probability"],
+    )
     fixed = result("hanson_fixed_occupancy")
     expected_cells = pd.MultiIndex.from_product(
-        [[.1, 1., 10., 100., 1000.], [0., .0001, .1, .5, .9, .99, 1.]], names=["mu", "q"])
+        [[0.1, 1.0, 10.0, 100.0, 1000.0], [0.0, 0.0001, 0.1, 0.5, 0.9, 0.99, 1.0]], names=["mu", "q"]
+    )
     if not fixed.set_index(["mu", "q"]).index.sort_values().equals(expected_cells):
         raise AssertionError("Unexpected or missing cells in the Hanson occupancy table")
     joined = pair(archived, fixed, ["mu", "q"], 18)
-    check("Hanson stratified quiet occupation", joined.inside_probability_or_lower_estimate,
-          joined.quiet_probability, 1e-12, "probability", "original histories")
+    check(
+        "Hanson stratified quiet occupation",
+        joined.inside_probability_or_lower_estimate,
+        joined.quiet_probability,
+        1e-12,
+        "probability",
+        "original histories",
+    )
 
     # The original 18-cell reference predates the 0.01% column. Compare its
     # low-rate entries with the pooled percentages from check_probabilities.py.
-    small_q = fixed.loc[fixed.q == .0001].set_index("mu")
-    check("Hanson quiet occupation at q = 0.01%",
-          100 * small_q.loc[[.1, 1, 10], "inside_probability_or_lower_estimate"],
-          [.00012548467828180917, .0013005914349455596, .021756407832912016],
-          1e-12, "percentage points", "pooled stratified histories")
+    small_q = fixed.loc[fixed.q == 0.0001].set_index("mu")
+    check(
+        "Hanson quiet occupation at q = 0.01%",
+        100 * small_q.loc[[0.1, 1, 10], "inside_probability_or_lower_estimate"],
+        [0.00012548467828180917, 0.0013005914349455596, 0.021756407832912016],
+        1e-12,
+        "percentage points",
+        "pooled stratified histories",
+    )
 
     # Unsuppressed frequencies are proportional to abundance at fixed shape.
     planets = result("planet_frequencies")
     expected_grid = pd.MultiIndex.from_product(
-        [["hanson", "olson", "cook"], 10.0 ** np.arange(4, 14)], names=["shape", "mu0"])
+        [["hanson", "olson", "cook"], 10.0 ** np.arange(4, 14)], names=["shape", "mu0"]
+    )
     if not planets.set_index(["shape", "mu0"]).index.sort_values().equals(expected_grid.sort_values()):
         raise AssertionError("Missing or repeated shape and abundance in the planet frequencies")
     scaled = planets.planets_per_civilization * planets.mu0
-    check("Inverse scaling of planets per civilization with abundance",
-          scaled / scaled.groupby(planets["shape"]).transform("first"), 1.0, 1e-12, "ratio", "analytic")
-    check("Reciprocal planet frequencies", planets.civs_per_planet * planets.planets_per_civilization,
-          1.0, 1e-12, "ratio", "analytic")
+    check(
+        "Inverse scaling of planets per civilization with abundance",
+        scaled / scaled.groupby(planets["shape"]).transform("first"),
+        1.0,
+        1e-12,
+        "ratio",
+        "analytic",
+    )
+    check(
+        "Reciprocal planet frequencies",
+        planets.civs_per_planet * planets.planets_per_civilization,
+        1.0,
+        1e-12,
+        "ratio",
+        "analytic",
+    )
 
     # With 999 purely grabby runs per quiet-allowed run, the mixture gives prior B.
     allocation = result("simulation_allocation")
@@ -250,81 +397,167 @@ def numerical_checks(out):
         raise AssertionError("Unexpected mixture in the simulation allocation")
     occupation = result("eight_shape_occupancy").query("q_prior == 'B'")
     joined = pair(allocation, occupation, ["shape", "mu0_prior"], 6)
-    check("Simulated observer allocation and equivalent mixture prior", joined.inside_percent_x,
-          joined.inside_percent_y, 1e-10, "percentage points", "analytic")
+    check(
+        "Simulated observer allocation and equivalent mixture prior",
+        joined.inside_percent_x,
+        joined.inside_percent_y,
+        1e-10,
+        "percentage points",
+        "analytic",
+    )
 
-    f=reference("eight_shape_quantiles")
-    f["shape"]=f.emergence_shape.map({"Cook, 1 step":"cook1","Cook, 2 steps":"cook","Hanson et al., 6 steps":"hanson",
-        "Cook, 4 steps":"cook4","Olson":"olson","Hanson et al., 12 steps":"hanson12","Hanson et al., no delay":"hanson_undelayed","Cook, no delay":"cook_unadjusted"})
-    names={"Stellar mass per territory":"stellar_mass_MW",
-           "Comoving distance to origin of first expansion to reach our location":"distance_Mly",
-           "Civilizations at our stage per Milky Way stellar mass to date":"civs_per_MW",
-           "Civilizations at our stage per quiet territory to date":"civs_per_quiet_territory"}
-    f["metric"]=f.quantity.map(names)
-    t=pair(f,result("eight_shape_territories"),["shape","mu0_prior","metric"],64)
-    check("Eight-shape original unrounded quantiles",
-          np.concatenate([t[c]/t["posterior_"+c]-1 for c in ("p05","median","p95")]),0,1e-10,"relative","original seeds")
+    f = reference("eight_shape_quantiles")
+    f["shape"] = f.emergence_shape.map(
+        {
+            "Cook, 1 step": "cook1",
+            "Cook, 2 steps": "cook",
+            "Hanson et al., 6 steps": "hanson",
+            "Cook, 4 steps": "cook4",
+            "Olson": "olson",
+            "Hanson et al., 12 steps": "hanson12",
+            "Hanson et al., no delay": "hanson_undelayed",
+            "Cook, no delay": "cook_unadjusted",
+        }
+    )
+    names = {
+        "Stellar mass per territory": "stellar_mass_MW",
+        "Comoving distance to origin of first expansion to reach our location": "distance_Mly",
+        "Civilizations at our stage per Milky Way stellar mass to date": "civs_per_MW",
+        "Civilizations at our stage per quiet territory to date": "civs_per_quiet_territory",
+    }
+    f["metric"] = f.quantity.map(names)
+    t = pair(f, result("eight_shape_territories"), ["shape", "mu0_prior", "metric"], 64)
+    check(
+        "Eight-shape original unrounded quantiles",
+        np.concatenate([t[c] / t["posterior_" + c] - 1 for c in ("p05", "median", "p95")]),
+        0,
+        1e-10,
+        "relative",
+        "original seeds",
+    )
 
-    for sh,grid,measure in (("cook","cook_grid","relative_SIA_weight"),("olson","olson_grid","weight")):
-        x=reference(grid)
-        allpts=result(sh+"_point_weights")
-        t=pair(x,allpts,["mu","q"],len(x))
-        a,b=t[measure+"_x"],t[measure+"_y"]
+    for sh, grid, measure in (
+        ("cook", "cook_grid", "relative_SIA_weight"),
+        ("olson", "olson_grid", "weight"),
+    ):
+        x = reference(grid)
+        allpts = result(sh + "_point_weights")
+        t = pair(x, allpts, ["mu", "q"], len(x))
+        a, b = t[measure + "_x"], t[measure + "_y"]
         if not a.isna().equals(b.isna()):
-            raise AssertionError("Censoring differs for "+grid)
-        finite=np.isfinite(a)&(a>0)
-        check(sh+" positive point weights",b[finite]/a[finite]-1,0,1e-8,"relative","original histories")
-    h=json.loads((REF/"hanson_tables.json").read_text())
+            raise AssertionError("Censoring differs for " + grid)
+        finite = np.isfinite(a) & (a > 0)
+        check(
+            sh + " positive point weights",
+            b[finite] / a[finite] - 1,
+            0,
+            1e-8,
+            "relative",
+            "original histories",
+        )
+    h = json.loads((REF / "hanson_tables.json").read_text())
     check_examples(tables, check, h["point_weights"]["results"])
-    t=pair(pd.DataFrame(h["point_weights"]["results"]),result("hanson_point_weights"),["mu","q"],144)
+    t = pair(pd.DataFrame(h["point_weights"]["results"]), result("hanson_point_weights"), ["mu", "q"], 144)
     # This point uses the weight archived with the stratified occupation run.
-    stratified = (t.mu == 10) & (t.q == .1)
+    stratified = (t.mu == 10) & (t.q == 0.1)
     point = t.loc[stratified].squeeze(axis=0)
-    expected_weight = next(cell["relative_SIA_weight"] for row in low_rates if row["mu"] == 10
-                           for cell in row["cells"] if cell["q"] == .1)
+    expected_weight = next(
+        cell["relative_SIA_weight"]
+        for row in low_rates
+        if row["mu"] == 10
+        for cell in row["cells"]
+        if cell["q"] == 0.1
+    )
     if point.status_y != "stratified counts and exact controls" or not 0 < point.SE_y < point.SE_x:
         raise AssertionError("Unexpected Hanson weight method or sampling error at mu=10, q=0.1")
-    check("Hanson weight at mu=10 and q=0.1", point.relative_weight_y/expected_weight-1,
-          0, 1e-9, "relative", "pooled stratified histories")
+    check(
+        "Hanson weight at mu=10 and q=0.1",
+        point.relative_weight_y / expected_weight - 1,
+        0,
+        1e-9,
+        "relative",
+        "pooled stratified histories",
+    )
     t = t.loc[~stratified]
-    if not (t["status_x"]==t["status_y"]).all():
+    if not (t["status_x"] == t["status_y"]).all():
         raise AssertionError("Changed Hanson rare-event status")
-    a,b=t.relative_weight_x,t.relative_weight_y
-    check("Hanson positive point weights",b[a>0]/a[a>0]-1,0,1e-9,"relative","original histories")
-    bounds=t.upper_estimate_x.notna()
-    check("Hanson quoted upper estimates",t.upper_estimate_y[bounds]/t.upper_estimate_x[bounds]-1,0,1e-9,"relative","original histories")
+    a, b = t.relative_weight_x, t.relative_weight_y
+    check("Hanson positive point weights", b[a > 0] / a[a > 0] - 1, 0, 1e-9, "relative", "original histories")
+    bounds = t.upper_estimate_x.notna()
+    check(
+        "Hanson quoted upper estimates",
+        t.upper_estimate_y[bounds] / t.upper_estimate_x[bounds] - 1,
+        0,
+        1e-9,
+        "relative",
+        "original histories",
+    )
 
-    for sh,tolerance in (("olson",.00001),("cook",.000001)):
-        source=reference(sh+"_fixed_joint").copy()
-        source.q_prior=source.q_prior.replace({"Skeptical":"A","Very skeptical":"B","Extremely skeptical":"C"})
-        source["q_atom"]=source.q_bin_type=="point mass"
-        source["i"]=source.non_expansion_lower.round(7)
-        part=result("fixed_q_intrinsic_joint").query("shape==@sh and mu0_prior=='Log-uniform'").copy()
-        part["i"]=part.intrinsic_lower.round(7)
-        for g in (part,source):
-            g["q"]=g.q_lower.round(7)
-        t=pair(source,part,["q_prior","q_atom","i","q"],440)
-        check(sh+" fixed q and intrinsic joint bars",t.posterior_percent_y,t.posterior_percent_x,tolerance,"percentage points","archived numerical plot data")
+    for sh, tolerance in (("olson", 0.00001), ("cook", 0.000001)):
+        source = reference(sh + "_fixed_joint").copy()
+        source.q_prior = source.q_prior.replace(
+            {"Skeptical": "A", "Very skeptical": "B", "Extremely skeptical": "C"}
+        )
+        source["q_atom"] = source.q_bin_type == "point mass"
+        source["i"] = source.non_expansion_lower.round(7)
+        part = result("fixed_q_intrinsic_joint").query("shape==@sh and mu0_prior=='Log-uniform'").copy()
+        part["i"] = part.intrinsic_lower.round(7)
+        for g in (part, source):
+            g["q"] = g.q_lower.round(7)
+        t = pair(source, part, ["q_prior", "q_atom", "i", "q"], 440)
+        check(
+            sh + " fixed q and intrinsic joint bars",
+            t.posterior_percent_y,
+            t.posterior_percent_x,
+            tolerance,
+            "percentage points",
+            "archived numerical plot data",
+        )
 
-    priors={"log_uniform":"Log-uniform","soft_cutoff":"Soft cutoff"}
-    f=reference("hanson_speed").rename(columns={"speed_prior_or_fixed_value":"speed"})
-    f.mu0_prior=f.mu0_prior.map(priors)
-    t=pair(f,result("benchmark_speed").query("shape=='hanson'"),["mu0_prior","q_prior","speed"],32)
-    check("Hanson speed table",t.q_ge_90_percent_y,t.q_ge_90_percent_x,.0002,"percentage points","archived numerical table")
-    f=reference("cook_speed").melt(id_vars=["Prior over μ₀","Prior over q"],var_name="speed",value_name="target")
-    f=f.rename(columns={"Prior over μ₀":"mu0_prior","Prior over q":"q_prior"})
-    f.speed=f.speed.str.replace("v = ","",regex=False).replace({"Uniform v":"uniform"})
-    t=pair(f,result("benchmark_speed").query("shape=='cook'"),["mu0_prior","q_prior","speed"],32)
-    check("Cook speed table",t.q_ge_90_percent,t.target,1e-7,"percentage points","original histories")
-    f=reference("hanson_qv");f.mu0_prior=f.mu0_prior.map(priors)
-    f=f.rename(columns={"q_is_atom":"q_atom"})
-    g=result("hanson_q_speed_joint")
-    for u in (f,g):
-        u["v"]=u.v_lower.round(3);u["q"]=u.q_lower.round(7)
-    t=pair(f,g,["mu0_prior","q_prior","v","q","q_atom"],660)
-    check("Hanson joint q and v bars",t.posterior_percent_y,t.posterior_percent_x,1e-9,"percentage points","original speed nodes")
-    t=pair(reference("hanson_speed_marginal"),result("hanson_marginal_speed"),["mu0_prior","q_prior"],8)
-    check("Hanson posterior v above 0.5",100*t.P_v_gt_0_5_y,100*t.P_v_gt_0_5_x,1e-8,"percentage points","original speed nodes")
+    priors = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff"}
+    f = reference("hanson_speed").rename(columns={"speed_prior_or_fixed_value": "speed"})
+    f.mu0_prior = f.mu0_prior.map(priors)
+    t = pair(f, result("benchmark_speed").query("shape=='hanson'"), ["mu0_prior", "q_prior", "speed"], 32)
+    check(
+        "Hanson speed table",
+        t.q_ge_90_percent_y,
+        t.q_ge_90_percent_x,
+        0.0002,
+        "percentage points",
+        "archived numerical table",
+    )
+    f = reference("cook_speed").melt(
+        id_vars=["Prior over μ₀", "Prior over q"], var_name="speed", value_name="target"
+    )
+    f = f.rename(columns={"Prior over μ₀": "mu0_prior", "Prior over q": "q_prior"})
+    f.speed = f.speed.str.replace("v = ", "", regex=False).replace({"Uniform v": "uniform"})
+    t = pair(f, result("benchmark_speed").query("shape=='cook'"), ["mu0_prior", "q_prior", "speed"], 32)
+    check("Cook speed table", t.q_ge_90_percent, t.target, 1e-7, "percentage points", "original histories")
+    f = reference("hanson_qv")
+    f.mu0_prior = f.mu0_prior.map(priors)
+    f = f.rename(columns={"q_is_atom": "q_atom"})
+    g = result("hanson_q_speed_joint")
+    for u in (f, g):
+        u["v"] = u.v_lower.round(3)
+        u["q"] = u.q_lower.round(7)
+    t = pair(f, g, ["mu0_prior", "q_prior", "v", "q", "q_atom"], 660)
+    check(
+        "Hanson joint q and v bars",
+        t.posterior_percent_y,
+        t.posterior_percent_x,
+        1e-9,
+        "percentage points",
+        "original speed nodes",
+    )
+    t = pair(reference("hanson_speed_marginal"), result("hanson_marginal_speed"), ["mu0_prior", "q_prior"], 8)
+    check(
+        "Hanson posterior v above 0.5",
+        100 * t.P_v_gt_0_5_y,
+        100 * t.P_v_gt_0_5_x,
+        1e-8,
+        "percentage points",
+        "original speed nodes",
+    )
 
     # Check the export against the *same* run at full precision. The separate
     # simulation comparisons below allow sampling variation. Panels 2 and 3
@@ -335,150 +568,299 @@ def numerical_checks(out):
     keys = pd.MultiIndex.from_product([PRIORS, panels], names=all_keys.names)
     cells = [(prior, panel, column) for prior, panel in keys for column in columns]
     for sh in MAIN:
-        table = result(sh+"_conditional_full")
+        table = result(sh + "_conditional_full")
         indexed = table.set_index(list(all_keys.names), verify_integrity=True)
         if not indexed.index.sort_values().equals(all_keys) or not table["shape"].eq(sh).all():
             raise AssertionError(f"Unexpected {sh} conditional posterior rows")
         exported = indexed.loc[keys, columns].to_numpy()
-        with np.load(cache_source(sh)/"summary.npz") as summary:
-            saved = summary["quantiles"][:, np.array(panels)-1, :].reshape(-1, 3)
-        check(sh+" conditional percentiles from the same run", exported/saved-1, 0,
-              1e-12, "relative", "stored full-posterior quantiles", identifiers=cells)
+        with np.load(cache_source(sh) / "summary.npz") as summary:
+            saved = summary["quantiles"][:, np.array(panels) - 1, :].reshape(-1, 3)
+        check(
+            sh + " conditional percentiles from the same run",
+            exported / saved - 1,
+            0,
+            1e-12,
+            "relative",
+            "stored full-posterior quantiles",
+            identifiers=cells,
+        )
 
         # For panels 2 and 3, replay the second stage from the actual draws.
         # The stored first-stage quantiles here are only proposal targets.
         with TemporaryDirectory() as tmp:
             replay(Path(tmp), sh, cache_source(sh), quiet=True)
-            realized = pd.read_csv(Path(tmp)/"realized_quantiles.csv")
+            realized = pd.read_csv(Path(tmp) / "realized_quantiles.csv")
         realized["panel"] = realized.metric + 1
         corrected = realized.pivot(index=["mu0_prior", "panel"], columns="p", values="estimate")
         realized_keys = pd.MultiIndex.from_product([PRIORS, [2, 3]], names=all_keys.names)
-        expected = corrected.loc[realized_keys, [.05, .5, .95]].to_numpy()
+        expected = corrected.loc[realized_keys, [0.05, 0.5, 0.95]].to_numpy()
         exported = indexed.loc[realized_keys, columns].to_numpy()
-        check(sh+" realized launch counts and dates", exported/expected-1, 0,
-              1e-12, "relative", "corrected launch histories",
-              identifiers=[(*key, col) for key in realized_keys for col in columns])
+        check(
+            sh + " realized launch counts and dates",
+            exported / expected - 1,
+            0,
+            1e-12,
+            "relative",
+            "corrected launch histories",
+            identifiers=[(*key, col) for key in realized_keys for col in columns],
+        )
 
-    outcomes=result("benchmark_outcomes")
-    for sh in ("olson","cook"):
-        ref=reference(sh+"_full")
-        f=ref[ref.figure<3].rename(columns={"series_or_panel":"category"})
-        t=pair(f,outcomes[outcomes["shape"]==sh],["figure","mu0_prior","q_prior","category"],64)
-        check(sh+" explanations and outcomes",t.posterior_percent_y,t.posterior_percent_x,.08 if sh=="olson" else 1e-7,"percentage points",
-              "independent simulation" if sh=="olson" else "original spatial moments")
-        f=ref[ref.figure==3].rename(columns={"series_or_panel":"panel"})
-        t=pair(f,result(sh+"_conditional_full"),["mu0_prior","panel"],16)
-        errors=[]
-        for m in ("p05","median","p95"):
-            expected=t[m+"_x"]
-            if sh=="olson":
-                expected=t[m+"_at_172931"].fillna(expected)
-            errors.extend(t[m+"_y"]/expected-1)
-        check(sh+" eight conditional distributions",errors,0,.02 if sh=="olson" else 1e-8,"relative",
-              "independent spatial histories" if sh=="olson" else "original spatial histories")
-    f=reference("hanson_own_expansion")
-    f.mu0_prior=f.mu0_prior.map(priors)
-    names=["P_intrinsic_inside_quiet","P_prevented_by_quiet","P_intrinsic_outside_quiet","P_initiates_expansion"]
-    f=f.melt(id_vars=["mu0_prior","q_prior"],value_vars=names,var_name="name",value_name="p")
-    f["category"]=f.name.map({k:i+1 for i,k in enumerate(names)})
-    t=pair(f,outcomes.query("shape=='hanson' and figure==2"),["mu0_prior","q_prior","category"],32)
-    check("Hanson dispositions and own expansion",t.posterior_percent,100*t.p,1e-8,"percentage points","original speed nodes")
-    for name,grp in (("benchmark_outcomes",["shape","q_prior","mu0_prior","figure"]),
-                     ("fixed_q_mu_joint",["shape","q_prior","mu0_prior"]),("fixed_q_intrinsic_joint",["shape","q_prior","mu0_prior"]),
-                     ("hanson_q_speed_joint",["q_prior","mu0_prior"])):
-        g=result(name)
-        check(name+" sums",g.groupby(grp).posterior_percent.sum(),100,1e-8,"percentage points","normalization")
+    outcomes = result("benchmark_outcomes")
+    for sh in ("olson", "cook"):
+        ref = reference(sh + "_full")
+        f = ref[ref.figure < 3].rename(columns={"series_or_panel": "category"})
+        t = pair(f, outcomes[outcomes["shape"] == sh], ["figure", "mu0_prior", "q_prior", "category"], 64)
+        check(
+            sh + " explanations and outcomes",
+            t.posterior_percent_y,
+            t.posterior_percent_x,
+            0.08 if sh == "olson" else 1e-7,
+            "percentage points",
+            "independent simulation" if sh == "olson" else "original spatial moments",
+        )
+        f = ref[ref.figure == 3].rename(columns={"series_or_panel": "panel"})
+        t = pair(f, result(sh + "_conditional_full"), ["mu0_prior", "panel"], 16)
+        errors = []
+        for m in ("p05", "median", "p95"):
+            expected = t[m + "_x"]
+            if sh == "olson":
+                expected = t[m + "_at_172931"].fillna(expected)
+            errors.extend(t[m + "_y"] / expected - 1)
+        check(
+            sh + " eight conditional distributions",
+            errors,
+            0,
+            0.02 if sh == "olson" else 1e-8,
+            "relative",
+            "independent spatial histories" if sh == "olson" else "original spatial histories",
+        )
+    f = reference("hanson_own_expansion")
+    f.mu0_prior = f.mu0_prior.map(priors)
+    names = [
+        "P_intrinsic_inside_quiet",
+        "P_prevented_by_quiet",
+        "P_intrinsic_outside_quiet",
+        "P_initiates_expansion",
+    ]
+    f = f.melt(id_vars=["mu0_prior", "q_prior"], value_vars=names, var_name="name", value_name="p")
+    f["category"] = f.name.map({k: i + 1 for i, k in enumerate(names)})
+    t = pair(f, outcomes.query("shape=='hanson' and figure==2"), ["mu0_prior", "q_prior", "category"], 32)
+    check(
+        "Hanson dispositions and own expansion",
+        t.posterior_percent,
+        100 * t.p,
+        1e-8,
+        "percentage points",
+        "original speed nodes",
+    )
+    for name, grp in (
+        ("benchmark_outcomes", ["shape", "q_prior", "mu0_prior", "figure"]),
+        ("fixed_q_mu_joint", ["shape", "q_prior", "mu0_prior"]),
+        ("fixed_q_intrinsic_joint", ["shape", "q_prior", "mu0_prior"]),
+        ("hanson_q_speed_joint", ["q_prior", "mu0_prior"]),
+    ):
+        g = result(name)
+        check(
+            name + " sums",
+            g.groupby(grp).posterior_percent.sum(),
+            100,
+            1e-8,
+            "percentage points",
+            "normalization",
+        )
         if g.posterior_percent.min() < -1e-9:
-            raise AssertionError("Negative posterior probability in "+name)
-    f=reference("mixed_prior_and_selection").copy()
-    f.q_prior=f.q_prior.replace({"Proposed": "50% at zero, 49% below 0.999, 1% at or above 0.999"})
-    f.mu0_prior=f.mu0_prior.replace({"log_uniform":"Log-uniform","soft_cutoff_7":"Soft cutoff"})
+            raise AssertionError("Negative posterior probability in " + name)
+    f = reference("mixed_prior_and_selection").copy()
+    f.q_prior = f.q_prior.replace({"Proposed": "50% at zero, 49% below 0.999, 1% at or above 0.999"})
+    f.mu0_prior = f.mu0_prior.replace({"log_uniform": "Log-uniform", "soft_cutoff_7": "Soft cutoff"})
     # P(high and inside) = P(high) - P(outside) P(high | outside).
     # All three terms come from the separate archived export.
     f["high_q_and_inside_given_evidence_pct"] = (
-        f.high_q_given_evidence_pct -
-        (100 - f.inside_quiet_given_evidence_pct) * f.high_q_given_outside_and_evidence_pct / 100)
-    t=pair(f,result("full_headlines"),["shape","mu0_prior","q_prior"],30)
+        f.high_q_given_evidence_pct
+        - (100 - f.inside_quiet_given_evidence_pct) * f.high_q_given_outside_and_evidence_pct / 100
+    )
+    t = pair(f, result("full_headlines"), ["shape", "mu0_prior", "q_prior"], 30)
     probabilities = [c for c in f if c.endswith("_pct")]
     for name in probabilities:
-        check("Full posterior "+name,t[name+"_y"],t[name+"_x"],1e-8,"percentage points","original mixed-prior moments")
+        check(
+            "Full posterior " + name,
+            t[name + "_y"],
+            t[name + "_x"],
+            1e-8,
+            "percentage points",
+            "original mixed-prior moments",
+        )
     alternative = result("alternative_q_prior")
     source = f.loc[f.q_prior == "50% at zero, 49% below 0.999, 1% at or above 0.999"]
     alternative = pair(alternative, source, ["shape", "mu0_prior", "q_prior"], 6)
     for column in probabilities:
-        check("Alternative prior " + column, alternative[column + "_x"], alternative[column + "_y"],
-              1e-8, "percentage points", "original mixed-prior moments")
+        check(
+            "Alternative prior " + column,
+            alternative[column + "_x"],
+            alternative[column + "_y"],
+            1e-8,
+            "percentage points",
+            "original mixed-prior moments",
+        )
     comparison = result("ssa_comparison")
     if len(comparison) != 6:
         raise AssertionError("Expected the six SSA comparison rows from the essay")
     raw_ssa = pd.read_csv(ROOT / "original/ssa/results.csv")
     selected = raw_ssa.loc[
-        (raw_ssa.reference == "our_date") & (raw_ssa.speed == "uniform")
-        & (raw_ssa.p_prior == "uniform") & (raw_ssa.mu0_prior == "Soft cutoff")
+        (raw_ssa.reference == "our_date")
+        & (raw_ssa.speed == "uniform")
+        & (raw_ssa.p_prior == "uniform")
+        & (raw_ssa.mu0_prior == "Soft cutoff")
     ]
     ssa = pair(comparison, selected, ["shape", "q_prior"], 6)
     sia = pair(comparison, f.loc[f.mu0_prior == "Soft cutoff"], ["shape", "q_prior"], 6)
     for column, source in (("ssa_q_ge_90_pct", "q_ge_0.9"), ("ssa_inside_quiet_pct", "inside_quiet")):
-        check("Same-date SSA " + source, ssa[column], ssa[source], 1e-10,
-              "percentage points", "original SSA simulation")
-    for column, source in (("sia_q_ge_90_pct", "high_q_given_evidence_pct"),
-                           ("sia_inside_quiet_pct", "inside_quiet_given_evidence_pct")):
-        check("SIA in the SSA comparison " + source, sia[column], sia[source], 1e-8,
-              "percentage points", "original mixed-prior moments")
-    prior_mass = ssa.q_prior.map({"Uniform": 10., "A": .1})
-    check("SSA comparison prior probability for q >= 90%", ssa.prior_q_ge_90_pct, prior_mass,
-          1e-12, "percentage points", "analytic")
-    joint=t.high_q_and_inside_given_evidence_pct_y
-    if not ((joint<=t.high_q_given_evidence_pct_y+1e-10)&(joint<=t.inside_quiet_given_evidence_pct_y+1e-10)&(joint>=0)).all():
+        check(
+            "Same-date SSA " + source,
+            ssa[column],
+            ssa[source],
+            1e-10,
+            "percentage points",
+            "original SSA simulation",
+        )
+    for column, source in (
+        ("sia_q_ge_90_pct", "high_q_given_evidence_pct"),
+        ("sia_inside_quiet_pct", "inside_quiet_given_evidence_pct"),
+    ):
+        check(
+            "SIA in the SSA comparison " + source,
+            sia[column],
+            sia[source],
+            1e-8,
+            "percentage points",
+            "original mixed-prior moments",
+        )
+    prior_mass = ssa.q_prior.map({"Uniform": 10.0, "A": 0.1})
+    check(
+        "SSA comparison prior probability for q >= 90%",
+        ssa.prior_q_ge_90_pct,
+        prior_mass,
+        1e-12,
+        "percentage points",
+        "analytic",
+    )
+    joint = t.high_q_and_inside_given_evidence_pct_y
+    if not (
+        (joint <= t.high_q_given_evidence_pct_y + 1e-10)
+        & (joint <= t.inside_quiet_given_evidence_pct_y + 1e-10)
+        & (joint >= 0)
+    ).all():
         raise AssertionError("Invalid high-q and quiet-territory joint probability")
-    check("Introductory SIA example",result("sia_example").posterior_percent,[62.5,25.,12.5],1e-9,"percentage points","analytic")
-    shape=result("shape_constants").set_index("shape").loc[["hanson","olson","cook"]]
-    check("Main shape light-cone integrals",shape.mu0_per_A_Gly3_Gyr,[74.5448,1542.1306,243.4748],.00006,"Gly³ Gyr","original geometry")
-    occ=result("hanson_small_q_checks")
-    if len(occ)!=21 or not (occ.inside_probability_lower_estimate>.999).all():
+    check(
+        "Introductory SIA example",
+        result("sia_example").posterior_percent,
+        [62.5, 25.0, 12.5],
+        1e-9,
+        "percentage points",
+        "analytic",
+    )
+    shape = result("shape_constants").set_index("shape").loc[["hanson", "olson", "cook"]]
+    check(
+        "Main shape light-cone integrals",
+        shape.mu0_per_A_Gly3_Gyr,
+        [74.5448, 1542.1306, 243.4748],
+        0.00006,
+        "Gly³ Gyr",
+        "original geometry",
+    )
+    occ = result("hanson_small_q_checks")
+    if len(occ) != 21 or not (occ.inside_probability_lower_estimate > 0.999).all():
         raise AssertionError("Unexpected low-q occupancy diagnostic")
+    # The steeper extrapolation can only weaken the estimate below q=.01.
+    # At mu=10,000 it is uninformative. Preserve that finding explicitly.
+    stress = occ.ln_outside_upper_steeper_slope
+    tangent = occ.ln_outside_probability_upper_estimate
+    low = occ.q_min == 0.0001
+    if not (
+        (stress >= tangent).all() and (stress <= 0).all() and np.array_equal(stress[~low], tangent[~low])
+    ):
+        raise AssertionError("Inconsistent small-q slope sensitivity")
+    by_mu = occ[low].set_index("mu", verify_integrity=True).loc[[100, 1000, 10000]]
+    if not np.allclose(
+        by_mu.ln_outside_upper_steeper_slope,
+        [-33.37211991065931, -212.88085930853725, 0.0],
+        rtol=0,
+        atol=1e-9,
+    ):
+        raise AssertionError("Unexpected small-q slope sensitivity")
     # Both high-rate cells round to 100%. The archived log estimates distinguish them.
     high = small_q.loc[[100, 1000]]
-    interval = occ.loc[(occ.q_min == .0001) & (occ.q_max == .01)]
+    interval = occ.loc[(occ.q_min == 0.0001) & (occ.q_max == 0.01)]
     interval = interval.set_index("mu", verify_integrity=True).loc[high.index]
-    check("Hanson outside upper estimates at q = 0.01%", high.ln_outside_probability_or_upper,
-          [-36.2769519859169, -226.4317975705547], 1e-9, "log probability", "archived rare-event estimates")
-    if not (np.array_equal(high.inside_probability_or_lower_estimate, interval.inside_probability_lower_estimate)
-            and np.array_equal(high.ln_outside_probability_or_upper, interval.ln_outside_probability_upper_estimate)):
+    check(
+        "Hanson outside upper estimates at q = 0.01%",
+        high.ln_outside_probability_or_upper,
+        [-36.2769519859169, -226.4317975705547],
+        1e-9,
+        "log probability",
+        "archived rare-event estimates",
+    )
+    if not (
+        np.array_equal(high.inside_probability_or_lower_estimate, interval.inside_probability_lower_estimate)
+        and np.array_equal(
+            high.ln_outside_probability_or_upper, interval.ln_outside_probability_upper_estimate
+        )
+    ):
         raise AssertionError("The Hanson 0.01% column disagrees with the rare-event interval estimates")
-    if not np.allclose(high.inside_probability_or_lower_estimate, -np.expm1(high.ln_outside_probability_or_upper),
-                       rtol=0, atol=1e-15):
+    if not np.allclose(
+        high.inside_probability_or_lower_estimate,
+        -np.expm1(high.ln_outside_probability_or_upper),
+        rtol=0,
+        atol=1e-15,
+    ):
         raise AssertionError("Inconsistent inside and outside estimates in the Hanson 0.01% column")
     bound = result("hanson_high_abundance_occupancy_bound")
-    if (sorted(bound.mu) != [5e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10]
-            or not (bound.q_min == .0001).all()):
+    if sorted(bound.mu) != [5e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10] or not (bound.q_min == 0.0001).all():
         raise AssertionError("Unexpected high-abundance occupancy grid")
     # Allow for the observed quadrature change and require P(outside) below one in a billion.
     log_upper = bound.ln_outside_probability_upper + bound.absolute_quadrature_change
     if (bound.absolute_quadrature_change < 0).any() or not (log_upper < np.log(1e-9)).all():
         raise AssertionError("High-abundance change-of-measure bound must give P(outside) < 1e-9")
-    f=result("eight_shape_occupancy_independent")
-    t=pair(f,result("eight_shape_occupancy"),["shape","mu0_prior","q_prior"],64)
-    check("Independent eight-shape occupancy",t.inside_percent_x,t.inside_percent_y,.05,"percentage points","independent spatial histories")
+    f = result("eight_shape_occupancy_independent")
+    t = pair(f, result("eight_shape_occupancy"), ["shape", "mu0_prior", "q_prior"], 64)
+    check(
+        "Independent eight-shape occupancy",
+        t.inside_percent_x,
+        t.inside_percent_y,
+        0.05,
+        "percentage points",
+        "independent spatial histories",
+    )
     paired = result("speed_estimators")
-    for shape, tolerance in (("hanson", .01), ("cook", .01), ("olson", .05)):
+    for shape, tolerance in (("hanson", 0.01), ("cook", 0.01), ("olson", 0.05)):
         points = paired[(paired["shape"] == shape) & paired.separate_estimate]
         expected = 16 if shape == "olson" else 32
         if len(points) != expected:
             raise AssertionError(f"Missing independent speed estimate for {shape}")
-        check(shape + " speed estimators", points.q_ge_90_percent_primary, points.q_ge_90_percent_spatial,
-              tolerance, "percentage points", "independent spatial histories")
-    report=pd.DataFrame(rows,columns=["calculation","comparison","values_checked","passed","max_absolute_difference","unit"])
+        check(
+            shape + " speed estimators",
+            points.q_ge_90_percent_primary,
+            points.q_ge_90_percent_spatial,
+            tolerance,
+            "percentage points",
+            "independent spatial histories",
+        )
+    report = pd.DataFrame(
+        rows,
+        columns=["calculation", "comparison", "values_checked", "passed", "max_absolute_difference", "unit"],
+    )
     kinds = {
         "analytic": "analytic and normalization checks",
         "normalization": "analytic and normalization checks",
         "table consistency": "cross-table and integration checks",
         "unbinned prior integration": "cross-table and integration checks",
     }
+
     def category(kind):
         if kind.startswith("independent"):
             return "independent estimator comparisons"
         return kinds.get(kind, "archive and original-seed comparisons")
+
     report["category"] = report.comparison.map(category)
     return report
 
@@ -489,11 +871,12 @@ def verify(out, spatial_replays=0):
         report = numerical_checks(out)
     except (Exception, SystemExit):
         if out.is_dir():
-            (out/"verification_summary.csv").write_text(
+            (out / "verification_summary.csv").write_text(
                 "category,values_checked,passed\nVerification aborted before completion,1,0\n",
-                encoding="utf-8")
+                encoding="utf-8",
+            )
         raise
-    report.to_csv(out/"verification.csv",index=False)
+    report.to_csv(out / "verification.csv", index=False)
     counts = report.groupby("category")[["values_checked", "passed"]].sum()
     for name, row in counts.iterrows():
         print(f"  {name}: {row.passed}/{row.values_checked}", flush=True)
@@ -501,5 +884,5 @@ def verify(out, spatial_replays=0):
     counts.to_csv(out / "verification_summary.csv")
     failures = int((report.values_checked - report.passed).sum())
     if failures:
-        raise AssertionError(f"{failures} checks failed. See {out/'verification.csv'}")
+        raise AssertionError(f"{failures} checks failed. See {out / 'verification.csv'}")
     print(f"Fresh spatial cache files compared in this invocation: {spatial_replays}.", flush=True)
