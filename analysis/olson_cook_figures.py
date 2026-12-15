@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from common import ROOT
+from figure_style import style_axis
 from joint_bins import INTERVAL_LABELS, Q_LABELS, SKEPTICAL, panel_heights
 
 
@@ -44,8 +45,7 @@ def _olson_panel(fig, left, bottom, title, heights):
         axis.set_pane_color(PANE)
         axis.pane.set_edgecolor("#cedde8")
         axis.pane.set_linewidth(.36)
-        axis._axinfo["grid"].update(color="#cedde8", linewidth=.48)
-        axis._axinfo["tick"].update(inward_factor=0., outward_factor=0.)
+        style_axis(axis, grid_color="#cedde8", width=.48, outward=0.)
         axis.line.set_color(EDGE)
         axis.line.set_linewidth(.62)
 

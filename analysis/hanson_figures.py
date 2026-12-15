@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from common import PRIORS
+from figure_style import style_axis
 from joint_bins import INTERVAL_LABELS, Q_LABELS, SKEPTICAL, Y_EDGES, panel_heights
 
 
@@ -33,8 +34,7 @@ def _axes(ax, variable, uniform):
         axis.set_pane_color((.963, .976, .985, 1.))
         axis.line.set_color("#9bafbc")
         # mplot3d uses per-axis settings for grid lines and tick lengths.
-        axis._axinfo["grid"].update(color="#d6e0e7", linewidth=.8, linestyle="-")
-        axis._axinfo["tick"].update(inward_factor=0, outward_factor=.16)
+        style_axis(axis, grid_color="#d6e0e7", width=.8, outward=.16)
     ax.tick_params(axis="x", labelsize=10.7, pad=4)
     ax.tick_params(axis="y", labelsize=11, pad=4)
     ax.tick_params(axis="z", labelsize=12, pad=6)
@@ -80,25 +80,6 @@ def _bars(ax, heights, maximum):
                      linewidth=.32, alpha=1, zsort="average", zorder=layer)
 
 
-def _anchor_q_ticks(ax):
-    """Keep long q labels left-aligned beside their own ticks on every draw."""
-    offsets = {}
-    get_ticks = ax.xaxis.get_major_ticks
-
-    def positioned_ticks(numticks=None):
-        # mplot3d resets the transforms whenever ticks are requested.
-        ticks = get_ticks(numticks)
-        for i, tick in enumerate(ticks):
-            tick.label1.set_horizontalalignment("left")
-            dx, dy = offsets.get(i, (4., 0.))
-            tick.label1.set_transform(ax.transData + ScaledTranslation(
-                dx / 72, dy / 72, ax.figure.dpi_scale_trans))
-        return ticks
-
-    ax.xaxis.get_major_ticks = positioned_ticks
-    return offsets
-
-
 def _projected_axis(axis):
     """Return the axis line, unit tangent and outward normal in display coordinates."""
     line = axis.line.get_transform().transform(axis.line.get_xydata())
@@ -110,28 +91,41 @@ def _projected_axis(axis):
     return line, direction, normal
 
 
-def _adjust_q_ticks(ax, offsets):
-    """Close 30% of each label's gap to the sloping q axis."""
-    renderer = ax.figure.canvas.get_renderer()
+def _q_labels(ax):
+    """Place static labels after the 3D projection has established tick positions."""
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
     line, _, normal = _projected_axis(ax.xaxis)
-    for i, tick in enumerate(ax.xaxis.get_major_ticks()):
-        corners = tick.label1.get_window_extent(renderer).corners()
+    labels = []
+    for tick in ax.xaxis.get_major_ticks():
+        source = tick.label1
+        source.set_visible(False)
+        transform = ax.transData + ScaledTranslation(4 / 72, 0, fig.dpi_scale_trans)
+        label = ax.text2D(*source.get_position(), source.get_text(), transform=transform,
+                          ha="left", va=source.get_verticalalignment(),
+                          fontproperties=source.get_fontproperties(),
+                          color=source.get_color(), clip_on=False)
+        # Close 30% of each label's gap to the sloping q axis.
+        corners = label.get_window_extent(renderer).corners()
         gap = np.min((corners - line[0]) @ normal)
         if gap > 0:
-            dx, dy = -.30 * gap * normal * 72 / ax.figure.dpi
-            offsets[i] = (4 + dx, dy)
+            dx, dy = -.30 * gap * normal / fig.dpi
+            label.set_transform(transform + ScaledTranslation(dx, dy, fig.dpi_scale_trans))
+        labels.append(label)
+    return labels
 
 
-def _label_axes(ax):
+def _label_axes(ax, q_labels):
     """Right-align the second axis ticks and place captions beyond the labels."""
     fig = ax.figure
     renderer = fig.canvas.get_renderer()
     for axis in (ax.xaxis, ax.yaxis):
         line, direction, normal = _projected_axis(axis)
-        labels = []
-        for tick in axis.get_major_ticks():
-            label = tick.label1
-            if axis is ax.yaxis:
+        labels = q_labels
+        if axis is ax.yaxis:
+            labels = []
+            for tick in axis.get_major_ticks():
+                label = tick.label1
                 mark = tick.tick1line
                 xy = mark.get_transform().transform(mark.get_xydata()).mean(axis=0)
                 pos = ax.transAxes.inverted().transform(xy + np.array([-2., -11.]) * fig.dpi / 72)
@@ -139,7 +133,7 @@ def _label_axes(ax):
                 label = ax.text2D(*pos, label.get_text(), transform=ax.transAxes,
                                   ha="right", va="center", fontproperties=label.get_fontproperties(),
                                   color=label.get_color(), clip_on=False)
-            labels.append(label)
+                labels.append(label)
 
         axis.label.set_visible(False)
         corners = np.concatenate([label.get_window_extent(renderer).corners() for label in labels])
@@ -158,28 +152,26 @@ def _label_axes(ax):
 def _draw(path, table, variable, panels, figsize):
     fig = plt.figure(figsize=figsize, facecolor="white", dpi=100)
     try:
-        offsets = []
         for prior, q_prior, title, position, heading in panels:
             heights = panel_heights(table, "hanson", variable, prior, q_prior, Z_MAX[variable])
             if q_prior == "Uniform":
                 heights = heights[:, 1:]  # Hanson omits the empty atom column.
             ax = fig.add_axes(position, projection="3d", computed_zorder=False)
             _axes(ax, variable, q_prior == "Uniform")
-            offsets.append(_anchor_q_ticks(ax))
             _bars(ax, heights, Z_MAX[variable])
             fig.text(*heading, title, ha="center", va="top", fontsize=25 if variable == "v" else 26)
 
         fig.canvas.draw()
-        for ax, shifts in zip(fig.axes, offsets):
-            _adjust_q_ticks(ax, shifts)
-        fig.canvas.draw()
-        if variable != "log10_mu":
-            for ax in fig.axes:
-                _label_axes(ax)
+        all_q_labels = []
+        for ax in fig.axes:
+            q_labels = _q_labels(ax)
+            all_q_labels.extend(q_labels)
+            if variable != "log10_mu":
+                _label_axes(ax, q_labels)
         if variable == "log10_mu":
             artists = [axis.label for ax in fig.axes for axis in (ax.xaxis, ax.yaxis, ax.zaxis)]
             fig.savefig(path, dpi=190, bbox_inches="tight", pad_inches=.12,
-                        bbox_extra_artists=artists + list(fig.texts))
+                        bbox_extra_artists=artists + all_q_labels + list(fig.texts))
         elif variable == "v":
             fig.savefig(path, dpi=180, bbox_inches="tight", pad_inches=.18)
         else:

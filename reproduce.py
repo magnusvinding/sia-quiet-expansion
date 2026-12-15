@@ -33,7 +33,11 @@ def main():
     compared = 0
     if not args.verify_only:
         clear_reports(out)
-        import ancillary, archived, eight_shapes, fixed, spatial
+        import ancillary
+        import archived
+        import eight_shapes
+        import fixed
+        import spatial
         out.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="sia-") as td:
             work = Path(td)

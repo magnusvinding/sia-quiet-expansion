@@ -9,14 +9,16 @@ if [ "${1:-retained}" = "recompute" ]; then
     else
         work=$(mktemp -d "$PWD/recompute.XXXXXXXX")
     fi
-    cp ./*.py ./*.cpp previous_uniform_speed.csv "$work/"
+    # Compile in place so the drivers can include the shared model headers.
+    source_dir="$PWD"
+    cp ./*.py previous_uniform_speed.csv "$work/"
     cd "$work"
     python3 prepare_speed.py
     python3 geometry_tables.py
     python3 prepare_spatial.py
-    g++ -O3 -std=c++17 full_history.cpp -o full_history
-    g++ -O3 -std=c++17 measure_origins.cpp -o measure_origins
-    g++ -O3 -std=c++17 -DDIAGNOSTIC_HOST measure_origins.cpp -o validation_origins
+    "${CXX:-c++}" -O3 -std=c++17 "$source_dir/full_history.cpp" -o full_history
+    "${CXX:-c++}" -O3 -std=c++17 "$source_dir/measure_origins.cpp" -o measure_origins
+    "${CXX:-c++}" -O3 -std=c++17 -DDIAGNOSTIC_HOST "$source_dir/measure_origins.cpp" -o validation_origins
     python3 run_posterior.py --batches 128 --power 17
     python3 summarize.py
     python3 correct_quantiles.py prepare

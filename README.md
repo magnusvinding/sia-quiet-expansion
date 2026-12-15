@@ -1,6 +1,6 @@
 # SIA favors quiet expansion
 
-Replication code for *SIA favors quiet expansion*.
+Replication code for *SIA favors quiet expansion*. See [CITATION.cff](CITATION.cff) for citation details. Include the commit or release you used.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ The numerical checks and regression tests also passed on Python 3.13 with NumPy 
 | Trace a reported result to its calculation | [Calculation index](CALCULATIONS.md) and [analysis/](analysis/) |
 | Check the SIA doomsday argument, conditional probabilities, odds multipliers and multiverse example | Run `python analysis/essay_examples.py` or add `--csv` for unrounded values · [Worked examples](CALCULATIONS.md#worked-examples) |
 | Look up an essay table or figure and see how it was reproduced | [Exhibit index](EXHIBITS.md) and [results CSVs](replication_results/) |
-| Reproduce the cosmological constant figure | Run `python analysis/cosmological_constant_figure.py` · [Figure script](analysis/cosmological_constant_figure.py) |
+| Reproduce the cosmological constant figure | Run `python analysis/cosmological_constant_figure.py --out reproduced/figures` · [Figure script](analysis/cosmological_constant_figure.py) |
 | Watch or render the three videos in the essay | [Video guide and source code](videos/) · [Dependencies](videos/requirements.txt) |
 | Reproduce the SSA section and compare it with SIA for all three shapes | [SSA calculation and table](original/ssa/) · [Full-precision comparison](replication_results/ssa_comparison.csv) |
 | Inspect the original numerical exports and the checks | [Reference data](reference/README.md), [verification report](replication_results/verification.csv) and [summary](replication_results/verification_summary.csv) |
@@ -54,7 +54,9 @@ Of the [4,412 numerical comparisons](replication_results/verification_summary.cs
 
 Verification clears earlier reports before checking the tables. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 
-To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The sampler boundary test runs when a C++17 compiler is available. [GitHub Actions](.github/workflows/replication.yml) runs the tests and reproduces the results on Python 3.12 and 3.13 for pull requests to `main` and pushes to `main`.
+To test the verification and input handling, run `python -m unittest discover -s tests`. The [regression tests](tests/) use temporary directories. The native sampler tests run when the required compilers are available. [GitHub Actions](.github/workflows/replication.yml) runs the tests and reproduces the results on Python 3.12 and 3.13 for pull requests to `main` and pushes to `main`.
+
+The tests cover the point-mass example, all five Appendix B rows and the cosmological-constant interval and figure. CI also renders and checks all 19 figures from `reproduce.py`. A separate Windows test exercises replacement of spatial sample files. The [small-q sensitivity check](OCCUPANCY.md#sensitivity-below-the-simulated-range) reports where extrapolation affects the occupancy estimates.
 
 Run `python reproduce.py --verify-only --figures` to verify the existing results and write 19 PNGs to `replication_results/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the decision-date curve. The ten full posterior figures include the eight-shape comparison with numerical labels.
 
@@ -75,6 +77,10 @@ Cosmic time is in Gyr, distance is comoving, and the speed of light is one. The 
 The log-uniform and soft-cutoff abundance priors both have support −1 ≤ log₁₀ μ₀ ≤ 10. Their densities in log₁₀ μ₀ are constant and proportional to Φ(7 − log₁₀ μ₀), respectively. Priors A, B and C place 99%, 99.9% and 99.99% at q = 0 and distribute the remainder uniformly. The alternative prior puts 50% at zero, 49% uniformly below 0.999 and 1% uniformly above it.
 
 The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra, and Claude Fable 5.2. Gemini Neon was also used to review the code. The historical simulations and their analysis scripts are in [original/](original/). The [analysis directory](analysis/) contains the entry points that generate and check the repository’s numerical results.
+
+### Maintaining the code
+
+The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. Run `ruff check .` for the Python checks. [pyproject.toml](pyproject.toml) sets the Python style and [.clang-format](.clang-format) sets the C and C++ style. Neither formatter is needed for replication.
 
 ## License
 

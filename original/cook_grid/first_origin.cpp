@@ -1,10 +1,8 @@
 // Stratify the time and position of the first actual origin for small empty-sky weights.
-#define main unconditional_driver
-#include "simulate.cpp"
-#undef main
+#include "../../model/grid.hpp"
 #include <map>
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     if(argc!=5) return 2;
     Lookup table;
     const auto pp=read_grid().at(std::stoi(argv[1]));
@@ -35,5 +33,9 @@ int main(int argc, char** argv) {
         for(auto& entry:hist)
             out<<it<<','<<ir<<','<<du*dr<<','<<entry.first.first<<','<<entry.first.second<<','<<entry.second<<'\n';
     }
-    return 0;
+    out.close();
+    return out ? 0 : 2;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 2;
 }

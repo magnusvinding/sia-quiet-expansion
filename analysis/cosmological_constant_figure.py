@@ -64,21 +64,18 @@ normalised the power spectrum to COBE with 1997 parameters, so the numbers here
 differ from theirs; the method is the same.
 
 Requires numpy and matplotlib. Run:  python cosmological_constant_figure.py
-The figure is saved next to this script.
+Use --out DIRECTORY to choose the figure directory.
 """
 
+import argparse
+from functools import cache
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import ConnectionPatch, Rectangle
 
 trapz = getattr(np, "trapezoid", None) or np.trapz
 
-OUTPUT = Path(__file__).resolve().parent / "cosmological_constant_observers.png"
+DEFAULT_OUT = Path(__file__).resolve().parents[1] / "replication_results" / "figures"
 FILTER_RADIUS = 1.0         # Mpc (comoving), Gaussian filter: Martel et al.'s main case
 SHAPE_S = 1.0               # core volume / shell volume: Martel et al.'s choice
 BAND = (0.025, 0.975)       # central 95% of all galactic matter
@@ -110,26 +107,30 @@ def gaussian(x):
     return np.exp(-x * x / 2)
 
 
-lnk = np.linspace(np.log(1e-5), np.log(1e3), 40001)
-k = np.exp(lnk)
-Pk = k**ns * transfer(k) ** 2
+@cache
+def fluctuation_scales():
+    """Calculate the spectrum and growth factor only when requested."""
+    lnk = np.linspace(np.log(1e-5), np.log(1e3), 40001)
+    k = np.exp(lnk)
+    Pk = k**ns * transfer(k) ** 2
 
 
-def sigma_unnormalised(R, window):
-    """rms linear fluctuation smoothed with the given window of radius R (Mpc)."""
-    return np.sqrt(trapz(k**3 * Pk * window(k * R) ** 2 / (2 * np.pi**2), lnk))
+    def sigma_unnormalised(R, window):
+        """rms linear fluctuation smoothed with the given window of radius R (Mpc)."""
+        return np.sqrt(trapz(k**3 * Pk * window(k * R) ** 2 / (2 * np.pi**2), lnk))
 
 
-# normalised to sigma8 (top-hat, 8 Mpc/h); smoothed with Martel et al.'s Gaussian filter
-sigma_today = (sigma8 / sigma_unnormalised(8 / h, tophat)
-               * sigma_unnormalised(FILTER_RADIUS, gaussian))
+    # normalised to sigma8 (top-hat, 8 Mpc/h); smoothed with Martel et al.'s Gaussian filter
+    sigma_today = (sigma8 / sigma_unnormalised(8 / h, tophat)
+                   * sigma_unnormalised(FILTER_RADIUS, gaussian))
 
-# Growth of fluctuations to today, relative to a universe with no cosmological
-# constant (normalised so that growth equals the scale factor at early times).
-a = np.linspace(1e-6, 1, 400001)
-E = np.sqrt(Om * a**-3 + OL)
-growth = 2.5 * Om * E[-1] * trapz(1 / (a * E) ** 3, a)
-sigma_E = sigma_today / growth      # extrapolated as if there were no constant
+    # Growth of fluctuations to today, relative to a universe with no cosmological
+    # constant (normalised so that growth equals the scale factor at early times).
+    a = np.linspace(1e-6, 1, 400001)
+    E = np.sqrt(Om * a**-3 + OL)
+    growth = 2.5 * Om * E[-1] * trapz(1 / (a * E) ** 3, a)
+    sigma_E = sigma_today / growth      # extrapolated as if there were no constant
+    return sigma_today, growth, sigma_E
 
 
 def collapsed_share(delta_min, sigma, s=SHAPE_S):
@@ -153,6 +154,7 @@ def galaxy_share(y):
     cosmological constant is y times ours. It only falls as y grows."""
     y = np.asarray(y, dtype=float)
     delta_min = (729 / 500 * y * OL / Om) ** (1 / 3)
+    _, _, sigma_E = fluctuation_scales()
     return collapsed_share(delta_min.ravel(), sigma_E).reshape(y.shape)
 
 
@@ -171,17 +173,20 @@ def check_against_paper():
     return mean, pct
 
 
-# Distribution of all galactic matter over y, with a flat prior in y,
-# integrated on a logarithmic grid.
-log_y = np.linspace(-9, 6, 15001)
-y_grid = 10.0**log_y
-dP = galaxy_share(y_grid) * y_grid * np.log(10)        # per unit log10(y)
-cdf = np.concatenate([[0], np.cumsum(0.5 * (dP[1:] + dP[:-1]) * np.diff(log_y))])
-total = cdf[-1]
-cdf /= total
-q_lo, q_med, q_hi = (float(np.interp(p, cdf, y_grid)) for p in (BAND[0], 0.5, BAND[1]))
-share_below_ours = float(np.interp(0.0, log_y, cdf))
-mean_y = float(trapz(dP * y_grid, log_y) / total)
+@cache
+def distribution():
+    """Integrate the flat-prior distribution of galactic matter on a logarithmic grid."""
+    log_y = np.linspace(-9, 6, 15001)
+    y_grid = 10.0**log_y
+    dP = galaxy_share(y_grid) * y_grid * np.log(10)        # per unit log10(y)
+    cdf = np.concatenate([[0], np.cumsum(0.5 * (dP[1:] + dP[:-1]) * np.diff(log_y))])
+    total = cdf[-1]
+    cdf /= total
+    q_lo, q_med, q_hi = (float(np.interp(p, cdf, y_grid)) for p in (BAND[0], 0.5, BAND[1]))
+    share_below_ours = float(np.interp(0.0, log_y, cdf))
+    mean_y = float(trapz(dP * y_grid, log_y) / total)
+    return q_lo, q_med, q_hi, total, share_below_ours, mean_y
+
 
 # Quantum field theory's naive estimate: the Planck density, relative to ours
 c, hbar, G, Mpc = 2.99792458e8, 1.054571817e-34, 6.67430e-11, 3.0856775814913673e22
@@ -202,6 +207,10 @@ RISE_NOTE = ("Calculated from Martel et al.'s (1998) model using Planck 2018 par
 
 
 def make_figure():
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import ConnectionPatch, Rectangle
+
+    q_lo, _, q_hi, total, _, _ = distribution()
     plt.rcParams.update({
         "font.family": ["sans-serif"],
         "axes.titlesize": 10, "axes.labelsize": 10, "legend.fontsize": 9,
@@ -350,7 +359,22 @@ def make_figure():
     return fig
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Plot galactic matter versus the cosmological constant.")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="PNG output directory")
+    args = parser.parse_args(argv)
+    output = args.out / "cosmological_constant_observers.png"
+    try:
+        args.out.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        parser.error(str(error))
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    sigma_today, growth, sigma_E = fluctuation_scales()
+    q_lo, q_med, q_hi, _, share_below_ours, mean_y = distribution()
     mean, pct = check_against_paper()
     print("check against Martel et al. (s = 1):")
     print(f"  mean rho_V / (sigma^3 rho_bar): {mean:.4f}   (paper 3.0103)")
@@ -366,10 +390,13 @@ def main():
     print("share of a region's matter that forms galaxies: "
           + ", ".join(f"{100 * float(galaxy_share(v)):.1f}% at {v:g}x"
                       for v in (0.01, 0.1, 1, 10, 100, 1000)))
-    fig = make_figure()
-    fig.savefig(OUTPUT)
-    plt.close(fig)
-    print(f"saved {OUTPUT.name}")
+    with plt.rc_context():
+        fig = make_figure()
+        try:
+            fig.savefig(output)
+        finally:
+            plt.close(fig)
+    print(f"saved {output}")
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ def invoke(directory, *args, quiet=False):
 
 
 def setup(directory, shape):
-    for p in (*ENGINE.glob("*.py"), *ENGINE.glob("*.cpp")):
+    for p in ENGINE.glob("*.py"):
         shutil.copy(p, directory/p.name)
     if shape == "olson":
         shutil.copy(ROOT/"original"/"olson_grid"/"rates.py", directory/"rates.py")
@@ -59,7 +59,7 @@ def simulate(directory, shape, args):
     invoke(directory, "prepare_spatial.py")
     compiler = simulation_compiler()
     for name in ("full_history", "measure_origins"):
-        subprocess.run([compiler, "-O3", "-std=c++17", name+".cpp", "-o", name], cwd=directory, check=True)
+        subprocess.run([compiler, "-O3", "-std=c++17", str(ENGINE / (name + ".cpp")), "-o", name], cwd=directory, check=True)
     invoke(directory, "run_posterior.py", "--batches", args.batches, "--power", args.power, "--workers", args.workers)
     invoke(directory, "summarize.py")
     invoke(directory, "-c", f"from correct_quantiles import make_jobs; make_jobs({args.direct_batches}, {2**args.direct_power})")

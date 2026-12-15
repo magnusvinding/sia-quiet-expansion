@@ -13,6 +13,8 @@
 #include <vector>
 #include <omp.h>
 
+constexpr double kPi = 3.14159265358979323846;
+
 struct Event {double s,x,y,z;};
 struct Job {
     double mu,v;
@@ -105,7 +107,7 @@ int main(int argc,char** argv) {
                     double s=eta[hi-1]+w*(eta[hi]-eta[hi-1]);
                     double volumeu=job.edges_r[ir]+unif(gen)*(job.edges_r[ir+1]-job.edges_r[ir]);
                     double r=(eta0-s)*std::cbrt(volumeu);
-                    double costheta=2*unif(gen)-1,phi=2*M_PI*unif(gen);
+                    double costheta=2*unif(gen)-1,phi=2*kPi*unif(gen);
                     double sintheta=std::sqrt(std::max(0.0,1-costheta*costheta));
                     events.push_back({s,r*sintheta*std::cos(phi),r*sintheta*std::sin(phi),r*costheta});
                 }

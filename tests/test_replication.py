@@ -169,6 +169,34 @@ class ReplicationTests(unittest.TestCase):
         subprocess.run([compiler, "-std=c++17", "-fopenmp", str(source), "-o", str(exe)], check=True)
         return exe
 
+    def test_tempered_samplers_reject_missing_or_incomplete_cdf(self):
+        low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
+        cdf = self.work / "birth.tsv"
+        for name in ("tempered", "tempered_v2"):
+            exe = self.compile_openmp(low / f"{name}.cpp")
+            for contents in (None, "", "0 1\n", "0 1\n0.9 2\n", "0 1\n1 0\n"):
+                with self.subTest(sampler=name, contents=contents):
+                    cdf.unlink(missing_ok=True)
+                    if contents is not None:
+                        cdf.write_text(contents)
+                    run = subprocess.run(
+                        [exe, cdf, "out.tsv", "1", ".5", "0", "4", "1", "19", "1"],
+                        cwd=self.work, capture_output=True, timeout=10,
+                    )
+                    self.assertEqual(run.returncode, 2, run.stderr)
+                    self.assertIn(b"CDF", run.stderr)
+                    self.assertFalse((self.work / "out.tsv").exists())
+
+            cdf.write_text("0 1\n1 2\n")
+            command = [exe, cdf, "out.tsv", "1", ".5", "0", "4", "1", "19", "1"]
+            bad = subprocess.run([*command, "missing.txt"], cwd=self.work, capture_output=True)
+            self.assertEqual(bad.returncode, 2)
+            self.assertIn(b"schedule", bad.stderr)
+            # A real fixed schedule must survive the input checks.
+            subprocess.run([*command, low / "schedule1000_fixed.txt"], cwd=self.work,
+                           capture_output=True, check=True, timeout=10)
+            (self.work / "out.tsv").unlink()
+
     def test_hanson_jobs_preserve_archived_cross_fit_assignments(self):
         low = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
         shutil.copyfile(low / "run_all.py", self.work / "run_all.py")

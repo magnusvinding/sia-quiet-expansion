@@ -6,6 +6,8 @@
 #include <vector>
 #include <string>
 #include <omp.h>
+
+constexpr double kPi = 3.14159265358979323846;
 struct Event{double b,x,y,z;};
 struct Cell{double ulo,uhi,slo,shi,prob;};
 double interp(const std::vector<double>& x,const std::vector<double>& y,double z){
@@ -34,8 +36,8 @@ int main(int argc,char**argv){
    for(size_t k=0;k<x.size();k++){
     double z=(hi+lo)/2+(hi-lo)/2*x[k],R=e0-z,L=v*(z-b),inter;
     if(r>=R+L)inter=0;
-    else if(r<=std::abs(R-L))inter=4*M_PI/3*std::pow(std::min(R,L),3);
-    else inter=M_PI*std::pow(R+L-r,2)*(r*r+2*r*(R+L)-3*std::pow(R-L,2))/(12*r);
+    else if(r<=std::abs(R-L))inter=4*kPi/3*std::pow(std::min(R,L),3);
+    else inter=kPi*std::pow(R+L-r,2)*(r*r+2*r*(R+L)-3*std::pow(R-L,2))/(12*r);
     ans+=(hi-lo)/2*w[k]*interp(ex,h,z)*std::max(0.,inter);
    }
   }return ans/kap;
@@ -53,7 +55,7 @@ int main(int argc,char**argv){
    std::poisson_distribution<int> pois(theta*mu*(1-smin)*(1-uu));int NN=pois(gen),N=0;ev.clear();ac.clear();ac.push_back({b,0,0,r});
    for(int j=0;j<NN;j++){
     double eb=interp(u,e,uu+unif(gen)*(1-uu)),rr=(e0-eb)*std::cbrt(smin+unif(gen)*(1-smin));
-    double ct=2*unif(gen)-1,phi=2*M_PI*unif(gen),st=std::sqrt(1-ct*ct);
+    double ct=2*unif(gen)-1,phi=2*kPi*unif(gen),st=std::sqrt(1-ct*ct);
     Event z{eb,rr*st*std::cos(phi),rr*st*std::sin(phi),rr*ct};double reach=v*(eb-b);
     if(z.x*z.x+z.y*z.y+(z.z-r)*(z.z-r)<=reach*reach)continue;
     ev.push_back(z);N++;

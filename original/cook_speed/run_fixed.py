@@ -1,13 +1,24 @@
 """Run four independent sets of the common-speed fixed-count simulation."""
+
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import os, subprocess
-os.chdir(Path(__file__).resolve().parent)
-Path('fixed_runs').mkdir(exist_ok=True)
+import subprocess
+
+ROOT = Path(__file__).resolve().parent
+
+
 def run(i):
-    target=Path('fixed_runs')/f'batch-{i}.csv'
-    temp=target.with_suffix('.partial')
-    subprocess.run(['./small_counts',str(i),str(temp)],check=True)
+    target = ROOT / "fixed_runs" / f"batch-{i}.csv"
+    temp = target.with_suffix(".partial")
+    subprocess.run(["./small_counts", str(i), str(temp)], cwd=ROOT, check=True)
     temp.replace(target)
-with ThreadPoolExecutor(max_workers=2) as pool:
-    list(pool.map(run,range(4)))
+
+
+def main():
+    (ROOT / "fixed_runs").mkdir(exist_ok=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(run, range(4)))
+
+
+if __name__ == "__main__":
+    main()

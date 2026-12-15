@@ -77,6 +77,14 @@ def batch(work, shape, mode, index, power, geometry):
     return np.array(moments), np.array(vsq), np.array(quantiles)
 
 
+def save_sample(target, saved):
+    """Close the new archive before atomic replacement, including on Windows."""
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        staged = Path(tmp) / target.name
+        np.savez_compressed(staged, **saved)
+        staged.replace(target)
+
+
 def simulate(cache, shapes, batches, power, workers):
     cache.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -100,10 +108,7 @@ def simulate(cache, shapes, batches, power, workers):
                 if mode == "uniform":
                     saved["qv"] = np.array([r[1] for r in rows])
                     saved["hist"] = np.mean([r[2] for r in rows], axis=0)
-            target = cache/(shape+".npz")
-            with tempfile.NamedTemporaryFile(dir=cache, delete=False) as f:
-                np.savez_compressed(f, **saved)
-                Path(f.name).replace(target)
+            save_sample(cache / (shape + ".npz"), saved)
             print(f"Finished {shape}", flush=True)
 
 

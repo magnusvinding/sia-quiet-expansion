@@ -1,0 +1,149 @@
+"""Regression checks for the separately published calculations and video CLIs."""
+
+import csv
+import io
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import shutil
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class StandaloneTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+
+    def invoke(self, script, *args, status=0):
+        result = subprocess.run(
+            [sys.executable, ROOT / script, *args],
+            cwd=self.work,
+            text=True,
+            capture_output=True,
+            env=dict(os.environ, MPLBACKEND="Agg", PYTHONUTF8="1"),
+        )
+        self.assertEqual(result.returncode, status, result.stderr)
+        return result.stdout if status == 0 else result.stderr
+
+    def test_point_masses(self):
+        stdout = self.invoke("analysis/point_masses.py")
+        rows = list(csv.DictReader(io.StringIO(stdout)))
+        self.assertEqual([row["mu0_prior"] for row in rows], ["Log-uniform", "Soft cutoff"])
+        for row, expected in zip(rows, [99.59344893659201, 98.69801102826564]):
+            self.assertAlmostEqual(float(row["prior_either_pct"]), 0.1999)
+            self.assertAlmostEqual(float(row["posterior_either_pct"]), expected, places=8)
+
+    def test_copies_in_standalone_production_directories_match(self):
+        # The isolated run directories carry copies so that they can be staged independently.
+        for paths in [
+            ("cook_grid/rates.py", "cook_speed/rates.py", "full_posterior/rates.py"),
+            (
+                "hanson_grid/simulation_provenance/simulate_fast.cpp",
+                "hanson_production/sia_mu10/simulate_fast.cpp",
+            ),
+        ]:
+            expected = (ROOT / "original" / paths[0]).read_bytes()
+            for path in paths[1:]:
+                with self.subTest(path=path):
+                    self.assertTrue((ROOT / "original" / path).read_bytes() == expected, path)
+
+    def test_appendix_b(self):
+        stdout = self.invoke("original/appendix_b/timing.py")
+        header, *rows = csv.reader(io.StringIO(stdout))
+        self.assertEqual(len(header), 5)
+        self.assertEqual(
+            [row[1:] for row in rows],
+            [
+                ["10.8–11.9", "16.8", "21.7", "26.9"],
+                ["10.0–11.1", "16.0", "20.8", "26.1"],
+                ["6.1–6.9", "12.0", "16.7", "21.9"],
+                ["1.3–1.6", "7.2", "11.5", "16.6"],
+                ["17.8–19.0", "23.8", "28.7", "34.0"],
+            ],
+        )
+        self.assertIn("two-way", rows[-1][0])
+
+    def test_cosmological_constant(self):
+        script = "analysis/cosmological_constant_figure.py"
+        output = self.work / "plots"
+        stdout = self.invoke(script, "--out", output)
+        self.assertIn("central 95%: 0.22x to 126x our value", stdout)
+        self.assertIn("median 12.5x", stdout)
+        with Image.open(output / "cosmological_constant_observers.png") as image:
+            self.assertEqual(image.format, "PNG")
+            image.verify()
+        distribution = runpy.run_path(str(ROOT / script))["distribution"]
+        self.assertEqual(distribution.cache_info().currsize, 0)
+        low, median, high, _, below, _ = distribution()
+        self.assertAlmostEqual(low, 0.22, delta=0.005)
+        self.assertAlmostEqual(median, 12.5, delta=0.05)
+        self.assertAlmostEqual(high, 126, delta=0.5)
+        self.assertAlmostEqual(below, 0.089, delta=0.0005)
+
+    def test_video_commands_parse_before_rendering(self):
+        for name in ("emergence_rate", "same_universe", "signal_waits", "scan_seeds", "make_coneK"):
+            script = f"videos/{name}.py"
+            with self.subTest(script=script):
+                self.assertIn("usage:", self.invoke(script, "--help"))
+                if name in ("emergence_rate", "same_universe", "scan_seeds"):
+                    self.assertIn("usage:", self.invoke(script, status=2))
+        self.assertIn("usage:", self.invoke("videos/emergence_rate.py", "sweep", "1", status=2))
+
+    def test_missing_video_prerequisites(self):
+        helpers = runpy.run_path(str(ROOT / "videos/simcore.py"))
+        with patch.dict(os.environ, {"INTER_FONT_DIR": str(self.work), "CC": str(self.work / "absent")}):
+            with self.assertRaisesRegex(SystemExit, "INTER_FONT_DIR"):
+                helpers["F"](12)
+            with self.assertRaisesRegex(SystemExit, "Set CC"):
+                helpers["build"]("qsim")
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which(os.getenv("CC") or "cc"), "C compiler required")
+    def test_video_libraries(self):
+        build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
+        for source, function in (
+            ("box2d", "box2d"),
+            ("conemc", "cone_mc"),
+            ("qsim", "simulate"),
+            ("sim3d", "sim3d"),
+        ):
+            with self.subTest(source=source):
+                self.assertTrue(callable(getattr(build(source), function)))
+
+    def test_imports_do_not_start_simulations_or_require_local_run_files(self):
+        for module in (
+            "original/cook_speed/setup.py",
+            "original/cook_speed/prepare_lookup.py",
+            "original/cook_speed/run_jobs.py",
+            "original/cook_speed/run_fixed.py",
+            "original/cook_speed/posterior.py",
+            "original/full_posterior/summarize.py",
+            "original/hanson_grid/analysis/likelihood_core.py",
+            "videos/emergence_rate.py",
+            "videos/same_universe.py",
+            "videos/signal_waits.py",
+            "videos/scan_seeds.py",
+            "videos/make_coneK.py",
+        ):
+            with self.subTest(module=module):
+                # Import isolated copies so the archives, compilers and video assets are unavailable.
+                target = self.work / Path(module).name
+                target.write_bytes((ROOT / module).read_bytes())
+                here = Path.cwd()
+                try:
+                    runpy.run_path(str(target))
+                    self.assertEqual(Path.cwd(), here)
+                finally:
+                    os.chdir(here)
+
+
+if __name__ == "__main__":
+    unittest.main()
