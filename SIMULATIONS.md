@@ -400,6 +400,8 @@ The history estimator sums qᴷ over neutral launch histories. The C++ probe ins
 
 At fixed parameters where empty skies are rare, an entire batch can miss the correction. Every draw then equals the analytic control, and the sample variance is zero even when the estimate is inaccurate. For example, at Olson μ = 30, v = 0.9 and q = 0.5, one such batch of 400,000 draws gave 2.60 × 10⁻⁶. A check with 12 million forward histories estimated (4.03 ± 0.02) × 10⁻⁶, where the uncertainty is one Monte Carlo standard error. The essay’s prior integrals average across parameters. The variability of a rare fixed-parameter estimate cannot be inferred from that of the integrated result.
 
+The same problem can occur even when most expanders are quiet. At Cook μ = 80, v = 0.5 and q = 0.8, a batch of 150,000 draws gave 2.80 × 10⁻⁶ with zero sample variance. Averaging qᴷ over one million chronological forward histories gave (6.13 ± 0.03) × 10⁻⁶. For rare fixed-parameter estimates, check how often the correction is nonzero and compare with forward histories or a stratified calculation. A run with no corrections gives no useful estimate of its sampling error.
+
 For a separate Hanson example, [integer bounds on the joint probability and mean arrival time](ARRIVAL_BOUND.md) show how a batch can also miss rare histories when estimating conditional quantities. The first positive q bin at these abundances is [marked unresolved](CALCULATIONS.md#rare-launch-bounds).
 
 If μ, v or q is zero, no quiet origin can reach the observer. The sampler uses the exact empty-sky probability exp(−μ(1−q)), assigns it all to the outside term and skips the first-arrival draw.

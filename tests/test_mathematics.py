@@ -69,6 +69,22 @@ class TestNumericalMethods(unittest.TestCase):
         ]
         np.testing.assert_allclose(collapsed_share(2 * d, 2), expected, rtol=2e-12, atol=0)
 
+    def test_jensen_bounds_against_independent_convolution(self):
+        from analysis.evidence_checks import jensen_bounds, launch_geometry
+
+        # A separate uniform-conformal-time convolution and Simpson integration
+        # give these odds for uniform p. Allow for the different quadratures.
+        y, dy = fixed.quadrature()
+        for shape, expected in (
+            ("hanson", [3477.7506, 191.67033]),
+            ("olson", [7940.1215, 198.15868]),
+            ("cook", [2508.9190, 188.94898]),
+        ):
+            with self.subTest(shape=shape):
+                _, mean = launch_geometry(shape, 10.0**y)
+                bounds = [jensen_bounds(y, dy, mean, prior)[1] for prior in ("Log-uniform", "Soft cutoff")]
+                np.testing.assert_allclose(bounds, expected, rtol=1e-6, atol=0)
+
     def test_rare_arrival_bounds(self):
         single, joint, arrival = arrival_bound.certify()
         unit = arrival_bound.UNIT

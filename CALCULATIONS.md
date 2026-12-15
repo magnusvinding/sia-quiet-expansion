@@ -123,6 +123,26 @@ The log interpolation of bin fractions uses a positive floor of 10⁻³⁰⁰. F
 
 The [tests](tests/test_mathematics.py) vary the floor and check both bounds between nodes. The [verifier](analysis/verify.py) reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook cross-check uses a relative tolerance of 2 × 10⁻⁶ between different quadrature orders. The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) predate the constraints. For these historical comparisons only, the tolerances are 10⁻⁷ in probability for the two summary quantities and 3 × 10⁻⁶ percentage points for the top q bin of the Cook intrinsic plot. Its other bins retain the 10⁻⁶ percentage point tolerance.
 
+### Checking the odds boost
+
+At fixed abundance and speed, a uniform prior on $q$ gives the empty-sky likelihood
+
+$$
+\int_0^1 E[q^K]\,dq = E\left[\frac{1}{K+1}\right] \geq \frac{1}{E[K]+1}.
+$$
+
+The inequality follows from convexity. At $v=0.5c$, the [verifier](analysis/evidence_checks.py) computes $E[K]$ by integrating the probability that a would-be launch is unblocked over the past light cone. This calculation needs no sampled launch counts. The verifier integrates the lower bound with the same SIA and prior weights as the pure grabby likelihood $e^{-\mu}$, then divides the two integrals.
+
+For uniform $p$, the numerical lower bounds and [estimated odds multipliers](replication_results/path_weights.csv) are as follows. The estimates use the ratio of the rows labeled `both` and `p_only`.
+
+| Shape | Log-uniform lower bound | Estimate | Soft-cutoff lower bound | Estimate |
+| --- | ---: | ---: | ---: | ---: |
+| Hanson | 3,477.75 | 3,478.54 | 191.67 | 192.29 |
+| Olson | 7,940.12 | 7,942.14 | 198.16 | 198.74 |
+| Cook | 2,508.92 | 2,509.66 | 188.95 | 189.58 |
+
+The inequality is exact. The displayed bounds depend on numerical quadrature. They concern the evidence for a uniform quiet fraction relative to $q=0$. A bound on the posterior probability of $qgeq 0.9$ would also require information about how the evidence is distributed across $q$.
+
 ## Rare-launch bounds
 
 In [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv), the continuous bin 0 < *q* ≤ 0.1 is marked `unresolved=True` from μ = 10 onward. Its blank percentages represent missing estimates. The *q* = 0 atom has a separate, analytic likelihood. The same reporting rule applies to all three shapes as a precaution. The bounds below are specific to Hanson’s shape at *p* = 1 and *v* = 0.5.
