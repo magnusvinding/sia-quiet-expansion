@@ -53,15 +53,31 @@ class TestForwardSimulation(unittest.TestCase):
 
 class TestNumericalMethods(unittest.TestCase):
     def test_low_q_certificate_excludes_old_hanson_cell(self):
-        lower, upper = rare_bin_bound.certify()
+        lower, upper, omitted = rare_bin_bound.certify()
         self.assertGreater(lower, 1.5e-38)
         self.assertLess(upper, 0.00024)
+        self.assertLess(omitted, 0.033)
         self.assertGreater(lower, 5.286568431465974e-42)
         for shape in ("hanson", "olson", "cook"):
             bins = likelihood(shape)(np.array([0.0, 1.0, 2.0, 3.0]))
             self.assertTrue(np.isfinite(bins[0]).all())
             self.assertTrue(np.isnan(bins[1:, 0]).all())
             self.assertTrue(np.isfinite(bins[:, 1:]).all())
+
+    def test_unresolved_mass_cannot_change_rounded_hanson_high_q_results(self):
+        table = pd.read_csv(ROOT / "replication_results/fixed_q_mu_joint.csv")
+        expected = {"Log-uniform": (99.8, 98.3, 85.1), "Soft cutoff": (95.3, 67.5, 17.2)}
+        for prior, percentages in expected.items():
+            for qp, percent, limit in zip("ABC", percentages, (0.033, 0.0033, 0.00033), strict=True):
+                panel = table[
+                    (table["shape"] == "hanson") & (table.mu0_prior == prior) & (table.q_prior == qp)
+                ]
+                resolved = panel[~panel.unresolved]
+                high = resolved.loc[resolved.q_lower >= 0.9, "posterior_percent"].sum()
+                # Hold relative weights elsewhere fixed. None of the omitted mass is high q.
+                share = high / resolved.posterior_percent.sum()
+                self.assertGreater((100 - limit) * share, percent - 0.05)
+                self.assertLess(100 * share, percent + 0.05)
 
     def test_per_history_q_integrals_across_drivers(self):
         # The archived drivers are staged as independent scripts. Keep their

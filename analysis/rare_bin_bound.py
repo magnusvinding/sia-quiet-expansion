@@ -6,11 +6,12 @@ from fractions import Fraction
 from .occupancy_bound import CELLS, SCALE, grid_bounds
 
 
-def certify() -> tuple[Fraction, Fraction]:
-    """Bound one decade from below and the full high-abundance tail from above, in percent.
+def certify() -> tuple[Fraction, Fraction, Fraction]:
+    """Bound one decade from below and the tails starting at 100 and 10 from above, in percent.
 
     Assumes p=1, v=0.5, prior A, log-uniform abundance and 0<q<=0.1.
-    Both results include the q=0 atom in the denominator only.
+    The upper bounds also hold with the soft cutoff. For B or C, divide
+    them by 10 or 100. The q=0 atom belongs in the denominator only.
     """
     t_lo, t_hi, r_lo, r_hi = grid_bounds()
     cut = 4665 * CELLS // 10000
@@ -48,25 +49,43 @@ def certify() -> tuple[Fraction, Fraction]:
 
     # Bound loud candidates in an early slab. Choose the widest slab whose
     # maximum single-cone mass B satisfies 0.9 * right * B <= 1.
-    integral = Fraction(0)
-    left = 100
+    preceding = tail = Fraction(0)
+    left = 10
     while left < 10**10:
-        right = min(10**10, left + 10 if left < 1000 else (11 * left + 9) // 10)
+        if left < 100:
+            right = left + 1
+        elif left < 1000:
+            right = left + 10
+        else:
+            right = min(10**10, (11 * left + 9) // 10)
         last = bisect_right(cover_hi, 10 * mass_lo[-1] // (9 * right)) - 1
         # exp(1)-1 < 2. Round the decay exponent down to tenths, using
         # exp(0.1) > 221/200. Capping the exponent gives a looser upper bound.
         tenths = (9 * left - 2 * right) * mass_lo[last] // total_hi
-        integral += Fraction(right - left, 10) * Fraction(200, 221) ** min(1000, tenths)
+        term = Fraction(right - left, 10) * Fraction(200, 221) ** min(1000, tenths)
+        if left < 100:
+            preceding += term
+        else:
+            tail += term
         left = right
-    # The atom alone contributes > 0.99 * 0.9 to the denominator in dmu units.
+    # On [0.1,10] alone the atom contributes > 0.99 * 0.9 in dmu units.
+    # A decreasing cutoff weights this interval at least as much as the tail.
     # The factor 100 for percentages cancels the 1% continuous prior mass.
-    upper = integral / Fraction(891, 1000)
-    if not (lower > Fraction(15, 10**39) and upper < Fraction(24, 100_000)):
+    denominator = Fraction(891, 1000)
+    upper = tail / denominator
+    # Convexity in q bounds the bin average by the mean of the two endpoints.
+    # The q=0 endpoint adds at most 0.1 exp(-10) < 0.1 / 2**10 before averaging.
+    all_omitted = (preceding + tail + Fraction(1, 10 * 2**10)) / (2 * denominator)
+    if not (
+        lower > Fraction(15, 10**39) and upper < Fraction(24, 100_000) and all_omitted < Fraction(33, 1000)
+    ):
         raise ArithmeticError("Low-q Hanson posterior certificate failed")
-    return lower, upper
+    return lower, upper, all_omitted
 
 
 if __name__ == "__main__":
-    lo, hi = certify()
+    lo, hi, omitted = certify()
+    print("Hanson, p = 1, v = 0.5, prior A, log-uniform abundance, 0 < q <= 0.1")
     print(f"100 <= mu < 1000    lower bound > 1.5e-38%  ({float(lo):.6g}% before rounding)")
     print(f"100 <= mu <= 1e10   upper bound < 0.00024%   ({float(hi):.6g}% before rounding)")
+    print(f" 10 <= mu <= 1e10   upper bound < 0.033%     ({float(omitted):.6g}% before rounding)")
