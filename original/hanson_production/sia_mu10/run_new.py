@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from prepare_new import main
@@ -11,16 +12,18 @@ PRIOR = ROOT.parent / "sia_highmu/prior/extracted/sia_shifted_run"
 
 
 def run():
+    compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++") or "c++"
+    binary = ROOT / ("simulate_fast.exe" if os.name == "nt" else "simulate_fast")
     threads = sys.argv[1] if len(sys.argv) > 1 else "8"
     subprocess.run(
         [
-            os.environ.get("CXX") or "c++",
+            compiler,
             "-O3",
             "-std=c++17",
             "-fopenmp",
             str(ROOT / "simulate_fast.cpp"),
             "-o",
-            str(ROOT / "simulate_fast"),
+            str(binary),
         ],
         check=True,
     )
@@ -29,7 +32,7 @@ def run():
         for seed in [20261111103, 20261111197]:
             subprocess.run(
                 [
-                    str(ROOT / "simulate_fast"),
+                    str(binary),
                     str(PRIOR / "birth_cdf.tsv"),
                     str(row["mu"]),
                     ".5",

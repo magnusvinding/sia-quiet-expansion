@@ -2,7 +2,6 @@
 import argparse
 from pathlib import Path
 import sys
-import tempfile
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -13,7 +12,7 @@ from scipy.interpolate import PchipInterpolator
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from sia_surfaces import Q_LABELS, TICK_X, XMAX, ZMAX, x_from_r
-from surface_renderer import compile_renderer, draw_surface
+from surface_renderer import compiled_renderer, draw_surface
 
 HANSON_GRID=ROOT.parents[1]/'hanson_surface'/'continuous_weights.npz'
 OUT=ROOT/'outputs'
@@ -125,6 +124,5 @@ if __name__=='__main__':
     p.add_argument('--grid',type=Path,default=HANSON_GRID,help="path to a regenerated continuous_weights.npz")
     p.add_argument('--mesh',action='store_true',help="draw the essay's mesh on rescaled surfaces (requires C++17)")
     args=p.parse_args()
-    with tempfile.TemporaryDirectory() as temp:
-        renderer = compile_renderer(temp) if args.mesh else None
+    with compiled_renderer(enabled=args.mesh) as renderer:
         make_figures(dpi=args.dpi,grid=args.grid,renderer=renderer)

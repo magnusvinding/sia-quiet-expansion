@@ -57,7 +57,7 @@ def forward_batch(work, radii, idx, power=16):
     jacobian = width * np.where(y < -1., 1.2, 12. * s.LN10 * mu)
     v = sample[:, 1]
     result = subprocess.run(
-        [str(work / "forward_check"), str(radii), str(1421009 + 74131 * idx)],
+        [str(s.executable_path(work, "forward_check")), str(radii), str(1421009 + 74131 * idx)],
         input=np.column_stack((mu, v)).astype("<f8").tobytes(), capture_output=True, check=True,
     )
     k, reached = np.frombuffer(result.stdout, dtype="<i4").reshape(len(sample), 2).T
@@ -80,7 +80,7 @@ def forward_batch(work, radii, idx, power=16):
     direct = np.array([np.mean(weights * x) for x in (total, high, inside)])
 
     result = subprocess.run(
-        [str(work / "spatial"), str(85629 + 89999 * idx), "uniform"], cwd=work / "hanson",
+        [str(s.executable_path(work, "spatial")), str(85629 + 89999 * idx), "uniform"], cwd=work / "hanson",
         input=sample.astype("<f8").tobytes(), capture_output=True, check=True,
     )
     m, _, _, _, out, ins, _, _, _, loud, _ = np.frombuffer(result.stdout, dtype="<f8").reshape(len(sample), 11).T
@@ -113,8 +113,8 @@ def validate(work):
         assert clocks[key]["max_relative_change_B"] < 2e-6
 
     s.geometry.prepare(s.BY_KEY["hanson"], work / "hanson")
-    s.compile_cpp(s.ROOT / "model/spatial.cpp", work / "spatial")
-    s.compile_cpp(s.HERE / "forward_check.cpp", work / "forward_check")
+    s.compile_cpp(s.ROOT / "model/spatial.cpp", s.executable_path(work, "spatial"))
+    s.compile_cpp(s.HERE / "forward_check.cpp", s.executable_path(work, "forward_check"))
     radii = write_radius_quantiles(work)
     batches = 24
     with ThreadPoolExecutor(4) as pool:

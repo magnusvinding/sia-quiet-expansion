@@ -13,9 +13,9 @@ from unittest.mock import patch
 import numpy as np
 
 if __package__:
-    from .native_support import compile_driver
+    from .native_support import compile_driver, require_compiler
 else:
-    from native_support import compile_driver
+    from native_support import compile_driver, require_compiler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
@@ -85,6 +85,19 @@ class SpatialReplayTests(unittest.TestCase):
             self.assertIn("CXX", run.stderr)
             subprocess.run([*command, "--from-moments"], cwd=tmp, env=env, check=True)
             self.assertTrue((Path(tmp) / "results.csv").is_file())
+
+    def test_repeated_eight_shape_simulations(self):
+        import eight_shapes
+
+        require_compiler()
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SIA_SHAPE_WORK="unchanged"):
+            outputs = [Path(tmp) / name for name in ("first", "second")]
+            for out in outputs:
+                eight_shapes.simulate(out, ["hanson"], workers=1, batches=2, power=7)
+                self.assertEqual(os.environ["SIA_SHAPE_WORK"], "unchanged")
+            with np.load(outputs[0] / "hanson.npz") as first, np.load(outputs[1] / "hanson.npz") as second:
+                for key in ("hist", "moments"):
+                    np.testing.assert_array_equal(first[key], second[key])
 
     def test_ssa_binary_stream(self):
         with tempfile.TemporaryDirectory() as tmp:

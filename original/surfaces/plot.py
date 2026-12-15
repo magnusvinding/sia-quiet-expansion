@@ -3,7 +3,6 @@
 import argparse
 from pathlib import Path
 import sys
-import tempfile
 
 import matplotlib
 matplotlib.use("Agg")
@@ -19,7 +18,7 @@ sys.path.insert(0, str(ROOT / "code" / "continuous_work"))
 from sia_surfaces import (TITLES, XMAX, ZMAX,
                           archived_surfaces, common_grid, height, x_from_r)
 from plot_figures import TEXT, TICKS, style
-from surface_renderer import compile_renderer, draw_surface
+from surface_renderer import compiled_renderer, draw_surface
 
 ORIGINAL_AZIMUTH = -125
 TARGET_LOG_MU = 10.0
@@ -139,8 +138,7 @@ def render(path, rotation, elevation, dpi, mark):
         axes.append(ax)
 
     fig.canvas.draw()
-    with tempfile.TemporaryDirectory() as temp:
-        renderer = compile_renderer(temp)
+    with compiled_renderer() as renderer:
         for ax, z, target, weight in zip(axes, panels, target_heights, weights):
             draw_surface(fig, ax, renderer, x, y, z, outline=frontal or (mark and near),
                          edge_width=1.45 if frontal else .98)

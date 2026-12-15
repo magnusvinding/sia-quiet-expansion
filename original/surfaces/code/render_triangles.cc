@@ -46,7 +46,11 @@ void face(const double* a,const double* b,const double* c,int w,int h,double dpi
     }
 }
 }
-extern "C" void render_surface(int w,int h,int ny,int nx,const double* vert,const double* palette,
+extern "C"
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+void render_surface(int w,int h,int ny,int nx,const double* vert,const double* palette,
                                double maxz,double dpi,std::uint8_t* pixels){
     std::vector<double> depth(w*h,1e30);
     for(int iy=0;iy<ny-1;++iy)for(int ix=0;ix<nx-1;++ix){

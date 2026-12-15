@@ -45,12 +45,11 @@ jobs:
         run: python analysis/compare_results.py reproduced
 
   windows-cache:
-    name: Windows sampler streams, cache and verification
+    name: Windows replay, sampler streams and cache
     runs-on: windows-2025
     timeout-minutes: 10
     env:
       CXX: g++
-      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +61,22 @@ jobs:
       - name: Install pinned dependencies
         run: python -m pip install -r requirements.txt
       - name: Check binary sampler streams and replacement of sample files
-        run: python -m unittest discover -s tests -p test_spatial_replay.py -k binary_stream -k archive_replacement -v
+        run: python -m unittest discover -s tests -p test_spatial_replay.py -k binary_stream -k archive_replacement -k repeated_eight_shape -v
+      - name: Run small native samples through the Windows wrappers
+        shell: bash
+        run: |
+          python analysis/spatial.py --simulate --cache fresh/spatial --shapes hanson --batches 2 --power 8 --workers 1
+          python original/ssa/run.py --shapes hanson --speeds uniform --batches 2 --power 9 --workers 2
+          python original/mixed_prior/decision_weights.py --batches 3 --power 9 --workers 2 --out fresh/mixed
+          python analysis/rebuild_full.py hanson --simulate --cache fresh/full --batches 8 --power 11 --direct-batches 2 --direct-power 2 --workers 2
+      - name: Render a surface and check DLL cleanup
+        run: python -m unittest discover -s tests -p test_standalone.py -k surface_renderer -v
       - name: Verify the bundled results
         run: python reproduce.py --verify-only
+      - name: Replay with Python UTF-8 mode off and a legacy output encoding
+        env:
+          PYTHONUTF8: "0"
+          PYTHONIOENCODING: "cp1252:strict"
+        run: python reproduce.py --out reproduced
+      - name: Compare with the published tables
+        run: python analysis/compare_results.py reproduced

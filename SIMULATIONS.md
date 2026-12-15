@@ -228,7 +228,7 @@ python qv_calculate.py
 python marginal_speed.py
 ```
 
-The [Hanson analysis](original/hanson_speed/analyze_speed.py) checks the histories for all 688 main jobs and 80 supplementary jobs before replacing the saved results. If a history is missing or incomplete, the script exits with an error and identifies the file. Move any incomplete file aside before rerunning its simulation, since the simulation scripts reuse existing files. The quick replay uses the included `node_results.json` directly.
+The two speed runners stage each history in a temporary directory. They check its header and row count before publishing or reusing it. The [Hanson analysis](original/hanson_speed/analyze_speed.py) checks the histories for all 688 main jobs and 80 supplementary jobs before replacing the saved results. If a history is missing or incomplete, the script exits with an error and identifies the file. Move any incomplete file aside before rerunning its simulation, since the simulation scripts reuse existing files. The quick replay uses the included `node_results.json` directly.
 
 The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
 

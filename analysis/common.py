@@ -15,6 +15,17 @@ from shapes import BY_KEY as BY_KEY, raw as raw
 from geometry import RHO as RHO, cosmology as cosmology
 
 
+def replay_environment():
+    """Use UTF-8 for archived Python scripts, including redirected output."""
+    return {
+        **os.environ,
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8",
+    }
+
+
 def simulation_cache(parser, cache, targets):
     """Keep simulated files out of the bundled data, even through symlinks."""
     if cache is None:
@@ -25,6 +36,11 @@ def simulation_cache(parser, cache, targets):
     if any(path.is_relative_to(root) for path in destinations for root in protected):
         parser.error("Choose a --cache outside data/ and original/full_posterior/, for example fresh/run.")
     return cache
+
+
+def executable_path(directory, name):
+    """Select the same filename for compiling and running a native program."""
+    return directory / (name + (".exe" if os.name == "nt" else ""))
 
 
 def simulation_compiler():

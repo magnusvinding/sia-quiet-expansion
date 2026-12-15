@@ -1,9 +1,12 @@
 """Shared depth renderer for the rescaled weight surfaces."""
+from contextlib import contextmanager
 import ctypes
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+import tempfile
 
 from matplotlib import colormaps
 from matplotlib.lines import Line2D
@@ -12,17 +15,30 @@ import numpy as np
 from sia_surfaces import ZMAX
 
 
-def compile_renderer(directory):
+def _build_library(directory):
     requested = os.environ.get("CXX")
-    candidates = (requested,) if requested else ("c++", "g++", "clang++")
-    compiler = next((name for name in candidates if shutil.which(name)), None)
+    candidates = (requested,) if requested else ("g++", "clang++", "c++")
+    compiler = next((path for name in candidates if (path := shutil.which(name))), None)
     if not compiler:
         raise SystemExit("The surface mesh needs a C++17 compiler. Set CXX to its executable path.")
-    binary = Path(directory) / "surface_renderer.so"
-    subprocess.run([compiler, "-std=c++17", "-O3", "-shared", "-fPIC",
-                    str(Path(__file__).with_name("render_triangles.cc")), "-o", str(binary)],
-                   check=True)
-    renderer = ctypes.CDLL(str(binary)).render_surface
+    if os.name == "nt":
+        suffix, flags = ".dll", ["-shared"]
+    elif sys.platform == "darwin":
+        suffix, flags = ".dylib", ["-dynamiclib", "-fPIC"]
+    else:
+        suffix, flags = ".so", ["-shared", "-fPIC"]
+    binary = Path(directory) / ("surface_renderer" + suffix)
+    source = Path(__file__).with_name("render_triangles.cc")
+    subprocess.run([compiler, "-std=c++17", "-O3", *flags, source, "-o", binary], check=True)
+    if os.name == "nt":
+        # MinGW's C++ runtime DLLs are typically beside the compiler.
+        with os.add_dll_directory(str(Path(compiler).resolve().parent)):
+            return ctypes.CDLL(str(binary))
+    return ctypes.CDLL(str(binary))
+
+
+def _bind_renderer(library):
+    renderer = library["render_surface"]
     doubles = np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS")
     octets = np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
     integer, real = ctypes.c_int, ctypes.c_double
@@ -30,6 +46,37 @@ def compile_renderer(directory):
                          real, real, octets]
     renderer.restype = None
     return renderer
+
+
+@contextmanager
+def compiled_renderer(*, enabled=True):
+    """Keep the library loaded only while its mesh function is in use."""
+    if not enabled:
+        yield None
+        return
+    with tempfile.TemporaryDirectory() as directory:
+        library = _build_library(directory)
+        try:
+            render = _bind_renderer(library)
+
+            def draw(*args):
+                if render is None:
+                    raise RuntimeError("The surface renderer is closed")
+                return render(*args)
+
+            yield draw
+        finally:
+            # Drop the function pointer before unloading. Windows locks a
+            # loaded DLL, so release it before cleaning up its directory.
+            render = None
+            if os.name == "nt":
+                from ctypes import wintypes
+
+                release = ctypes.WinDLL("kernel32", use_last_error=True).FreeLibrary
+                release.argtypes = [wintypes.HMODULE]
+                release.restype = wintypes.BOOL
+                if not release(library._handle):
+                    raise ctypes.WinError(ctypes.get_last_error())
 
 
 def draw_surface(fig, ax, renderer, x, y, z, outline=False, edge_width=.98):

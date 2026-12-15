@@ -11,6 +11,7 @@ the stated unbiased-estimator lower bounds. Full reproduction is expensive.
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import numpy as np
@@ -42,13 +43,17 @@ ARCHIVED_BLOCK_ORDER = {
 }
 
 
+def program(name):
+    return str(ROOT / (name + (".exe" if os.name == "nt" else "")))
+
+
 def run_ordinary(name, mu, samples, seed):
     job = ROOT / f"{name}.job"
     spec = f"{mu} .5 {samples} {seed} 1 1\n0 1\n0 1\n{mu}\n"
     if name in ARCHIVED_BLOCK_ORDER:
         spec += "block_order " + " ".join(map(str, ARCHIVED_BLOCK_ORDER[name])) + "\n"
     job.write_text(spec)
-    run(["./simulate", "birth_cdf.tsv", job.name, f"{name}.tsv", THREADS, "compact"])
+    run([program("simulate"), "birth_cdf.tsv", job.name, f"{name}.tsv", THREADS, "compact"])
 
 
 def run_fixed(mu, *, extend=False):
@@ -57,7 +62,7 @@ def run_fixed(mu, *, extend=False):
     for j in range(reps):
         name = f"{prefix}{mu}_{j}"
         args = [
-            "./tempered", "first_birth_cdf.tsv", f"{name}.tsv", str(mu), ".5", "0",
+            program("tempered"), "first_birth_cdf.tsv", f"{name}.tsv", str(mu), ".5", "0",
             str(particles), str(moves), str(seed + j * jump), THREADS, f"schedule{mu}_fixed.txt",
         ]
         if extend:
@@ -66,7 +71,8 @@ def run_fixed(mu, *, extend=False):
 
 
 def compile_sampler(name):
-    run([os.environ.get("CXX") or "c++", "-std=c++17", "-O3", "-fopenmp", f"{name}.cpp", "-o", name])
+    compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++") or "c++"
+    run([compiler, "-std=c++17", "-O3", "-fopenmp", f"{name}.cpp", "-o", program(name)])
 
 
 def main(*, extend=False):
@@ -107,7 +113,7 @@ def main(*, extend=False):
         cells = f.prepare(mu, theta=theta, smin=smin) + ".cells"
         run(
             [
-                "./first_origin",
+                program("first_origin"),
                 cells,
                 name + ".tsv",
                 str(mu),
@@ -122,11 +128,11 @@ def main(*, extend=False):
             ]
         )
     (ROOT / "shell100high.job").write_text("100 .5 200000 154129 1 1\n0 1\n.125 1\n87.5\n")
-    run(["./simulate", "birth_cdf.tsv", "shell100high.job", "shell100high.tsv", THREADS, "compact"])
+    run([program("simulate"), "birth_cdf.tsv", "shell100high.job", "shell100high.tsv", THREADS, "compact"])
     for j in range(6):
         run(
             [
-                "./tempered_v2",
+                program("tempered_v2"),
                 "first_birth_cdf.tsv",
                 f"prod100_{j}.tsv",
                 "100",
@@ -141,7 +147,7 @@ def main(*, extend=False):
         )
     run(
         [
-            "./tempered_v2",
+            program("tempered_v2"),
             "first_birth_cdf.tsv",
             "shell1000.tsv",
             "1000",
@@ -156,7 +162,7 @@ def main(*, extend=False):
     )
     run(
         [
-            "./tempered_v2",
+            program("tempered_v2"),
             "first_birth_cdf.tsv",
             "check_v0.tsv",
             "10",

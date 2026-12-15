@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
 from scipy.integrate import simpson
@@ -109,7 +110,7 @@ def counts(i):
 
 def spatial_nodes(v, batch, thin=False):
     out = []
-    main_count = int((ROOT / "main_count.txt").read_text())
+    main_count = int((ROOT / "main_count.txt").read_text(encoding="utf-8"))
     for r in jobs()[:main_count]:
         i = int(r[0])
         speed, y, mu, m = r[1:5]
@@ -223,4 +224,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Redirected tables include Greek letters and subscripts.
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

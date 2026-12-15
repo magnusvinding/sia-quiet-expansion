@@ -70,6 +70,11 @@ int main(int argc,char**argv){
  std::vector<double>cdf,etas;std::ifstream f(argv[1]);double a,b;while(f>>a>>b){cdf.push_back(a);etas.push_back(b);}if(cdf.size()<2)return 2;
  double mu=std::stod(argv[2]),v=std::stod(argv[3]),cut=std::stod(argv[4]),e0=etas.back(),EK=std::stod(argv[10]);
  int n=std::stoi(argv[5]),threads=std::stoi(argv[7]),check=std::stoi(argv[9]);uint64_t seed=std::stoull(argv[6]);
+ // Test writability before sampling without truncating a previous run.
+ if (!std::ofstream(argv[8], std::ios::app)) {
+     std::cerr << "Cannot open output " << argv[8] << "\n";
+     return 3;
+ }
  std::vector<int>ks(n),js(n),ns(n);omp_set_num_threads(threads);auto start=std::chrono::steady_clock::now();int completed=0;
  #pragma omp parallel for schedule(dynamic,1)
  for(int rep=0;rep<n;rep++){

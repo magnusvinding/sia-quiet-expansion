@@ -20,6 +20,7 @@ from common import (
     ROOT,
     SHAPES,
     exact_evidence,
+    executable_path,
     simulation_cache,
     simulation_compiler,
 )
@@ -28,15 +29,16 @@ import pandas as pd
 from geometry import prepare
 
 
-def simulate(out, keys, workers):
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def simulate(out, keys, workers, *, batches=64, power=17):
+    from original.eight_shapes import estimate
     from spatial import save_sample
 
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        os.environ["SIA_SHAPE_WORK"] = tmp
-        sys.path.insert(0, str(ROOT / "original" / "eight_shapes"))
-        import estimate
-
         subprocess.run(
             [
                 simulation_compiler(),
@@ -44,7 +46,7 @@ def simulate(out, keys, workers):
                 "-std=c++17",
                 str(ROOT / "model" / "spatial.cpp"),
                 "-o",
-                str(work / "spatial"),
+                str(executable_path(work, "spatial")),
             ],
             check=True,
         )
@@ -52,11 +54,13 @@ def simulate(out, keys, workers):
         out.mkdir(exist_ok=True, parents=True)
         for key in keys:
             prepare(BY_KEY[key], work / key)
-            g = estimate.geometry(key)
+            # A shape name alone does not identify a temporary run.
+            with np.load(work / key / "geometry.npz") as saved:
+                g = dict(saved)
 
             def one(i):
                 mu, v, u, empty, outside, inside, birth, arrival, distance, r, ref = estimate.spatial(
-                    key, "uniform", i, 17
+                    key, "uniform", i, power, work=work
                 )
                 logmu = np.log10(mu)
                 logz = np.log10(mu * v**3)
@@ -83,7 +87,7 @@ def simulate(out, keys, workers):
             hist = np.zeros((2, 4, estimate.BINS))
             mom = []
             with ThreadPoolExecutor(workers) as pool:
-                for h, m in pool.map(one, range(4400, 4464)):
+                for h, m in pool.map(one, range(4400, 4400 + batches)):
                     hist += h
                     mom.append(m)
             save_sample(out / (key + ".npz"), {"hist": hist, "moments": mom})

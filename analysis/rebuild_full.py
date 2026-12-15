@@ -1,13 +1,12 @@
 """Re-run the recovered full-posterior and realized-origin estimators for a benchmark shape."""
 import argparse
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 
-from common import MAIN, PRIORS, ROOT, simulation_cache, simulation_compiler
+from common import MAIN, PRIORS, ROOT, executable_path, replay_environment, simulation_cache, simulation_compiler
 
 ENGINE = ROOT/"original"/"full_posterior"
 DEFAULT_CACHE = ROOT/"data"/"full"
@@ -31,7 +30,7 @@ def cache_source(shape, base=None):
 def invoke(directory, *args, quiet=False):
     subprocess.run([sys.executable, *map(str, args)], cwd=directory,
                    stdout=subprocess.DEVNULL if quiet else None,
-                   env={**os.environ, "OPENBLAS_NUM_THREADS":"1", "OMP_NUM_THREADS":"1"}, check=True)
+                   env=replay_environment(), check=True)
 
 
 def setup(directory, shape):
@@ -59,7 +58,9 @@ def simulate(directory, shape, args):
     invoke(directory, "prepare_spatial.py")
     compiler = simulation_compiler()
     for name in ("full_history", "measure_origins"):
-        subprocess.run([compiler, "-O3", "-std=c++17", str(ENGINE / (name + ".cpp")), "-o", name], cwd=directory, check=True)
+        binary = executable_path(directory, name)
+        subprocess.run([compiler, "-O3", "-std=c++17", ENGINE / (name + ".cpp"), "-o", binary],
+                       cwd=directory, check=True)
     invoke(directory, "run_posterior.py", "--batches", args.batches, "--power", args.power, "--workers", args.workers)
     invoke(directory, "summarize.py")
     invoke(directory, "-c", f"from correct_quantiles import make_jobs; make_jobs({args.direct_batches}, {2**args.direct_power})")

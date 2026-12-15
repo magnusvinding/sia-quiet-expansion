@@ -1,10 +1,12 @@
 from pathlib import Path
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import os
 import subprocess
 from scipy.stats import qmc
 
 ROOT=Path(__file__).resolve().parent
+FULL_HISTORY = ROOT / ("full_history.exe" if os.name == "nt" else "full_history")
 
 def batch(job):
     i, power = job
@@ -15,7 +17,7 @@ def batch(job):
         return
     sample=qmc.Sobol(7,scramble=True,bits=52,seed=156071+104729*i).random_base2(power)
     with target.with_suffix('.part').open('wb') as f:
-        subprocess.run([str(ROOT/'full_history'),str(3674153+3419021*i)],cwd=ROOT,
+        subprocess.run([FULL_HISTORY,str(3674153+3419021*i)],cwd=ROOT,
                        input=sample.astype('<f8').tobytes(),stdout=f,check=True)
     target.with_suffix('.part').replace(target)
     assert target.stat().st_size==expected

@@ -13,7 +13,9 @@ from scipy.special import ndtr
 from scipy.stats import qmc
 
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"model"))
+MODEL = str(Path(__file__).resolve().parents[2] / "model")
+if MODEL not in sys.path:
+    sys.path.insert(0, MODEL)
 from geometry import RHO
 from shapes import BY_KEY
 
@@ -56,12 +58,13 @@ def preload_sobol():
     qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
 
 
-def spatial(key, mode, idx, power):
+def spatial(key, mode, idx, power, *, work=WORK):
     salt = 0 if mode=="fixed" else 1000003
     seq = qmc.Sobol(7,scramble=True,bits=SOBOL_BITS,seed=335987+104729*idx+salt)
     sample = seq.random_base2(power)
-    r = subprocess.run([str(WORK/'spatial'), str(4736999+3419021*idx+salt),mode],
-                       input=sample.astype('<f8').tobytes(),cwd=WORK/key,capture_output=True,check=True)
+    binary = work / ("spatial.exe" if os.name == "nt" else "spatial")
+    r = subprocess.run([str(binary), str(4736999+3419021*idx+salt),mode],
+                       input=sample.astype('<f8').tobytes(),cwd=work/key,capture_output=True,check=True)
     cols = 3 if mode=="fixed" else 11
     data = np.frombuffer(r.stdout,dtype='<f8').reshape(2**power,cols)
     if not np.isfinite(data).all():

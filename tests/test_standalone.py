@@ -14,6 +14,11 @@ import shutil
 
 from PIL import Image
 
+if __package__:
+    from .native_support import require_compiler
+else:
+    from native_support import require_compiler
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -41,6 +46,24 @@ class StandaloneTests(unittest.TestCase):
         for row, expected in zip(rows, [99.59344893659201, 98.69801102826564]):
             self.assertAlmostEqual(float(row["prior_either_pct"]), 0.1999)
             self.assertAlmostEqual(float(row["posterior_either_pct"]), expected, places=8)
+
+    def test_redirected_speed_reports_use_utf8(self):
+        # A Windows pipe can use a legacy code page even when the console
+        # displays Unicode. Exercise both scripts without the replay wrapper.
+        env = dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp1252:strict",
+                   OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+        for folder, script, report in (
+            ("hanson_speed", "marginal_speed.py", "summary_table.md"),
+            ("cook_speed", "posterior.py", "Cook-speed-posterior.csv"),
+        ):
+            with self.subTest(script=script):
+                work = self.work / folder
+                shutil.copytree(ROOT / "original" / folder, work, ignore=shutil.ignore_patterns(report))
+                if folder == "cook_speed":
+                    shutil.unpack_archive(work / "histories.zip", work)
+                printed = subprocess.check_output([sys.executable, script], cwd=work, env=env)
+                self.assertIn("Prior over μ₀", printed.decode("utf-8"))
+                self.assertIn("Prior over μ₀", (work / report).read_text(encoding="utf-8"))
 
     def test_copies_in_standalone_production_directories_match(self):
         # The isolated run directories carry copies so that they can be staged independently.
@@ -88,6 +111,29 @@ class StandaloneTests(unittest.TestCase):
         self.assertAlmostEqual(median, 12.5, delta=0.05)
         self.assertAlmostEqual(high, 126, delta=0.5)
         self.assertAlmostEqual(below, 0.089, delta=0.0005)
+
+    def test_surface_renderer(self):
+        require_compiler()
+        # A Windows DLL left loaded would block cleanup before the figure
+        # can be saved. Run the normal three-panel renderer at low resolution.
+        output = self.work / "surfaces.png"
+        self.invoke("original/surfaces/plot.py", "--dpi", "54", "--output", output)
+        with Image.open(output) as image:
+            self.assertEqual(image.format, "PNG")
+            image.verify()
+
+    def test_decision_date_plot_restores_settings_after_error(self):
+        import matplotlib.pyplot as plt
+        from plots import decision_dates
+
+        settings = {"axes.spines.top": True, "axes.spines.right": True, "font.size": 13}
+        with plt.rc_context(settings), patch("matplotlib.figure.Figure.savefig", side_effect=OSError("disk full")):
+            before = plt.get_fignums()
+            with self.assertRaisesRegex(OSError, "disk full"):
+                decision_dates(ROOT / "replication_results", self.work)
+            self.assertEqual(plt.get_fignums(), before)
+            for key, value in settings.items():
+                self.assertEqual(plt.rcParams[key], value)
 
     def test_video_commands_parse_before_rendering(self):
         for name in ("emergence_rate", "same_universe", "signal_waits", "scan_seeds", "make_coneK"):

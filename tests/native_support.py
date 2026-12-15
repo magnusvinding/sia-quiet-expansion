@@ -7,18 +7,21 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-from common import simulation_compiler
+from common import executable_path, simulation_compiler
 
 
-def compile_driver(source, work, *, openmp=False):
+def require_compiler():
     try:
-        compiler = simulation_compiler()
+        return simulation_compiler()
     except SystemExit as error:
         if os.environ.get("CXX"):
             raise RuntimeError(str(error)) from error
         raise unittest.SkipTest(str(error)) from error
 
-    exe = work / (source.stem + (".exe" if os.name == "nt" else ""))
+
+def compile_driver(source, work, *, openmp=False):
+    compiler = require_compiler()
+    exe = executable_path(work, source.stem)
     options = [compiler, "-std=c++17"]
     if openmp:
         options.append("-fopenmp")

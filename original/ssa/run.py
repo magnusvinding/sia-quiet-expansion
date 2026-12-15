@@ -21,7 +21,7 @@ from scipy.stats import qmc
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "analysis"))
-from common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, simulation_compiler
+from common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, executable_path, simulation_compiler
 import geometry
 from shapes import BY_KEY, raw
 
@@ -172,7 +172,7 @@ def sample_batch(work, key, speed_mode, power, batch):
     seed = 8919931 + 3124999 * batch + (23 if speed_mode == "half" else 0)
     folder = work / key
     result = subprocess.run(
-        [str(work / "spatial"), str(seed), "uniform"], cwd=folder,
+        [str(executable_path(work, "spatial")), str(seed), "uniform"], cwd=folder,
         input=sample.astype("<f8").tobytes(), capture_output=True, check=True,
     )
     mu, v, _, plain, outside, inside, _, _, _, loud, _ = np.frombuffer(
@@ -277,7 +277,7 @@ def main():
     rows = []
     with tempfile.TemporaryDirectory(prefix="quiet-ssa-") as directory:
         work = Path(directory)
-        compile_cpp(ROOT / "model/spatial.cpp", work / "spatial")
+        compile_cpp(ROOT / "model/spatial.cpp", executable_path(work, "spatial"))
         for key in args.shapes:
             prepare(work, key)
             for speed in args.speeds:

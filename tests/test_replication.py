@@ -312,6 +312,35 @@ class ReplicationTests(unittest.TestCase):
         result = json.loads(subprocess.check_output(args))
         self.assertEqual([sum(row) for row in result["hist"]], [20] * 4)
 
+    def test_hanson_history_staging_and_reuse(self):
+        run = runpy.run_path(str(ROOT / "original/hanson_speed/history_runner.py"))["run_history"]
+        output = self.work / "sample.tsv"
+        args = (output, "simulate_fast", 2, .5, 1, 2, 19, 0, 1)
+        partial = b"K\tJ\tN\n1\t1\t2\n"
+        complete = partial + b"2\t0\t3\n"
+
+        def simulate(command, **kwargs):
+            staged = command[8]
+            self.assertNotEqual(staged, output)
+            self.assertFalse(output.exists())
+            staged.write_bytes(content)
+            return subprocess.CompletedProcess(command, status, "ok", "failed")
+
+        with patch("subprocess.run", side_effect=simulate) as native:
+            for content, status, error in ((partial, 1, RuntimeError), (partial, 0, ValueError)):
+                with self.assertRaises(error):
+                    run(*args)
+                self.assertEqual(list(self.work.iterdir()), [])
+            content, status = complete, 0
+            run(*args)
+            self.assertEqual(output.read_bytes(), complete)
+            self.assertIn("reused", run(*args))
+            output.write_bytes(partial)
+            with self.assertRaisesRegex(ValueError, "Incomplete history"):
+                run(*args)
+            self.assertEqual(output.read_bytes(), partial)
+            self.assertEqual(native.call_count, 3)
+
     def test_incomplete_hanson_histories_preserve_saved_results(self):
         source = ROOT / "original/hanson_speed"
         for name in ("analyze_speed.py", "jobs.json", "outside_jobs.json", "mean_geometry.npz",

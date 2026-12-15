@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import subprocess
 import numpy as np
 import pandas as pd
@@ -9,6 +10,9 @@ from scipy.stats import qmc
 from scipy.integrate import quad
 from scipy.special import ndtr
 from summarize import geometry, ROOT, PRIORS, QPRIORS, SOFT_NORM, masses
+
+VALIDATION_ORIGINS = ROOT / ("validation_origins.exe" if os.name == "nt" else "validation_origins")
+FULL_HISTORY = ROOT / ("full_history.exe" if os.name == "nt" else "full_history")
 
 
 def fixed_cells():
@@ -26,7 +30,7 @@ def fixed_cells():
             f"{j} {mu} {v} {m:.16g} {med_u:.16g} {83622 + 30833 * i + 9973 * j}\n" for j in range(n)
         )
         pr = subprocess.run(
-            [str(ROOT / "validation_origins")],
+            [VALIDATION_ORIGINS],
             input=inp,
             cwd=ROOT,
             text=True,
@@ -42,7 +46,7 @@ def fixed_cells():
             s[:, 0] = (np.log10(mu) + 2) / 12
             s[:, 1] = v
             r = subprocess.run(
-                [str(ROOT / "full_history"), str(452969 + 89071 * i)],
+                [FULL_HISTORY, str(452969 + 89071 * i)],
                 cwd=ROOT,
                 input=s.astype("<f8").tobytes(),
                 capture_output=True,
