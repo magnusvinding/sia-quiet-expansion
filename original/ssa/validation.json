@@ -1,5 +1,29 @@
 {
   "largest_absolute_atom_evidence_difference": 1.1102230246251565e-16,
+  "between_knots_and_doubled_atom_orders": {
+    "hanson": {
+      "through_20_Gyr": {
+        "max_relative_midpoint_error_B": 6.580980205012024e-11,
+        "max_atom_change_as_fraction_of_evidence": 9.303856180051522e-15
+      },
+      "through_50_Gyr": {
+        "max_relative_midpoint_error_B": 1.691917717182489e-10,
+        "max_atom_change_as_fraction_of_evidence": 5.723624555131135e-12
+      }
+    },
+    "olson": {
+      "all_dates": {
+        "max_relative_midpoint_error_B": 1.0096812275201997e-11,
+        "max_atom_change_as_fraction_of_evidence": 1.8894023200963872e-15
+      }
+    },
+    "cook": {
+      "all_dates": {
+        "max_relative_midpoint_error_B": 8.788747507499044e-12,
+        "max_atom_change_as_fraction_of_evidence": 2.6137332230260087e-15
+      }
+    }
+  },
   "future_horizon_240_to_320_Gyr_and_finer_grid": {
     "olson": {
       "fraction_through_today": 0.51345700756184,

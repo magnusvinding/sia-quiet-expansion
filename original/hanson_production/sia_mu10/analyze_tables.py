@@ -57,7 +57,7 @@ def main():
             elif q==1:
                 row.update(status='exact endpoint',relative_weight=math.e*mu,SE=0.,display_negligible=False)
             elif bound is not None and q<=bound['q_aux']:
-                row.update(status='bounded below display threshold by higher q',relative_weight=None,upper_estimate=bound['upper_estimate'],q_aux=bound['q_aux'],display_negligible=True)
+                row.update(status='estimated below display threshold at equal or higher q',relative_weight=None,upper_estimate=bound['upper_estimate'],q_aux=bound['q_aux'],display_negligible=True)
             elif q in HIGH or (mu>=1000 and q==.99):
                 if (mu,q) in old:
                     z=old[mu,q]

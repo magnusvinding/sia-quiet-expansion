@@ -70,7 +70,7 @@ Verification checks the [columns and data types](analysis/table_columns.json), r
 
 The separate command `python analysis/compare_results.py reproduced` compares every cell in all 51 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero.
 
-Of the [4,415 numerical comparisons](replication_results/verification_summary.csv), 3,291 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
+Of the [4,451 numerical comparisons](replication_results/verification_summary.csv), 3,327 check reproducibility against archived values or runs using the original seeds. Another 564 check consistency across tables or integration methods, 304 check analytic identities or normalization, and 256 compare independent estimators. The [numerical report](replication_results/verification.csv) includes all 58 values from the [worked examples](CALCULATIONS.md#worked-examples).
 
 Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption.
 
@@ -92,6 +92,8 @@ Imagine drawing a history before assigning quiet or grabby labels. If it contain
 
 At large μ, a brute-force run can spend its entire budget generating blocked launches or miss rare empty-sky histories. The fixed-μ implementations reuse launch-count histograms across quiet fractions, integrate powers of q over prior bins, and use separate conditional or rare-event estimators where ordinary counts are insufficient. Some cells provide only an upper estimate. The spatial sampler uses a second formulation of the same empty-sky event: each would-be loud origin must be blocked. It samples relevant regions of the past light cone, uses analytic void probabilities, and samples important parameter ranges more often. Weighting each draw by the change in sampling density preserves its contribution to the prior integral. Its random scrambles provide an estimate of sampling variability. These methods make μ up to 10¹⁰ tractable. The recorded truncations, approximations and numerical bounds are described in the simulation guide and source. [Methods and commands](SIMULATIONS.md) · [Quiet occupation at fixed μ and q](OCCUPANCY.md)
 
+The [conditional launch percentiles](SIMULATIONS.md#realized-launch-counts-and-dates) use a monotone fit to the simulated cumulative probabilities. The [diagnostics](reference/realized_quantiles.csv) show sensitivity to the fitting window, independent samples and estimated sampling errors. For the shifted Hanson curve, [a geometric argument](OCCUPANCY_PROOF.md) also bounds the probability of being outside quiet territory without simulation.
+
 ## Assumptions and provenance
 
 Cosmic time is in Gyr, distance is comoving, and the speed of light is one. The calculation uses flat ΛCDM with H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315 and Ωᵣ = 0.000092. The resulting present age is 13.79069 Gyr. The stellar-density conversion is approximately 172,931 Milky Way equivalents per comoving Gly³. Planet frequencies assume 100 billion planets per Milky Way equivalent.
@@ -99,6 +101,8 @@ Cosmic time is in Gyr, distance is comoving, and the speed of light is one. The 
 The log-uniform and soft-cutoff abundance priors both have support −1 ≤ log₁₀ μ₀ ≤ 10. Their densities in log₁₀ μ₀ are constant and proportional to Φ(7 − log₁₀ μ₀), respectively. Priors A, B and C place 99%, 99.9% and 99.99% at q = 0 and distribute the remainder uniformly. The alternative prior puts 50% at zero, 49% uniformly below 0.999 and 1% uniformly above it.
 
 The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra, and Claude Fable 5.2. Gemini Neon was also used to review the code. The historical simulations and their analysis scripts are in [original/](original/). The [analysis directory](analysis/) contains the entry points that generate and check the repository’s numerical results.
+
+The main Hanson curve shifts the clock by 5 Gyr. For $t>5$ Gyr its normalized rate is $h(t)=((t-5)/(t_0-5))^5$, with zero rate at earlier dates. At $p=1$ the conversion is $\mu\approx74.5448000 A$. The historical Hanson launch table uses 74.5447738, a difference of about 0.35 parts per million.
 
 ### Maintaining the code
 

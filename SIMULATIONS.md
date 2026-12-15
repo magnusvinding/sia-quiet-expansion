@@ -70,7 +70,7 @@ To rebuild the three `*_conditional_full.csv` files from the included runs, use 
 
 The age histograms in panels 4 and 6 have different upper limits across runs. Reinterpreting an older histogram with another run’s limits rescales all three percentiles. Fresh runs save the upper limit in `geometry.npz` as `age_max_gyr`. It is the larger of 8.8 Gyr and the time since the start of the emergence curve plus 0.020 Gyr for Hanson and Olson or 0.005 Gyr for Cook.
 
-These commands regenerate the three full-posterior runs with the sample budgets used for the distributed cache. Each one needs a new shape subdirectory under `--cache`. All three can share the same parent. The wrapper validates each run in a temporary directory, then renames that directory to publish the complete set of tables, four cache files and a manifest together. If you omit `--out` during simulation, the tables go alongside the new cache files in the shape’s subdirectory.
+These commands regenerate the three full-posterior runs with the sample budgets used for the distributed cache. Each one needs a new shape subdirectory under `--cache`. All three can share the same parent. The wrapper validates each run in a temporary directory, then renames that directory to publish the complete set of tables, its cache files and a manifest together. If you omit `--out` during simulation, the tables go alongside the new cache files in the shape’s subdirectory.
 
 ```sh
 python analysis/rebuild_full.py hanson --simulate --batches 32 --power 15 --direct-batches 32 --direct-power 4 --cache fresh/full --out fresh/tables
@@ -78,11 +78,34 @@ python analysis/rebuild_full.py olson --simulate --batches 32 --power 15 --direc
 python analysis/rebuild_full.py cook --simulate --batches 128 --power 17 --direct-batches 32 --direct-power 4 --cache fresh/full --out fresh/tables
 ```
 
-To replay the new Cook run, use `python analysis/rebuild_full.py cook --cache fresh/full --out fresh/tables`. The script prints the directory it reads. With an explicit `--cache`, replay requires all four files in the chosen shape’s subdirectory and stops if any are missing. Omit `--cache` to use the default location, which falls back to the original Cook archive when `data/full/cook/` is absent.
+To replay the new Cook run, use `python analysis/rebuild_full.py cook --cache fresh/full --out fresh/tables`. The script prints the directory it reads. With an explicit `--cache`, replay requires the four core files in the chosen shape’s subdirectory and stops if any are missing. Omit `--cache` to use the default location, which falls back to the original Cook archive when `data/full/cook/` is absent.
 
-New runs record the model, sample budgets, seeds and SHA-256 hashes of the source files, sampler inputs and four replay files in `manifest.json`. Replay checks the model, the recorded batch and replicate counts and the four file hashes. It also checks the geometry against the requested emergence curve, the proposal schedule against the summary, and each realized history against the schedule. These last checks also apply to older four-file caches without a manifest. Only explicitly scheduled zero-weight proposals can lack a realized history.
+New runs record the model, sample budgets, seeds and SHA-256 hashes of the source files, sampler inputs and all replay files in `manifest.json`. Replay checks the model, the recorded batch and replicate counts and the file hashes. It also checks the geometry against the requested emergence curve, the proposal schedule against the summary, and each realized history against the schedule. These last checks also apply to older four-file caches without a manifest. Only explicitly scheduled zero-weight proposals can lack a realized history.
 
 The Cook line uses the original full-resolution budget. These jobs can write several GB of intermediate draws. Supply `--work` followed by a new directory to keep the full intermediate histories. For manual reruns in a retained directory, run `run_posterior.py` before `summarize.py` to write the current batch list in `draws/schedule.json`. A summary can be reused only when its input batch and analysis settings still match. The posterior outcomes come from weighted sampling moments. For launch counts in our past light cone and the median launch time in a history, the second stage samples realized histories around the candidate quantiles. Host age, arrival age and origin distance use the first expansion to reach the observer. The [original Cook validation script](original/full_posterior/replicate.sh) also has additional numerical diagnostics.
+
+### Realized launch counts and dates
+
+Panels 2 and 3 need the distribution of realized histories. A mean launch count or a rate-based median date is only a proxy. The [second stage](original/full_posterior/correct_quantiles.py) starts with the proxy CDF and adds the weighted difference between two indicators. For an integer count $k$ the difference is $1_{K\le k}-1_{m\le k+1/2}$, where $K$ is the realized count and $m$ its conditional mean. For dates the thresholds coincide. The correction is signed. With finite samples its cumulative sum can cross the same probability several times.
+
+The [inversion](original/full_posterior/quantile_inversion.py) fits a nondecreasing CDF by weighted least squares and clips it to [0, 1]. It reports the first crossing of the requested probability. Each count window is centered on the uncorrected quantile $a$, with radius $\max(16,8\sqrt a)$ and one value per integer. Date windows extend 0.045 Gyr on each side. Their grid includes both sides of each empirical jump, the histogram knots and 4,097 equally spaced points. Each segment contributes half its length at each end. If a small run lacks a crossing, the code widens the window. All distributed estimates and their splits fit in the initial windows. Halving and doubling the window kept all 18 count estimates fixed and moved date estimates by at most 1.7 × 10⁻⁸ Gyr.
+
+The Olson command above adds two independently scrambled supplements for each prior’s 95th count percentile. Each uses 12 groups of 512 proposals. Three quarters of the speed proposal is uniform in $v^3$ up to 0.18 and the rest is uniform over the entire unit interval. The [focused runs](data/full/olson/tail_draws.txt) use the original Student-t scale in log exposure. The [broader runs](data/full/olson/broad_draws.txt) use four times that scale. Of 24,576 additional proposals, 15,438 were within the abundance range. The others have zero weight and stay in the average. The pooled estimator weights each proposal density in proportion to its scheduled sample count, including the original twelve proposal groups. The archived draw IDs identify the seeds and parameters generated by `tail_jobs`. The timing column has no statistical role.
+
+| Olson 95th percentile | Focused only | Broad only | Positive weights | Pooled | Approx. combined sampling SE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Log-uniform | 78,078 | 78,060 | 78,079 | 78,078 | 71 |
+| Soft cutoff | 56,029 | 56,109 | 56,129 | 56,080 | 74 |
+
+The positive-weight check uses the broad sample. It divides the proxy window into cells of width $\sqrt a$ and distributes each cell’s proxy probability over its realized counts using normalized positive weights. It retains the proxy mass outside the window on its original side. The table uses a radius of $8\sqrt a$. The [diagnostics](reference/realized_quantiles.csv) include radii of 4 and 12 as well. This check shares the proxy histogram and broad draws with the pooled estimate. It is a sensitivity test. The focused and broad samples have independent second-stage seeds.
+
+For each shape, replay with `--work` pointing to a new directory to retain `realized_quantiles.csv`. The [reference file](reference/realized_quantiles.csv) combines these outputs. Metric 1 is the count and metric 2 is the median date in Gyr. The error columns concern simulation precision.
+
+- `proxy_SE` describes the original uncorrected quantile. The corrected estimate has two separate jackknife errors. We omit each of eight equal-sized groups of first-stage scrambles, refit the CDF and recompute the normalization for `histogram_SE`. We omit each complete second-stage replicate and refit for `correction_SE`.
+- `combined_SE` adds those two variance estimates and takes the square root. It is approximate. It holds the proposal targets fixed, omits higher-order interactions and can be unstable for discrete percentiles. A zero component can mean all deletion estimates fell on one integer. The even and odd splits and the alternative windows provide additional checks.
+- `crossing_histories` counts nonzero indicator differences at the proxy threshold. Histories have unequal weights, so this count is not an effective sample size.
+
+The archived first-stage runs were regenerated to save local cumulative masses for the eight groups in `proxy_groups.npz`. The moments, histograms, percentiles and original percentile errors matched exactly for all three shapes. Fresh runs save these groups when the batch count is a multiple of eight. Older four-file caches can still be replayed without these diagnostics. The original Cook date export predates the monotone fit. Verification compares that export to its archived estimates and checks all current corrected percentiles separately against a fresh inversion and the recorded fits.
 
 ## Decision dates and the alternative q prior
 
@@ -313,6 +336,8 @@ python original/surfaces/plot.py --rotation 0 --elevation 26 --output weights-by
 
 This renderer compiles a small C++ rasterizer and uses Matplotlib. It reads the packaged grids in [original/surfaces/sources/](original/surfaces/sources/). Omitting the two angle options gives the renderer’s default view.
 
+The number of actual launches $K$ cannot exceed the Poisson number of potential launches $N$. Thus $S=E[q^K]\ge E[q^N]=\exp[-\mu(1-q)]$. The [Olson grid](original/olson_surface/continuous_work/continuous_weights.npz) and [Cook grid](original/cook_grid/results/relative_weight_surface.npz) use this floor where the raw estimate falls below it. Their Boolean `unresolved` arrays flag 248 Olson cells and 38 Cook cells whose log weights violate the floor by more than 10⁻¹⁰. These entries are lower bounds for plotting. The source ZIPs retain the raw values. The renderer applies the bound before interpolation and again on the display grid. None of these plotting values enters the posterior integrations.
+
 To render the Hanson surface on both linear and rescaled axes and compare it with intrinsic non-expansion, run this command from the same directory.
 
 ```sh
@@ -333,6 +358,10 @@ python original/olson_surface/continuous_work/plot_figures.py --grid original/ol
 Each builder writes to its own `outputs/` directory unless you supply `--out DIR`. Without `--grid`, both renderers read the bundled grids. The Hanson high-q refinement includes supplementary half-decade histories. For Cook, use the `surface.py` step above.
 
 ## Precision and provenance
+
+The [Hanson auxiliary estimates](replication_results/hanson_weight_bounds.csv) add five sampling standard errors to the estimated relative weight. For a fixed abundance, the true weight increases with q, so an estimate at an equal or higher q helps assess whether a cell is below the display threshold. At μ = 10⁸ and q = 0.999 the two q values coincide. The five-error margin carries no guaranteed coverage.
+
+Quantities per territory in the conditional panels describe the model-wide mean per territory in each scenario. They do not sample the size of the particular territory containing the observer. Larger territories have more locations from which to observe them.
 
 The original simulation seeds and input assumptions are in the source code. The quick replay uses sufficient statistics wherever possible. The full-posterior estimator was adapted to the Hanson and Olson shapes. The exhibit index identifies the results estimated by this pipeline and those obtained from the original simulations. Each row of [verification.csv](replication_results/verification.csv) identifies its comparison, number of values, error scale and maximum difference. A numerical standard error describes sampling under the specified model. Uncertainty in the physical or anthropic assumptions is a separate question.
 

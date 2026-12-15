@@ -559,6 +559,17 @@ def check_point_weights(
     a, b = t.relative_weight_x, t.relative_weight_y
     check("Hanson positive point weights", b[a > 0] / a[a > 0] - 1, 0, 1e-9, "relative", "original histories")
     bounds = t.upper_estimate_x.notna()
+    auxiliary = result("hanson_weight_bounds")
+    aux = auxiliary.set_index("mu", verify_integrity=True).loc[t.loc[bounds, "mu"]]
+    if not (t.loc[bounds, "q"].to_numpy() <= aux.q_aux.to_numpy()).all():
+        raise AssertionError("A Hanson threshold estimate uses a lower quiet fraction")
+    np.testing.assert_array_equal(t.loc[bounds, "q_aux_y"].to_numpy(), aux.q_aux.to_numpy())
+    np.testing.assert_allclose(
+        t.loc[bounds, "upper_estimate_y"].to_numpy(),
+        (aux.relative_weight + 5 * aux.SE).to_numpy(),
+        rtol=1e-10,
+        atol=0,
+    )
     check(
         "Hanson quoted upper estimates",
         t.upper_estimate_y[bounds] / t.upper_estimate_x[bounds] - 1,
@@ -670,6 +681,36 @@ def check_percentiles(result: Result, check: Check) -> None:
         with TemporaryDirectory() as tmp:
             replay(Path(tmp), sh, cache_source(sh), quiet=True)
             realized = pd.read_csv(Path(tmp) / "realized_quantiles.csv")
+        # A second anchor protects against a change to the inversion itself.
+        # Both the replay and its export can move together under such a change.
+        recorded = reference("realized_quantiles")
+        fields = ["mu0_prior", "metric", "p"]
+        reference_rows = recorded.loc[recorded["shape"] == sh]
+        audit = pair(realized, reference_rows, fields, 12)
+        # Recompute the uncertainty and sensitivity columns as well. Allow
+        # tiny cancellation errors when subtracting nearly identical dates.
+        for field in recorded.columns.difference([*fields, "shape", "estimate"]):
+            if field not in realized:
+                if reference_rows[field].notna().any():
+                    raise ValueError(f"Missing {sh} diagnostic {field}")
+                continue
+            np.testing.assert_allclose(
+                audit[field + "_x"].to_numpy(dtype=float),
+                audit[field + "_y"].to_numpy(dtype=float),
+                rtol=1e-6,
+                atol=1e-10,
+                equal_nan=True,
+                err_msg=f"Changed {sh} quantile diagnostic {field}",
+            )
+        check(
+            sh + " monotone quantile inversion",
+            audit.estimate_x / audit.estimate_y - 1,
+            0,
+            1e-10,
+            "relative",
+            "recorded monotone estimates",
+            identifiers=list(audit[fields].itertuples(index=False, name=None)),
+        )
         realized["panel"] = realized.metric + 1
         corrected = realized.pivot(index=["mu0_prior", "panel"], columns="p", values="estimate")
         realized_keys = pd.MultiIndex.from_product([PRIORS, [2, 3]], names=all_keys.names)
@@ -703,6 +744,24 @@ def check_outcomes(result: Result, check: Check) -> None:
         )
         f = ref[ref.figure == 3].rename(columns={"series_or_panel": "panel"})
         t = pair(f, result(sh + "_conditional_full"), ["mu0_prior", "panel"], 16)
+        if sh == "cook":
+            # The historical Cook date export predates monotone inversion.
+            # Compare like with like at the original tolerance. The six current
+            # dates have separate replay and recorded-estimate checks above.
+            legacy = pd.read_csv(ROOT / "original/full_posterior/realized_quantiles.csv")
+            archived = legacy.loc[legacy.metric == 2].pivot(index="mu0_prior", columns="p", values="estimate")
+            dates = t.loc[t.panel == 3].set_index("mu0_prior")
+            check(
+                "cook archived date export before monotone inversion",
+                archived.loc[dates.index, [0.05, 0.5, 0.95]].to_numpy()
+                / dates[["p05_x", "median_x", "p95_x"]].to_numpy()
+                - 1,
+                0,
+                1e-8,
+                "relative",
+                "original spatial histories",
+            )
+            t = t.loc[t.panel != 3]
         errors: list[float] = []
         for m in ("p05", "median", "p95"):
             expected = t[m + "_x"]
@@ -710,7 +769,7 @@ def check_outcomes(result: Result, check: Check) -> None:
                 expected = t[m + "_at_172931"].fillna(expected)
             errors.extend(t[m + "_y"] / expected - 1)
         check(
-            sh + " eight conditional distributions",
+            sh + " conditional distributions against historical figures",
             errors,
             0,
             0.02 if sh == "olson" else 1e-8,

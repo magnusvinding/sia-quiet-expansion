@@ -91,6 +91,33 @@ def forward_batch(work, radii, idx, power=16):
     return direct, primary
 
 
+def check_between_knots(work, key, info):
+    """Test the actual lookup at every midpoint and refine the atom separately."""
+    folder = work / key
+    checks = {}
+    for label, horizon in s.horizons(key).items():
+        x = s.lookup(folder, label).x
+        mid = (x[:-1] + x[1:]) / 2
+        _, direct, _, _ = s.survival_table(key, horizon, info["t0"], logz=mid)
+        fitted = s.unclaimed(folder, label, 10.**mid)
+        error = float(np.max(np.abs(np.expm1(np.log(fitted) - direct))))
+        if not (error < 1e-8 and np.all((0 < fitted) & (fitted <= 1))):
+            raise ValueError(f"{key} {label} survival interpolation failed")
+        atom_error = 0.
+        for speed in s.SPEED_MODES:
+            for p_mode in s.P_MODES:
+                for prior in s.PRIORS:
+                    args = folder, label, speed, p_mode, prior
+                    ordinary = s.atom(*args)
+                    refined = s.atom(*args, order=40, speed_order=96)
+                    atom_error = max(atom_error, float(np.max(np.abs(ordinary - refined) / refined[0])))
+        if not atom_error < 1e-8:
+            raise ValueError(f"{key} {label} atom quadrature failed to converge ({atom_error})")
+        checks[label] = dict(max_relative_midpoint_error_B=error,
+                             max_atom_change_as_fraction_of_evidence=atom_error)
+    return checks
+
+
 def validate(work):
     atoms = []
     for soft in (False, True):
@@ -101,9 +128,11 @@ def validate(work):
                 atoms.append(abs(float(main) - direct))
     if not (max(atoms) < 2e-8):
         raise ValueError("Independent all-grabby evidence differs from the main calculation")
+    interpolation = {"hanson": check_between_knots(work, "hanson", s.prepare(work, "hanson"))}
     clocks = {}
     for key in ("olson", "cook"):
         info = s.prepare(work, key)
+        interpolation[key] = check_between_knots(work, key, info)
         _, log_b, total, cone = s.survival_table(key, 320., info["t0"], 200001)
         with np.load(work / key / "all_dates.npz") as production:
             clocks[key] = dict(
@@ -115,7 +144,6 @@ def validate(work):
         if not (clocks[key]["max_relative_change_B"] < 2e-6):
             raise ValueError("Refined survival integral failed to converge")
 
-    s.geometry.prepare(s.BY_KEY["hanson"], work / "hanson")
     s.compile_cpp(s.ROOT / "model/spatial.cpp", s.executable_path(work, "spatial"))
     s.compile_cpp(s.HERE / "forward_check.cpp", s.executable_path(work, "forward_check"))
     radii = write_radius_quantiles(work)
@@ -129,6 +157,7 @@ def validate(work):
         raise ValueError("Forward and primary estimates disagree by at least 4.5 standard errors")
     return {
         "largest_absolute_atom_evidence_difference": max(atoms),
+        "between_knots_and_doubled_atom_orders": interpolation,
         "future_horizon_240_to_320_Gyr_and_finer_grid": clocks,
         "forward_check_hanson_mu_le_30": {
             "columns": ["evidence", "joint_high_q", "joint_inside"],

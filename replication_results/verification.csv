@@ -57,15 +57,19 @@ Cook speed table,original histories,32,32,0.0,percentage points,archive and orig
 Hanson joint q and v bars,original speed nodes,660,660,5.329070518200751e-15,percentage points,archive and original-seed comparisons
 Hanson posterior v above 0.5,original speed nodes,8,8,0.0,percentage points,archive and original-seed comparisons
 hanson conditional percentiles from the same run,stored full-posterior quantiles,36,36,3.219646771412954e-15,relative,archive and original-seed comparisons
+hanson monotone quantile inversion,recorded monotone estimates,12,12,0.0,relative,archive and original-seed comparisons
 hanson realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
 olson conditional percentiles from the same run,stored full-posterior quantiles,36,36,3.3306690738754696e-16,relative,archive and original-seed comparisons
+olson monotone quantile inversion,recorded monotone estimates,12,12,0.0,relative,archive and original-seed comparisons
 olson realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
 cook conditional percentiles from the same run,stored full-posterior quantiles,36,36,5.88418203051333e-15,relative,archive and original-seed comparisons
+cook monotone quantile inversion,recorded monotone estimates,12,12,0.0,relative,archive and original-seed comparisons
 cook realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
 olson explanations and outcomes,independent simulation,64,64,0.03389435625000203,percentage points,independent estimator comparisons
-olson eight conditional distributions,independent spatial histories,48,48,0.009212950776520179,relative,independent estimator comparisons
+olson conditional distributions against historical figures,independent spatial histories,48,48,0.009212950776520179,relative,independent estimator comparisons
 cook explanations and outcomes,original spatial moments,64,64,4.822254595637787e-09,percentage points,archive and original-seed comparisons
-cook eight conditional distributions,original spatial histories,48,48,4.269440356807763e-10,relative,archive and original-seed comparisons
+cook archived date export before monotone inversion,original spatial histories,6,6,5.1442072823704166e-11,relative,archive and original-seed comparisons
+cook conditional distributions against historical figures,original spatial histories,42,42,4.269440356807763e-10,relative,archive and original-seed comparisons
 Hanson dispositions and own expansion,original speed nodes,32,32,2.1316282072803006e-14,percentage points,archive and original-seed comparisons
 benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage points,analytic and normalization checks
 fixed_q_mu_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
