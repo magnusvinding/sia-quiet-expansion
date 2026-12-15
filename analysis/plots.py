@@ -1,38 +1,50 @@
 """Draw figures from the regenerated tables. Plot inputs are available as CSV."""
+
 import pandas as pd
 
 from common import MAIN, PRIORS
 
+
 def render(out):
     import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import PercentFormatter
 
+    matplotlib.use("Agg")
     import essay_figures
     import hanson_figures
     import olson_cook_figures
 
-    figdir=out/"figures"
+    figdir = out / "figures"
     figdir.mkdir(exist_ok=True)
     hanson_figures.render(out, figdir)
     olson_cook_figures.render(out, figdir)
     essay_figures.render(out, figdir)
+    decision_dates(out, figdir)
 
-    colors=("#2869a6","#c35a22","#387958")
-    names=("Hanson et al.","Olson","Cook")
-    plt.rcParams.update({"axes.spines.top":False,"axes.spines.right":False,"font.size":10})
-    dates=pd.read_csv(out/"decision_dates.csv")
-    fig,axes=plt.subplots(1,2,figsize=(9,3.9),sharex=True,sharey=True,layout="constrained")
-    fig.suptitle("Quiet expansion given empty skies and an independent launch")
-    for ax,prior in zip(axes,PRIORS):
-        for shape,name,color in zip(MAIN,names,colors):
-            d=dates[(dates["shape"]==shape)&(dates.mu0_prior==prior)].sort_values("date_Gyr")
-            ax.plot(d.date_Gyr,d.posterior_percent,"o-",label=name,color=color,markersize=4)
-        ax.set(title=prior,xlabel="Cosmic age (Gyr)",ylim=(0,54),xticks=[5.5,6,8,10,13.79],xticklabels=["5.5","6","8","10","13.79"])
-        ax.yaxis.set_major_formatter(PercentFormatter(100))
-        ax.grid(axis="y",alpha=.2)
-    axes[0].set_ylabel("Probability that q ≥ 90%")
-    axes[1].legend(loc="lower right",frameon=False)
-    fig.savefig(figdir/"decision_dates.png",dpi=160)
-    plt.close(fig)
+
+def decision_dates(out, figdir):
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import PercentFormatter
+
+    colors = ("#2869a6", "#c35a22", "#387958")
+    names = ("Hanson et al.", "Olson", "Cook")
+    dates = pd.read_csv(out / "decision_dates.csv")
+    settings = {"axes.spines.top": False, "axes.spines.right": False, "font.size": 10}
+    with plt.rc_context(settings):
+        fig, axes = plt.subplots(1, 2, figsize=(9, 3.9), sharex=True, sharey=True, layout="constrained")
+        try:
+            fig.suptitle("Quiet expansion given empty skies and an independent launch")
+            for ax, prior in zip(axes, PRIORS):
+                for shape, name, color in zip(MAIN, names, colors):
+                    d = dates[(dates["shape"] == shape) & (dates.mu0_prior == prior)].sort_values("date_Gyr")
+                    ax.plot(d.date_Gyr, d.posterior_percent, "o-", label=name, color=color, markersize=4)
+                ax.set(
+                    title=prior, xlabel="Cosmic age (Gyr)", ylim=(0, 54),
+                    xticks=[5.5, 6, 8, 10, 13.79], xticklabels=["5.5", "6", "8", "10", "13.79"],
+                )
+                ax.yaxis.set_major_formatter(PercentFormatter(100))
+                ax.grid(axis="y", alpha=.2)
+            axes[0].set_ylabel("Probability that q ≥ 90%")
+            axes[1].legend(loc="lower right", frameon=False)
+            fig.savefig(figdir / "decision_dates.png", dpi=160)
+        finally:
+            plt.close(fig)

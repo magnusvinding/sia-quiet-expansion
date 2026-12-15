@@ -69,6 +69,8 @@ jobs:
           python original/ssa/run.py --shapes hanson --speeds uniform --batches 2 --power 9 --workers 2
           python original/mixed_prior/decision_weights.py --batches 3 --power 9 --workers 2 --out fresh/mixed
           python analysis/rebuild_full.py hanson --simulate --cache fresh/full --batches 8 --power 11 --direct-batches 2 --direct-power 2 --workers 2
+      - name: Render a surface and check DLL cleanup
+        run: python -m unittest discover -s tests -p test_standalone.py -k surface_renderer -v
       - name: Verify the bundled results
         run: python reproduce.py --verify-only
       - name: Replay with Python UTF-8 mode off and a legacy output encoding

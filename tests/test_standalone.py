@@ -14,6 +14,11 @@ import shutil
 
 from PIL import Image
 
+if __package__:
+    from .native_support import require_compiler
+else:
+    from native_support import require_compiler
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -106,6 +111,29 @@ class StandaloneTests(unittest.TestCase):
         self.assertAlmostEqual(median, 12.5, delta=0.05)
         self.assertAlmostEqual(high, 126, delta=0.5)
         self.assertAlmostEqual(below, 0.089, delta=0.0005)
+
+    def test_surface_renderer(self):
+        require_compiler()
+        # A Windows DLL left loaded would block cleanup before the figure
+        # can be saved. Run the normal three-panel renderer at low resolution.
+        output = self.work / "surfaces.png"
+        self.invoke("original/surfaces/plot.py", "--dpi", "54", "--output", output)
+        with Image.open(output) as image:
+            self.assertEqual(image.format, "PNG")
+            image.verify()
+
+    def test_decision_date_plot_restores_settings_after_error(self):
+        import matplotlib.pyplot as plt
+        from plots import decision_dates
+
+        settings = {"axes.spines.top": True, "axes.spines.right": True, "font.size": 13}
+        with plt.rc_context(settings), patch("matplotlib.figure.Figure.savefig", side_effect=OSError("disk full")):
+            before = plt.get_fignums()
+            with self.assertRaisesRegex(OSError, "disk full"):
+                decision_dates(ROOT / "replication_results", self.work)
+            self.assertEqual(plt.get_fignums(), before)
+            for key, value in settings.items():
+                self.assertEqual(plt.rcParams[key], value)
 
     def test_video_commands_parse_before_rendering(self):
         for name in ("emergence_rate", "same_universe", "signal_waits", "scan_seeds", "make_coneK"):
