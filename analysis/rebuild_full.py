@@ -59,7 +59,7 @@ ARCHIVED_BUDGETS = {"hanson": (32, 32, 16), "olson": (32, 12, 8), "cook": (128, 
 
 def checksum(path: Path) -> str:
     """Hash text independently of Git's checkout line endings."""
-    if path.suffix in {".csv", ".txt"}:
+    if path.suffix in {".csv", ".txt", ".py", ".cpp", ".hpp"}:
         return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -96,6 +96,30 @@ def check_cache(directory: Path, shape: str, *, bundled: bool = False) -> None:
             raise ValueError(f"Incomplete {shape} batch or replicate schedule")
 
 
+def staged_scripts(shape: str) -> dict[str, Path]:
+    """Map each staged script to its source, including the shape-specific rates.py."""
+    scripts = {p.name: p for p in ENGINE.glob("*.py")}
+    if shape == "olson":
+        scripts["rates.py"] = ROOT / "original/olson_grid/rates.py"
+    elif shape == "hanson":
+        scripts["rates.py"] = ROOT / "analysis/hanson_rate.py"
+    return scripts
+
+
+def source_checksums(work: Path, shape: str) -> dict[str, str]:
+    """Identify sources by repository path and hash the actual staged Python copies."""
+    files = {source: work / name for name, source in staged_scripts(shape).items()}
+    for path in (
+        ENGINE / "full_history.cpp",
+        ENGINE / "measure_origins.cpp",
+        *(ROOT / "model").glob("*.hpp"),
+        ROOT / "analysis/common.py",
+        ROOT / "analysis/rebuild_full.py",
+    ):
+        files[path] = path
+    return {path.relative_to(ROOT).as_posix(): checksum(files[path]) for path in sorted(files)}
+
+
 def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
     """Validate all files before making a new generation visible in one rename."""
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -111,14 +135,6 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
             else:
                 shutil.copyfile(work / name, staged / name)
         schedule = json.loads((work / "draws/schedule.json").read_text(encoding="utf-8"))
-        sources = [
-            *work.glob("*.py"),
-            ENGINE / "full_history.cpp",
-            ENGINE / "measure_origins.cpp",
-            *(ROOT / "model").glob("*.hpp"),
-            Path(__file__).with_name("common.py"),
-            Path(__file__),
-        ]
         metadata = {
             "format": 1,
             "shape": args.shape,
@@ -128,15 +144,16 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
             "direct_power": args.direct_power,
             "proposal_seeds": json.loads((work / "proposal_seeds.json").read_text(encoding="utf-8")),
             "sampler_inputs": schedule["inputs"],
-            "source_sha256": {p.name: checksum(p) for p in sorted(sources)},
+            "source_sha256": source_checksums(work, args.shape),
             "sha256": {name: checksum(staged / name) for name in cache_files(work)},
         }
         (staged / MANIFEST).write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         check_cache(staged, args.shape)
         export(work, args.shape, staged)
-        if args.out.resolve() != cache:
-            export(work, args.shape, args.out)
         staged.rename(cache)
+    # A failed cache commit must leave any separate results directory untouched.
+    if args.out.resolve() != cache:
+        export(work, args.shape, args.out)
 
 
 def cache_source(shape: str, base: Path | None = None) -> Path:
@@ -163,12 +180,8 @@ def invoke(directory: Path, *args: object, quiet: bool = False) -> None:
 
 def setup(directory: Path, shape: str) -> None:
     """Stage the historical scripts with the requested shape’s rate function."""
-    for p in ENGINE.glob("*.py"):
-        shutil.copy(p, directory / p.name)
-    if shape == "olson":
-        shutil.copy(ROOT / "original" / "olson_grid" / "rates.py", directory / "rates.py")
-    elif shape == "hanson":
-        shutil.copy(Path(__file__).with_name("hanson_rate.py"), directory / "rates.py")
+    for name, source in staged_scripts(shape).items():
+        shutil.copy(source, directory / name)
     shutil.copy(ENGINE / "previous_uniform_speed.csv", directory / "previous_uniform_speed.csv")
 
 

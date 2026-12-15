@@ -162,6 +162,66 @@ class DataIntegrityTests(unittest.TestCase):
                 rebuild_full.publish_cache(self.work, cache, Namespace(shape="hanson"))
         self.assertFalse(cache.exists())
 
+    def test_source_checksums_track_staged_rates_by_repository_path(self):
+        for shape, origin in (
+            ("hanson", "analysis/hanson_rate.py"),
+            ("olson", "original/olson_grid/rates.py"),
+            ("cook", "original/full_posterior/rates.py"),
+        ):
+            with self.subTest(shape=shape):
+                rebuild_full.setup(self.work, shape)
+                hashes = rebuild_full.source_checksums(self.work, shape)
+                self.assertEqual(hashes[origin], rebuild_full.checksum(ROOT / origin))
+                self.assertIn("model/grid.hpp", hashes)
+                self.assertIn("original/full_posterior/full_history.cpp", hashes)
+                self.assertNotIn("rates.py", hashes)
+                (self.work / "rates.py").write_bytes(b"# changed staged copy\n")
+                changed = rebuild_full.source_checksums(self.work, shape)
+                self.assertEqual([key for key in hashes if hashes[key] != changed[key]], [origin])
+
+    def test_checksums_normalize_only_text_line_endings(self):
+        for suffix in ("py", "cpp", "hpp", "csv", "txt", "npz"):
+            path = self.work / f"sample.{suffix}"
+            path.write_bytes(b"a\nb\n")
+            digest = rebuild_full.checksum(path)
+            path.write_bytes(b"a\r\nb\r\n")
+            with self.subTest(suffix=suffix):
+                self.assertEqual(rebuild_full.checksum(path) == digest, suffix != "npz")
+
+    def test_failed_cache_rename_leaves_separate_tables_untouched(self):
+        cache = self.work / "cache/hanson"
+        out = self.work / "results"
+        out.mkdir()
+        table = out / "hanson_full_outcomes.csv"
+        table.write_bytes(b"previous")
+        args = Namespace(shape="hanson", direct_batches=2, direct_power=1, out=out)
+        rebuild_full.setup(self.work, args.shape)
+        (self.work / "draws").mkdir()
+        schedule = {"batches": [{"seeds": {}}] * 8, "power": 8, "inputs": {}}
+        (self.work / "draws/schedule.json").write_text(json.dumps(schedule), encoding="utf-8")
+        (self.work / "proposal_seeds.json").write_bytes(b"[]")
+        np.savez(self.work / "geometry.npz", t=np.array([1.0]))
+        np.savez(self.work / "summary.npz", mom=np.zeros(8))
+        pd.DataFrame({"rep": [0, 1] * 24}).to_csv(self.work / "quantile_jobs.csv", index=False)
+        (self.work / "spatial_draws.txt").write_bytes(b"")
+
+        def write_table(work, shape, target):
+            (target / table.name).write_bytes(b"fresh")
+
+        with patch.object(rebuild_full, "export", side_effect=write_table):
+            with (
+                patch.object(Path, "rename", side_effect=OSError("rename failed")),
+                self.assertRaisesRegex(OSError, "rename failed"),
+            ):
+                rebuild_full.publish_cache(self.work, cache, args)
+            self.assertEqual(table.read_bytes(), b"previous")
+            self.assertFalse(cache.exists())
+            rebuild_full.publish_cache(self.work, cache, args)
+        self.assertEqual(table.read_bytes(), b"fresh")
+        self.assertEqual((cache / table.name).read_bytes(), table.read_bytes())
+        manifest = json.loads((cache / rebuild_full.MANIFEST).read_text(encoding="utf-8"))
+        self.assertEqual(manifest["source_sha256"], rebuild_full.source_checksums(self.work, args.shape))
+
     def test_changed_raw_batch_and_settings_invalidate_summary(self):
         path = self.work / "batch-000.bin"
         with patch.object(summarize, "batch", side_effect=[(1, 2), (3, 4), (5, 6)]) as calculate:

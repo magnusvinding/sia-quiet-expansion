@@ -452,14 +452,11 @@ def _draw_figure() -> "Figure":
 
 def main(argv: list[str] | None = None) -> None:
     """Print the model checks and save the cosmological constant figure."""
+    from .paths import output_directory
+
     parser = argparse.ArgumentParser(description="Plot galactic matter versus the cosmological constant.")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="PNG output directory")
     args = parser.parse_args(argv)
-    if TYPE_CHECKING or __package__:
-        from .paths import output_directory
-    else:
-        from paths import output_directory
-
     try:
         args.out = output_directory(args.out, "*.png")
         args.out.mkdir(parents=True, exist_ok=True)
@@ -502,4 +499,8 @@ def main(argv: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
+    if not TYPE_CHECKING and not __package__:
+        from _checkout import source_package
+
+        __package__ = source_package()
     main()

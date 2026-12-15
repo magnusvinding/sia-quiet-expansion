@@ -173,5 +173,5 @@ def prepare(shape: Shape, directory: Path, n: int = TIME_POINTS) -> dict[str, fl
         h_start=h[0],
         first_dense_time_Gyr=float(np.interp(1 / z, moments[3], t)),
     )
-    (directory / "geometry.json").write_text(json.dumps(diagnostics, indent=2))
+    (directory / "geometry.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
     return diagnostics

@@ -464,12 +464,11 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
         ax.set_xscale("log")
         L, R = limits(ax, pairs)
         if np.floor(R) - np.ceil(L) < 1:  # fewer than two decade ticks: reach the nearer one
-            if np.ceil(L) - 1 > L - (np.floor(R) + 1 - R) - 1e-9 and (L - (np.ceil(L) - 1)) <= (
-                np.floor(R) + 1 - R
-            ):
-                L = np.ceil(L) - 1 - 0.03
+            left_tick, right_tick = np.ceil(L) - 1, np.floor(R) + 1
+            if L - left_tick <= right_tick - R:
+                L = left_tick - 0.03
             else:
-                R = np.floor(R) + 1 + 0.03
+                R = right_tick + 0.03
         ax.set_xlim(10**L, 10**R)
         for i, ((a, sa), (b, sb)) in enumerate(pairs):
             ax.plot([a, b], [i, i], color=AXIS, lw=1.6, solid_capstyle="round", zorder=2)
