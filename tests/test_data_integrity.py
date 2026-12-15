@@ -54,9 +54,9 @@ class DataIntegrityTests(unittest.TestCase):
             valid * 2,
         ):
             with self.subTest(record=record), self.assertRaises(ValueError):
-                path.write_text(record)
+                path.write_text(record, encoding="utf-8")
                 history_inputs.read_draws(path, jobs, times, partial=True)
-        path.write_text(valid)
+        path.write_text(valid, encoding="utf-8")
         self.assertEqual(len(history_inputs.read_draws(path, jobs, times)), 1)
         jobs.loc[1, "mu"] = 1
         with self.assertRaisesRegex(ValueError, "Incomplete"):
@@ -67,7 +67,7 @@ class DataIntegrityTests(unittest.TestCase):
         history_inputs.write_jobs(self.work, jobs)
         path = self.work / "quantile_jobs.csv"
         original = path.read_bytes()
-        (self.work / "spatial_draws.txt").write_text("0 1 1 6 0\n")
+        (self.work / "spatial_draws.txt").write_text("0 1 1 6 0\n", encoding="utf-8")
         history_inputs.write_jobs(self.work, jobs)
         with self.assertRaisesRegex(ValueError, "original job schedule"):
             history_inputs.write_jobs(self.work, jobs.assign(seed=43))
@@ -91,7 +91,7 @@ class DataIntegrityTests(unittest.TestCase):
                     [sys.executable, "correct_quantiles.py", command, "--limit", "0"],
                     cwd=self.work,
                     capture_output=True,
-                    text=True,
+                    encoding="utf-8",
                 )
                 self.assertEqual(run.returncode, 2, run.stderr)
                 self.assertIn(f"Unterminated last record in {name}", run.stderr)
@@ -106,8 +106,8 @@ class DataIntegrityTests(unittest.TestCase):
                 shutil.copyfile(ROOT / "data/full" / shape / name, cache / name)
             if shape == "hanson":
                 f = cache / "spatial_draws.txt"
-                _, *rest = f.read_text().splitlines()
-                f.write_text("\n".join(["1630 6381 1", *rest]))
+                _, *rest = f.read_text(encoding="utf-8").splitlines()
+                f.write_text("\n".join(["1630 6381 1", *rest]), encoding="utf-8")
             with self.subTest(shape=shape):
                 result = subprocess.run(
                     [
@@ -121,7 +121,7 @@ class DataIntegrityTests(unittest.TestCase):
                     ],
                     cwd=self.work,
                     capture_output=True,
-                    text=True,
+                    encoding="utf-8",
                     env=dict(os.environ, PYTHONOPTIMIZE="1"),
                 )
                 self.assertNotEqual(result.returncode, 0)
@@ -148,12 +148,12 @@ class DataIntegrityTests(unittest.TestCase):
             format=1, shape="hanson", sha256=files, batch_seeds=[{}] * 32, direct_batches=32, direct_power=4
         )
         metadata = self.work / rebuild_full.MANIFEST
-        metadata.write_text(json.dumps(dict(manifest, direct_power=1000)))
+        metadata.write_text(json.dumps(dict(manifest, direct_power=1000)), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "power"):
             rebuild_full.check_cache(self.work, "hanson")
-        metadata.write_text(json.dumps(manifest))
+        metadata.write_text(json.dumps(manifest), encoding="utf-8")
         rebuild_full.check_cache(self.work, "hanson")
-        (self.work / "spatial_draws.txt").write_text("1630 6381 1\n")
+        (self.work / "spatial_draws.txt").write_text("1630 6381 1\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "manifest"):
             rebuild_full.check_cache(self.work, "hanson")
         cache = self.work / "fresh/hanson"
@@ -233,15 +233,15 @@ class DataIntegrityTests(unittest.TestCase):
 
     def test_missing_columns_and_bad_numeric_keys(self):
         path = self.work / "front_distance_example.csv"
-        with (PUBLISHED / path.name).open() as stream:
+        with (PUBLISHED / path.name).open(encoding="utf-8") as stream:
             header, *rows = csv.reader(stream)
-        with path.open("w", newline="") as stream:
+        with path.open("w", newline="", encoding="utf-8") as stream:
             write = csv.writer(stream)
             write.writerows(row[:-1] for row in [header, *rows])
         with self.assertRaisesRegex(ValueError, "column names"):
             read_table(path)
         rows[0][header.index("age_Gyr")] = "invalid"
-        with path.open("w", newline="") as stream:
+        with path.open("w", newline="", encoding="utf-8") as stream:
             csv.writer(stream).writerows([header, *rows])
         with self.assertRaisesRegex(ValueError, "age_Gyr"):
             read_table(path)
@@ -251,7 +251,9 @@ class DataIntegrityTests(unittest.TestCase):
             compare_results(PUBLISHED)
         missing = self.work / "missing"
         run = subprocess.run(
-            [sys.executable, ROOT / "analysis/compare_results.py", missing], capture_output=True, text=True
+            [sys.executable, ROOT / "analysis/compare_results.py", missing],
+            capture_output=True,
+            encoding="utf-8",
         )
         self.assertEqual(run.returncode, 2)
         self.assertIn(str(missing), run.stderr)
@@ -261,7 +263,7 @@ class DataIntegrityTests(unittest.TestCase):
     def test_backup_cannot_enter_staged_archive(self):
         source = self.work / "original/cook_grid"
         (source / "runs").mkdir(parents=True)
-        (source / "runs/first_13_0_backup.csv").write_text("old")
+        (source / "runs/first_13_0_backup.csv").write_text("old", encoding="utf-8")
         with zipfile.ZipFile(source / "histories.zip", "w") as archive:
             archive.writestr("runs/first_13_0.csv", "new")
         with patch.object(archived, "ORIGINAL", source.parent):
@@ -272,7 +274,7 @@ class DataIntegrityTests(unittest.TestCase):
         path = self.work / "history.tsv"
         valid = "K\tJ\tN\n2\t1\t2\n0\t0\t0\n"
         for previous in ("", "K\tJ\tN\n2\t1\t2\n", valid.replace("2\t1", "2\t8")):
-            path.write_text(previous)
+            path.write_text(previous, encoding="utf-8")
             with self.subTest(previous=previous):
 
                 def fail(cmd, **kwargs):
@@ -286,12 +288,15 @@ class DataIntegrityTests(unittest.TestCase):
                     self.assertRaises(subprocess.CalledProcessError),
                 ):
                     sample_history(path, 2, ["sampler", "cdf", "1", ".5", "1", "2", "7", "1", path])
-                self.assertEqual(path.read_text(), previous)
-                with patch("subprocess.run", side_effect=lambda cmd, **kw: cmd[-1].write_text(valid)) as run:
+                self.assertEqual(path.read_text(encoding="utf-8"), previous)
+                with patch(
+                    "subprocess.run",
+                    side_effect=lambda cmd, **kw: cmd[-1].write_text(valid, encoding="utf-8"),
+                ) as run:
                     sample_history(path, 2, ["sampler", "cdf", "1", ".5", "1", "2", "7", "1", path])
                     sample_history(path, 2, ["sampler", "cdf", "1", ".5", "1", "2", "7", "1", path])
                     run.assert_called_once()
-                self.assertEqual(path.read_text(), valid)
+                self.assertEqual(path.read_text(encoding="utf-8"), valid)
 
     def test_mixed_prior_geometry_agrees_on_shared_domain(self):
         # The archival grid extends two decades further in log10(mu*v**3).

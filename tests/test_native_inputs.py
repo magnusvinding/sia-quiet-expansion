@@ -119,7 +119,10 @@ class LookupTests(unittest.TestCase):
             exe = compile_driver(ROOT / "original/olson_grid/simulate.cpp", work)
             subprocess.run([sys.executable, ROOT / "original/olson_grid/prepare.py"], cwd=work, check=True)
             grid, splits = work / "grid.txt", work / "split.txt"
-            row, split = grid.read_text().splitlines()[0], splits.read_text().splitlines()[0]
+            row, split = (
+                grid.read_text(encoding="utf-8").splitlines()[0],
+                splits.read_text(encoding="utf-8").splitlines()[0],
+            )
             target = work / "sample.bin"
             target.write_bytes(b"old")
             invalid = [(row, split + "\n" + extra) for extra in (split, "junk", "1")]
@@ -131,8 +134,8 @@ class LookupTests(unittest.TestCase):
                     invalid.append((" ".join(fields), split))
             for bad_row, bad_split in invalid:
                 with self.subTest(row=bad_row, split=bad_split):
-                    grid.write_text(bad_row)
-                    splits.write_text(bad_split)
+                    grid.write_text(bad_row, encoding="utf-8")
+                    splits.write_text(bad_split, encoding="utf-8")
                     run = subprocess.run(
                         [exe, "grid", "0", "1", "9", target], cwd=work, capture_output=True, timeout=5
                     )
@@ -196,7 +199,7 @@ class LookupTests(unittest.TestCase):
             with self.subTest(source=source), tempfile.TemporaryDirectory() as temp:
                 work = Path(temp)
                 exe = compile_driver(ROOT / "original" / source, work)
-                (work / "jobs.txt").write_text("0 .5 0 1 1 1 1 1 1 1 4 65\n")
+                (work / "jobs.txt").write_text("0 .5 0 1 1 1 1 1 1 1 4 65\n", encoding="utf-8")
                 for data in (None, b"", b"truncated", bytes(64)):
                     if data is not None:
                         (work / lookup).write_bytes(data)

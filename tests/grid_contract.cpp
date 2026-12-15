@@ -10,6 +10,8 @@ static void require(bool condition, const char *message) {
 }
 
 int main() try {
+    require(sia::path_text(std::filesystem::path(u"\u03bc\u2080")) == "\xce\xbc\xe2\x82\x80",
+            "Path diagnostic lost UTF-8 bytes");
     constexpr auto limit = std::numeric_limits<std::int32_t>::max();
     require(sia::encode_trial(0, false) == -1, "Wrong encoding for an unreached zero count");
     require(sia::encode_trial(limit, true) == limit, "Wrong encoding at maximum count");

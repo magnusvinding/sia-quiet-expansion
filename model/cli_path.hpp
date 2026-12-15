@@ -19,11 +19,15 @@
 #endif
 
 namespace sia {
-// u8string() uses char in C++17 and char8_t from C++20 onwards.
-// Diagnostic messages need the same UTF-8 bytes in a std::string.
+// Diagnostics need UTF-8 bytes in a std::string. Only the char8_t version
+// of u8string() requires copying its byte representation into a new string.
 inline std::string path_text(const std::filesystem::path &path) {
+#ifdef __cpp_lib_char8_t
     const auto bytes = path.u8string();
-    return {bytes.begin(), bytes.end()};
+    return {reinterpret_cast<const char *>(bytes.data()), bytes.size()};
+#else
+    return path.u8string();
+#endif
 }
 
 // Windows can replace characters in main's narrow argv before we open a file.

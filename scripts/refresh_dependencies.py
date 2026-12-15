@@ -36,13 +36,18 @@ def update_bounds(project: str, pins: str) -> str:
 
 def refresh(root: Path) -> None:
     """Reuse existing pins and publish the generated files only after both resolutions succeed."""
+    uv = shutil.which("uv")
+    if uv is None:
+        raise SystemExit("Dependency refresh requires uv. Install uv and make sure it is on PATH.")
     with tempfile.TemporaryDirectory(dir=root) as temp:
         stage = Path(temp)
         for name in ("requirements.in", "requirements-dev.txt", "requirements.txt", "requirements-ci.txt"):
             shutil.copyfile(root / name, stage / name)
-        project = (root / "pyproject.toml").read_text(encoding="utf-8")
+        with (root / "pyproject.toml").open(encoding="utf-8") as stream:
+            project = stream.read()
+            newline = "\r\n" if stream.newlines == "\r\n" else "\n"
         pins = (stage / "requirements.in").read_text(encoding="utf-8")
-        (stage / "pyproject.toml").write_text(update_bounds(project, pins), encoding="utf-8")
+        (stage / "pyproject.toml").write_text(update_bounds(project, pins), encoding="utf-8", newline=newline)
         flags = ["--universal", "--only-binary=:all:", "--python-version", "3.12"]
         for args in (
             [*flags, "requirements.in", "-o", "requirements.txt"],
@@ -55,7 +60,7 @@ def refresh(root: Path) -> None:
                 "requirements-ci.txt",
             ],
         ):
-            subprocess.run(["uv", "pip", "compile", *args], cwd=stage, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([uv, "pip", "compile", *args], cwd=stage, check=True, stdout=subprocess.DEVNULL)
         for name in ("requirements.txt", "requirements-ci.txt", "pyproject.toml"):
             if (stage / name).read_bytes() != (root / name).read_bytes():
                 (stage / name).replace(root / name)

@@ -91,7 +91,7 @@ class SpatialReplayTests(unittest.TestCase):
                 ):
                     with self.subTest(script=entry[0], args=args):
                         cmd = [sys.executable, ROOT / "analysis" / entry[0], *entry[1:], "--simulate", *args]
-                        run = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, env=env)
+                        run = subprocess.run(cmd, cwd=tmp, capture_output=True, encoding="utf-8", env=env)
                         self.assertEqual(run.returncode, 2, run.stderr)
                         self.assertIn("--cache", run.stderr.split("error:")[-1])
 
@@ -115,7 +115,11 @@ class SpatialReplayTests(unittest.TestCase):
             script = ROOT / "original" / "mixed_prior" / "decision_weights.py"
             command = [sys.executable, script, "--out", tmp]
             run = subprocess.run(
-                [*command, "--batches", "2", "--power", "8"], cwd=tmp, env=env, capture_output=True, text=True
+                [*command, "--batches", "2", "--power", "8"],
+                cwd=tmp,
+                env=env,
+                capture_output=True,
+                encoding="utf-8",
             )
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertIn("CXX", run.stderr)

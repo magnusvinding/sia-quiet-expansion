@@ -60,7 +60,7 @@ def outside_log_weight(mu: float, hist: dict[str, np.ndarray], path: Path) -> Ca
 
         return direct
     if mu == 1000:
-        bx, lb = normalizer_nodes([np.loadtxt(path / "shell1000.tsv", skiprows=1)])
+        bx, lb = normalizer_nodes([np.loadtxt(path / "shell1000.tsv", skiprows=1, encoding="utf-8")])
 
         def tempered(logq: float) -> float:
             i = min(len(bx) - 1, int(np.searchsorted(bx, logq)))
@@ -80,7 +80,7 @@ def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
         label = int(mu)
         prefix = "prod100" if mu == 100 else f"fixed{label}"
         count = {100: 6, 1000: 4, 10000: 2}[label]
-        series = [np.loadtxt(path / f"{prefix}_{i}.tsv", skiprows=1) for i in range(count)]
+        series = [np.loadtxt(path / f"{prefix}_{i}.tsv", skiprows=1, encoding="utf-8") for i in range(count)]
         x, ls = normalizer_nodes(series)
         # In log q, the exact log normalizer is convex with derivative
         # E_q[K]. Use the tangent at q=.01 without choosing a slope based

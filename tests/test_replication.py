@@ -41,7 +41,7 @@ class ReplicationTests(unittest.TestCase):
             cwd=self.work,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            text=True,
+            encoding="utf-8",
         )
         self.assertEqual(result.returncode == 0, succeeds, result.stdout)
         return result.stdout
@@ -139,20 +139,22 @@ class ReplicationTests(unittest.TestCase):
     def test_extended_histories_require_both_seeds_and_the_full_schedule(self):
         from analysis.rare import extended_log_normalizer as pooled
 
-        originals = [np.loadtxt(HANSON_RUN / f"fixed10000_{i}.tsv", skiprows=1) for i in range(2)]
+        originals = [
+            np.loadtxt(HANSON_RUN / f"fixed10000_{i}.tsv", skiprows=1, encoding="utf-8") for i in range(2)
+        ]
         shutil.copytree(ROOT / "data/hanson_small_q", self.out)
         first, second = sorted(self.out.glob("extended10000_*.tsv"))
-        ends = [float(p.read_text().splitlines()[-1].split()[2]) for p in (first, second)]
+        ends = [float(p.read_text(encoding="utf-8").splitlines()[-1].split()[2]) for p in (first, second)]
         expected = np.logaddexp(*ends) - np.log(2)
         self.assertAlmostEqual(pooled(self.out, originals), expected, places=10)
-        rows = second.read_text().splitlines(keepends=True)
+        rows = second.read_text(encoding="utf-8").splitlines(keepends=True)
         for defect, data in [
             ("truncated", "".join(rows[:-1])),
-            ("same seed twice", first.read_text()),
+            ("same seed twice", first.read_text(encoding="utf-8")),
             ("skipped stage", "".join(rows[:-2] + [rows[-1]] * 2)),
         ]:
             with self.subTest(defect=defect), self.assertRaises(ValueError):
-                second.write_text(data)
+                second.write_text(data, encoding="utf-8")
                 pooled(self.out, originals)
 
     def test_corrupted_probabilities_paths_and_realized_percentiles_fail(self):
@@ -200,7 +202,7 @@ class ReplicationTests(unittest.TestCase):
     def test_truncation_duplicate_and_missing_table_clear_old_success(self):
         self.copy_results()
         path = self.out / "path_weights.csv"
-        lines = path.read_text().splitlines(keepends=True)
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
         for defect, contents in [
             ("truncated", lines[:2]),
             ("duplicate", lines[:-1] + [lines[1]]),
@@ -212,7 +214,7 @@ class ReplicationTests(unittest.TestCase):
                 if contents is None:
                     path.unlink()
                 else:
-                    path.write_text("".join(contents))
+                    path.write_text("".join(contents), encoding="utf-8")
                 self.assertIn(path.name, self.verify(False))
                 self.assertFalse((self.out / "verification.csv").exists())
 
@@ -286,7 +288,7 @@ class ReplicationTests(unittest.TestCase):
                 with self.subTest(sampler=name, contents=contents):
                     cdf.unlink(missing_ok=True)
                     if contents is not None:
-                        cdf.write_text(contents)
+                        cdf.write_text(contents, encoding="utf-8")
                     run = subprocess.run(
                         [exe, cdf, "out.tsv", "1", ".5", "0", "4", "1", "19", "1"],
                         cwd=self.work,
@@ -297,7 +299,7 @@ class ReplicationTests(unittest.TestCase):
                     self.assertIn(b"CDF", run.stderr)
                     self.assertFalse((self.work / "out.tsv").exists())
 
-            cdf.write_text("0 1\n1 2\n")
+            cdf.write_text("0 1\n1 2\n", encoding="utf-8")
             command = [exe, cdf, "out.tsv", "1", ".5", "0", "4", "1", "19", "1"]
             bad = subprocess.run([*command, "missing.txt"], cwd=self.work, capture_output=True)
             self.assertEqual(bad.returncode, 2)
@@ -322,7 +324,7 @@ class ReplicationTests(unittest.TestCase):
         ):
             with self.subTest(name=name), patch("subprocess.run"):
                 run_ordinary(name, mu, samples, seed)
-                job = (self.work / (name + ".job")).read_text()
+                job = (self.work / (name + ".job")).read_text(encoding="utf-8")
                 order = list(map(int, job.split("block_order")[-1].split()))
                 expected = list(range(samples // 10000))
                 expected[boundary : boundary + 2] = [boundary + 1, boundary]
@@ -331,7 +333,7 @@ class ReplicationTests(unittest.TestCase):
     def test_tempered_extension_keeps_original_stages(self):
         exe = compile_driver(HANSON_RUN / "tempered.cpp", self.work, openmp=True)
         cdf = self.work / "birth.tsv"
-        cdf.write_text("0 1\n1 2\n")
+        cdf.write_text("0 1\n1 2\n", encoding="utf-8")
         out = self.work / "trace.tsv"
         command = [exe, cdf, out, "3", ".5", "0", "4", "1", "19", "1", HANSON_RUN / "schedule10000_fixed.txt"]
         subprocess.run(command, capture_output=True, check=True, timeout=15)
@@ -346,11 +348,11 @@ class ReplicationTests(unittest.TestCase):
     def test_hanson_block_order_is_stable_and_preserves_every_draw(self):
         exe = compile_driver(HANSON_RUN / "simulate.cpp", self.work, openmp=True)
         cdf, job, output = (self.work / name for name in ("cdf", "job", "histories"))
-        cdf.write_text("0 0\n1 1\n")
+        cdf.write_text("0 0\n1 1\n", encoding="utf-8")
         spec = "1 .5 20003 71110 1 1\n0 1\n0 1\n1\n"
 
         def simulate(threads, order=""):
-            job.write_text(spec + order)
+            job.write_text(spec + order, encoding="utf-8")
             subprocess.run([exe, cdf, job, output, str(threads), "compact"], check=True)
             return output.read_bytes().splitlines()[1:]
 
@@ -364,7 +366,7 @@ class ReplicationTests(unittest.TestCase):
 
         for bad in ("0 0 2", "0 1", "0 1 3", "0 1 2 3"):
             with self.subTest(order=bad):
-                job.write_text(spec + "block_order " + bad)
+                job.write_text(spec + "block_order " + bad, encoding="utf-8")
                 output.write_bytes(b"keep")
                 result = subprocess.run([exe, cdf, job, output, "2"], capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
@@ -386,12 +388,12 @@ class ReplicationTests(unittest.TestCase):
         ):
             with self.subTest(contents=contents):
                 if contents is not None:
-                    lookup.write_text(contents)
-                run = subprocess.run(args, capture_output=True, text=True)
+                    lookup.write_text(contents, encoding="utf-8")
+                run = subprocess.run(args, capture_output=True, encoding="utf-8")
                 self.assertNotEqual(run.returncode, 0)
                 self.assertIn(lookup.name, run.stderr)
                 self.assertEqual(run.stdout, "")
-        lookup.write_text(valid)
+        lookup.write_text(valid, encoding="utf-8")
         result = json.loads(subprocess.check_output(args))
         self.assertEqual([sum(row) for row in result["hist"]], [20] * 4)
 
@@ -436,15 +438,15 @@ class ReplicationTests(unittest.TestCase):
             "node_results.json",
         ):
             shutil.copyfile(source / name, self.work / name)
-        first = json.loads((self.work / "jobs.json").read_text())[0]
+        first = json.loads((self.work / "jobs.json").read_text(encoding="utf-8"))[0]
         history = self.work / "histories" / f"v{first['v']:.3f}_y{first['y']:.3f}.tsv"
         history.parent.mkdir()
         for defect in ("missing", "partial", "wrong columns"):
             with self.subTest(defect=defect):
                 if defect == "partial":
-                    history.write_text("K\tJ\tN\n1\t0\t1\n")
+                    history.write_text("K\tJ\tN\n1\t0\t1\n", encoding="utf-8")
                 elif defect == "wrong columns":
-                    history.write_text("N\tJ\tK\n1\t0\t1\n")
+                    history.write_text("N\tJ\tK\n1\t0\t1\n", encoding="utf-8")
                 output = self.run_script(self.work / "analyze_speed.py", succeeds=False)
                 self.assertIn(history.name, output)
                 self.assertEqual(
