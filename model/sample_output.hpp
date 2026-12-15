@@ -16,6 +16,11 @@ class SampleOutput {
     std::filesystem::path target, temporary;
     std::FILE *stream = nullptr;
 
+    void require_open() const {
+        if (!stream)
+            throw std::logic_error("Output stream is closed");
+    }
+
   public:
     explicit SampleOutput(const std::filesystem::path &path) : target(path) {
         const auto status = std::filesystem::symlink_status(target);
@@ -48,11 +53,13 @@ class SampleOutput {
         }
     }
     void write(std::int32_t value) {
+        require_open();
         if (std::fwrite(&value, sizeof(value), 1, stream) != 1)
             throw std::runtime_error("Cannot write output " + path_text(target));
     }
     void write_history(const std::vector<int> &counts, const std::vector<int> &reached,
                        const std::vector<int> &candidates) {
+        require_open();
         if (counts.size() != reached.size() || counts.size() != candidates.size())
             throw std::invalid_argument("History columns have different lengths");
         if (std::fputs("K\tJ\tN\n", stream) == EOF)
@@ -62,6 +69,7 @@ class SampleOutput {
                 throw std::runtime_error("Cannot write output " + path_text(target));
     }
     void commit() {
+        require_open();
         const int error = std::fclose(stream);
         stream = nullptr;
         if (error)

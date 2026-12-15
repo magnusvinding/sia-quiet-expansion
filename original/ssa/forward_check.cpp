@@ -7,7 +7,9 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 struct Event {
@@ -28,7 +30,10 @@ int main(int argc, char** argv) try {
     std::vector<Event> candidates, origins;
     while (std::cin.read(reinterpret_cast<char*>(params.data()), sizeof(params))) {
         const double mu = params[0], v = params[1];
-        const int n = std::poisson_distribution<int>(mu)(rng);
+        // The first field is a Poisson mean, not a unit-interval coordinate.
+        if (!(mu >= 0. && mu <= std::numeric_limits<int>::max() && v >= 0. && v <= 1.))
+            throw std::invalid_argument("Invalid SSA forward-check abundance or speed");
+        const int n = mu == 0. ? 0 : std::poisson_distribution<int>(mu)(rng);
         candidates.clear();
         origins.clear();
         bool reached = false;

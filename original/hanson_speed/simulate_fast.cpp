@@ -2,6 +2,7 @@
 // Candidates are sampled from the original inverse birth CDF, up to a cutoff
 // with an independently calculated bound on E[number of later actual origins].
 #include "../../model/sample_output.hpp"
+#include "../../model/sampling.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -14,7 +15,6 @@
 #include <chrono>
 #include <omp.h>
 
-constexpr double kPi = 3.14159265358979323846;
 struct Event {double s,x[3];};
 struct Node {std::array<double,3> lo,hi; double first=1e100; int left=-1,right=-1; std::vector<int> ids;};
 struct Tree {
@@ -53,7 +53,7 @@ struct Tree {
 struct Cache {
  double extent,cell,v;int n;std::vector<double>covered;
  Cache(double R,double speed,double meanK):extent(R),v(speed){
-  double proposed=.75*std::cbrt((4*kPi/3)*R*R*R/std::max(10.,meanK));
+  double proposed=.75*std::cbrt((4*sia::pi/3)*R*R*R/std::max(10.,meanK));
   n=std::max(4,int(std::ceil(2*R/proposed)));cell=2*R/n;
   covered.assign(size_t(n)*n*n,1e100);
  }
@@ -89,7 +89,7 @@ int main(int argc,char**argv) try {
    cumulative+=gaps[i];double u=cut*cumulative/total;
    if(N<5000){ci=std::lower_bound(cdf.begin()+ci,cdf.end(),u)-cdf.begin();if(ci>=cdf.size())ci=cdf.size()-1;}else{while(ci<cdf.size()-1 && cdf[ci]<u)++ci;}
    double s=etas[ci-1]+(etas[ci]-etas[ci-1])*(u-cdf[ci-1])/(cdf[ci]-cdf[ci-1]);
-   double r=(e0-s)*std::cbrt(U(gen)),z=2*U(gen)-1,phi=2*kPi*U(gen),w=std::sqrt(std::max(0.,1-z*z));
+   double r=(e0-s)*std::cbrt(U(gen)),z=2*U(gen)-1,phi=2*sia::pi*U(gen),w=std::sqrt(std::max(0.,1-z*z));
    Event ev{s,{r*w*std::cos(phi),r*w*std::sin(phi),r*z}};
    int ijk[3];size_t id=cache.locate(ev,ijk);int hit=-1;
    bool fromcache=(check!=2 && cache.covered[id]<=s);
