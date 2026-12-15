@@ -310,7 +310,11 @@ inline int run_grid(int argc, char **argv, const std::string &file) {
     const bool fixed = std::string(argv[1]) == "fixed";
     if (id < 0 || tries < 1 || (!fixed && size_t(id) >= grid.size()))
         throw std::runtime_error("Invalid grid index or trial count");
-    Simulation sim(lookup, grid[fixed ? 0 : id], std::stoull(argv[4]));
+    const auto seed = std::stoull(argv[4]);
+    // Preserve any previous results until the new sample is ready to write.
+    if (!std::ofstream(argv[5], std::ios::binary | std::ios::app))
+        throw std::runtime_error(std::string("Cannot open output ") + argv[5]);
+    Simulation sim(lookup, grid[fixed ? 0 : id], seed);
     vector<int32_t> res;
     res.reserve(tries);
     for (int i = 0; i < tries; ++i)

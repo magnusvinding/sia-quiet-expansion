@@ -1,21 +1,41 @@
-from pathlib import Path
-import json,subprocess,concurrent.futures,numpy as np
-ROOT=Path(__file__).resolve().parent
-OUT=ROOT/'outside_histories';OUT.mkdir(exist_ok=True)
-if (ROOT/'outside_jobs.json').exists():jobs=json.loads((ROOT/'outside_jobs.json').read_text())
-else:
- nodes=json.loads((ROOT/'node_results.json').read_text())
- jobs=[r for r in nodes if r['v']<1 and r['noutside']<500 and np.exp(-r['mu']*r['v']**3)>1e-12]
- (ROOT/'outside_jobs.json').write_text(json.dumps(jobs,indent=2))
+"""Simulate the supplementary histories conditional on being outside."""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+
+import numpy as np
+
+from history_runner import ROOT, run_history
+
+OUT = ROOT / "outside_histories"
+
+
+def jobs_for_outside():
+    path = ROOT / "outside_jobs.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    nodes = json.loads((ROOT / "node_results.json").read_text(encoding="utf-8"))
+    jobs = [
+        r for r in nodes
+        if r["v"] < 1 and r["noutside"] < 500 and np.exp(-r["mu"] * r["v"] ** 3) > 1e-12
+    ]
+    path.write_text(json.dumps(jobs, indent=2), encoding="utf-8")
+    return jobs
+
+
 def run(pair):
- i,j=pair
- out=OUT/f"v{j['v']:.3f}_y{j['y']:.3f}.tsv"
- n=20000 if j['ek']<1000 else 2000
- cmd=[str(ROOT/'simulate_outside'),str(ROOT/'birth_cdf.tsv'),str(j['mu']*(1-j['v']**3)),str(j['v']),'1',str(n),str(20261118000+i*100003),'1',str(out),'3',str(j['ek'])]
- if not out.exists():
-  r=subprocess.run(cmd,capture_output=True,text=True)
-  if r.returncode:raise RuntimeError(r.stderr)
-  return r.stdout.strip()+f" v={j['v']}"
- return out.name+' reused'
-with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
- for k,s in enumerate(pool.map(run,enumerate(jobs))):print(k+1,len(jobs),s,flush=True)
+    i, job = pair
+    output = OUT / f"v{job['v']:.3f}_y{job['y']:.3f}.tsv"
+    count = 20000 if job["ek"] < 1000 else 2000
+    return run_history(
+        output, "simulate_outside", job["mu"] * (1 - job["v"] ** 3), job["v"], 1,
+        count, 20261118000 + i * 100003, 3, job["ek"],
+    )
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    jobs = jobs_for_outside()
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        for k, status in enumerate(pool.map(run, enumerate(jobs)), start=1):
+            print(k, len(jobs), status, flush=True)

@@ -49,7 +49,10 @@ class LookupTests(unittest.TestCase):
             ):
                 (work / name).write_text(rows)
             tree = [cdf, "1", ".5", "1", "7", "19", "1", "OUTPUT", "0"]
+            # The fast samplers report progress at 100 histories. A failed
+            # open should exit before reaching that first progress message.
             fast = [*tree, "2"]
+            fast[4] = "100"
             for path, args in (
                 (low / "simulate.cpp", [cdf, "job", "OUTPUT", "1", "compact"]),
                 (low / "first_origin.cpp", ["cells", "OUTPUT", "1", ".2", "0", ".5", "7", "19", "1", "32", "./"]),
@@ -68,6 +71,8 @@ class LookupTests(unittest.TestCase):
                         run = subprocess.run(command, cwd=work, capture_output=True, timeout=10)
                         self.assertNotEqual(run.returncode, 0)
                         self.assertIn(message, run.stderr)
+                        if target == "missing/out.tsv":
+                            self.assertNotIn(b"finished=", run.stderr)
 
     def test_invalid_inputs_and_failed_writes(self):
         grid = ("fixed", "2", "4", "93")
@@ -94,7 +99,7 @@ class LookupTests(unittest.TestCase):
                     )
                     run = subprocess.run([exe, *args, "missing/out.bin"], cwd=work, capture_output=True)
                     self.assertEqual(run.returncode, 2)
-                    self.assertIn(b"Cannot write", run.stderr)
+                    self.assertIn(b"Cannot open output", run.stderr)
                     subprocess.run([exe, *args, "result.bin"], cwd=work, check=True)
                     self.assertEqual((work / "result.bin").stat().st_size, 16)
 
