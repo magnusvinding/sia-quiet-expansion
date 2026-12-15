@@ -8,9 +8,9 @@ fonttools==4.69.1
     # via matplotlib
 kiwisolver==1.5.1
     # via matplotlib
-matplotlib==3.10.8
+matplotlib==3.11.2
     # via -r requirements.in
-numpy==2.3.5
+numpy==2.5.5
     # via
     #   -r requirements.in
     #   contourpy
@@ -19,7 +19,7 @@ numpy==2.3.5
     #   scipy
 packaging==26.4
     # via matplotlib
-pandas==2.2.3
+pandas==3.1.2
     # via -r requirements.in
 pillow==13.0.0
     # via
@@ -31,11 +31,7 @@ python-dateutil==4.0.0
     # via
     #   matplotlib
     #   pandas
-pytz==2026.6
-    # via pandas
-scipy==1.17.0
+scipy==1.18.1
     # via -r requirements.in
 tzdata==2026.6
-    # via
-    #   pandas
-    #   python-dateutil
+    # via python-dateutil

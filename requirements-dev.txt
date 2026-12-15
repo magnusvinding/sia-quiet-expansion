@@ -1,8 +1,8 @@
 ruff==0.17.7
 clang-format==23.1.5
 mypy==2.4.1
-scipy-stubs==1.17.0.2
+scipy-stubs==1.18.1.1
 setuptools==84.2.1
 build==1.6.1
-pandas-stubs==2.2.3.250527
+pandas-stubs==3.1.2.261202
 PyYAML==6.0.5
