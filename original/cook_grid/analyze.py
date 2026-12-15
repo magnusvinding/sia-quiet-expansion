@@ -75,12 +75,17 @@ def hist_fixed(half, single):
 def qkernel(k,lo,hi):
     """Integral of q^k over a q interval and derivative with respect to k."""
     n=np.asarray(k,dtype=float)+1.
-    B=hi**n
-    A=lo**n if lo else np.zeros_like(n)
-    diff=B*(-np.expm1(n*np.log(lo/hi))) if lo else B
-    value=diff/n
-    derivative=(B*np.log(hi)-(A*np.log(lo) if lo else 0.)-value)/n
-    return value,derivative
+    if not lo:
+        value = hi**n / n
+        return value, value * (np.log(hi) - 1 / n)
+    # Use the log derivative and its small-x series near q=1.
+    x = n * np.log1p((hi - lo) / lo)
+    value = hi**n * (-np.expm1(-x)) / n
+    z = np.minimum(x, 700.0)
+    offset = np.where(
+        x < 0.02, -x / 2 + x**2 / 12 - x**4 / 720 + x**6 / 30240, z / np.expm1(z) - 1
+    )
+    return value, value * (np.log(hi) + offset / n)
 
 
 def log_pgf(k,mean,q):

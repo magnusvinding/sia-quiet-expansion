@@ -12,7 +12,7 @@ import pandas as pd
 from scipy.integrate import quad
 from scipy.special import gammainc
 
-from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from .common import BY_KEY, LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, geometry, prior_density, prior_tail
 from .essay_examples import calculate as calculate_examples
 from .paths import output_directory, report_directory
 from .rebuild_full import cache_source, replay
@@ -197,10 +197,19 @@ class OccupancyRow(TypedDict):
     cells: list[dict[str, float]]
 
 
-def check_examples(
-    tables: dict[str, pd.DataFrame], check: Check, archived_weights: list[dict[str, float]]
-) -> None:
+def check_examples(result: Result, check: Check, archived_weights: list[dict[str, float]]) -> None:
     """Check the unrounded worked examples against other tables or separate calculations."""
+    tables = {
+        name: result(name)
+        for name in (
+            "hanson_point_weights",
+            "intrinsic_surface",
+            "path_weights",
+            "benchmark_outcomes",
+            "model_diagnostics",
+            "fixed_headlines",
+        )
+    }
     examples = calculate_examples(tables)
     diagnostic = tables["model_diagnostics"].set_index("statistic").at["stellar_mass_density", "value"]
     check(
@@ -348,11 +357,83 @@ def pair(left: pd.DataFrame, right: pd.DataFrame, keys: list[str], n: int) -> pd
     return joint
 
 
+def check_probability_ranges(tables: dict[str, pd.DataFrame], check: Check) -> set[str]:
+    """Check all probability percentages, keeping range tests separate from value comparisons."""
+    checked = set()
+    for name, table in tables.items():
+        for col in map(str, table.columns):
+            if "percent" not in col and "_pct" not in col:
+                continue
+            if col.endswith("_mc_se") or col in {"mc_se_percentage_points", "difference_percentage_points"}:
+                continue
+            values = table[col]
+            if name == "fixed_q_mu_joint" and col == "posterior_percent":
+                # check_result_files already verified the exact pattern of unresolved cells.
+                values = values[~table.unresolved]
+            check(
+                f"{name}.{col} in [0, 100]",
+                values,
+                values.clip(0, 100),
+                0,
+                "percentage points",
+                "probability range",
+                values.index,
+            )
+            checked.add(name)
+    return checked
+
+
+def check_marginals(result: Result, check: Check) -> None:
+    """Recover inside and speed probabilities from the matching eight-shape panels."""
+    keys = ["shape", "mu0_prior", "q_prior"]
+    outcomes = result("outcomes")
+    inside = outcomes.loc[(outcomes.figure == "explanations") & (outcomes.category == 1)]
+    joint = result("speed_q_joint")
+    fast = joint.loc[joint.v_lower >= 0.5].groupby(keys)["posterior_percent"].sum().reset_index()
+    for name, expected, col in (
+        ("inside_by_shape", inside, "inside_percent"),
+        ("speed_above_half", fast, "posterior_percent"),
+    ):
+        total = expected[keys + ["posterior_percent"]].rename(columns={"posterior_percent": "total"})
+        joined = pair(result(name), total, keys, 64).set_index(keys)
+        check(
+            name + " vs component probabilities",
+            joined[col],
+            joined.total,
+            1e-10,
+            "percentage points",
+            "table consistency",
+            joined.index,
+        )
+
+
+def check_launch_counts(result: Result, check: Check) -> None:
+    """Integrate the unclaimed fraction over candidate births to recover E[K] at v=1/2."""
+    table = result("hanson_launch_statistics")
+    mu = table.mu.to_numpy()
+    u, _, _, extent, formation = geometry.formation_grid(BY_KEY["hanson"], geometry.TIME_POINTS)
+    _, _, mass, _, h, exposure = geometry.cell_moments(u, extent, formation)
+    _, _, _, _, depth, weights = geometry.exposure_table(extent, formation, exposure, mass, h)
+    expected = mu * (np.exp(-(mu[:, None] / 8) * depth) @ weights)
+    check(
+        "hanson_launch_statistics.expected_K vs geometry",
+        table.expected_K / expected - 1,
+        0,
+        1e-8,
+        "relative",
+        "analytic",
+        mu,
+    )
+
+
 def numerical_checks(out: Path) -> pd.DataFrame:
     """Collect all comparisons in the order used in the published verification report."""
     tables = check_result_files(out)
 
+    compared: set[str] = set()
+
     def result(name: str) -> pd.DataFrame:
+        compared.add(name)
         return tables[name].copy()
 
     rows: list[list[object]] = []
@@ -370,12 +451,11 @@ def numerical_checks(out: Path) -> pd.DataFrame:
         if not a.size:
             raise ValueError("Empty check: " + section)
         tol = np.broadcast_to(np.asarray(tolerance, float), a.shape)
-        good = (
-            np.isfinite(a)
-            & np.isfinite(b)
-            & (np.abs(a - b) <= tol + 16 * np.finfo(float).eps * np.maximum(1, abs(b)))
-        )
+        # No roundoff allowance for probability ranges, even for a tiny negative value.
+        if kind != "probability range":
+            tol = tol + 16 * np.finfo(float).eps * np.maximum(1, abs(b))
         errors = np.abs(a - b)
+        good = np.isfinite(a) & np.isfinite(b) & (errors <= tol)
         worst = int(np.argmax(errors))
         rows.append([section, kind, a.size, int(good.sum()), float(errors.flat[worst]), unit])
         if not good.all():
@@ -386,18 +466,31 @@ def numerical_checks(out: Path) -> pd.DataFrame:
                 f"tolerance {tol.flat[i]:g}"
             )
 
+    ranged = check_probability_ranges(tables, check)
+    check_marginals(result, check)
+    check_launch_counts(result, check)
     check_fixed(result, check)
     check_speeds(result, check)
     low_rates = json.loads((REF / "hanson_occupancy.json").read_text(encoding="utf-8"))["rows"]
     check_dates_and_fixed_rates(result, check, low_rates)
     check_frequencies_and_territories(result, check)
-    check_point_weights(result, check, tables, low_rates)
+    check_point_weights(result, check, low_rates)
     check_speed_tables(result, check)
     check_percentiles(result, check)
     check_outcomes(result, check)
     check_selection(result, check)
     check_occupancy(result, check)
     check_independent_estimators(result, check)
+    for label, names in (
+        ("No numerical check", tables.keys() - compared - ranged),
+        ("Probability range checks only", ranged - compared),
+    ):
+        if names:
+            print(f"{label}: " + ", ".join(sorted(names)))
+    print(
+        "For a cell-by-cell comparison with the bundled tables, run "
+        "python analysis/compare_results.py on a fresh replay directory."
+    )
     return verification_report(rows)
 
 
@@ -539,9 +632,7 @@ def check_frequencies_and_territories(result: Result, check: Check) -> None:
     )
 
 
-def check_point_weights(
-    result: Result, check: Check, tables: dict[str, pd.DataFrame], low_rates: list[OccupancyRow]
-) -> None:
+def check_point_weights(result: Result, check: Check, low_rates: list[OccupancyRow]) -> None:
     """Check controls, censored estimates and the worked examples."""
     for sh, grid, measure in (
         ("cook", "cook_grid", "relative_SIA_weight"),
@@ -563,7 +654,7 @@ def check_point_weights(
             "original histories",
         )
     h = json.loads((REF / "hanson_tables.json").read_text(encoding="utf-8"))
-    check_examples(tables, check, h["point_weights"]["results"])
+    check_examples(result, check, h["point_weights"]["results"])
     t = pair(pd.DataFrame(h["point_weights"]["results"]), result("hanson_point_weights"), ["mu", "q"], 144)
     # This point uses the weight archived with the stratified occupation run.
     stratified = (t.mu == 10) & (t.q == 0.1)
@@ -827,8 +918,14 @@ def check_outcomes(result: Result, check: Check) -> None:
         "percentage points",
         "original speed nodes",
     )
+    for name in ("outcomes", "benchmark_outcomes", *(shape + "_full_outcomes" for shape in MAIN)):
+        table = result(name)
+        panel = table.groupby(["shape", "mu0_prior", "q_prior", "figure"])
+        if not (table.category.isin([1, 2, 3, 4]).all() and panel.size().eq(4).all()):
+            raise ValueError(f"{name} must have four categories per outcome panel")
+        totals = panel.posterior_percent.sum()
+        check(name + " sums", totals, 100, 1e-8, "percentage points", "normalization", totals.index)
     for name, grp in (
-        ("benchmark_outcomes", ["shape", "q_prior", "mu0_prior", "figure"]),
         ("fixed_q_intrinsic_joint", ["shape", "q_prior", "mu0_prior"]),
         ("hanson_q_speed_joint", ["q_prior", "mu0_prior"]),
     ):
@@ -1062,6 +1159,7 @@ def verification_report(rows: list[list[object]]) -> pd.DataFrame:
         columns=["calculation", "comparison", "values_checked", "passed", "max_absolute_difference", "unit"],
     )
     kinds = {
+        "probability range": "probability range checks",
         "analytic": "analytic and normalization checks",
         "normalization": "analytic and normalization checks",
         "table consistency": "cross-table and integration checks",
