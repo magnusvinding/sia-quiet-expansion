@@ -1,7 +1,9 @@
 """Write the eighty plot records, with probabilities in percent."""
 
-import csv, json
-import numpy as np, pandas as pd
+import csv
+import json
+import numpy as np
+import pandas as pd
 from summarize import ROOT, PRIORS, QPRIORS, labels, units, STELLAR_DENSITY, parameters
 
 

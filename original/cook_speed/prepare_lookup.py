@@ -3,9 +3,11 @@
 from pathlib import Path
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
 from scipy.interpolate import PchipInterpolator
 from scipy.integrate import cumulative_simpson
+
+
+ROOT = Path(__file__).resolve().parent
 
 
 def main():

@@ -1,7 +1,10 @@
 """Independent explicit-history and analytic checks of the marked-cone sampler."""
 
-import io, json, subprocess
-import numpy as np, pandas as pd
+import io
+import json
+import subprocess
+import numpy as np
+import pandas as pd
 from scipy.stats import qmc
 from scipy.integrate import quad
 from scipy.special import ndtr

@@ -62,7 +62,7 @@ D = q + (1 − q) exp(−μv³).
 
 At fixed model parameters, the SSA likelihood for empty skies is *F/D*. The joint likelihood for empty skies and being inside quiet territory is *Finside/D*. For each parameter prior, integrate the joint likelihood and divide by the integrated empty-sky likelihood. For P(*q* ≥ 90%), restrict the numerator to *q* ≥ 0.9. The point mass at *q* = 0 has empty-sky likelihood exp[−μ(1 − v³)] and contributes zero to both posterior numerators.
 
-In [run.py](run.py), `sample_batch` evaluates the positive-*q* integrals using the shared [spatial sampler](../../model/spatial.cpp). `atom_sky` handles *q* = 0 separately, and `mixture_metrics` combines the two branches with their prior weights. The [table calculation](../../analysis/archived.py) uses the saved branch evidence and the matching SIA results to rebuild the six rows above.
+In [run.py](run.py), `sample_batch` evaluates the positive-*q* integrals using the shared [spatial sampler](../../model/spatial.hpp). `atom_sky` handles *q* = 0 separately, and `mixture_metrics` combines the two branches with their prior weights. The [table calculation](../../analysis/archived.py) uses the saved branch evidence and the matching SIA results to rebuild the six rows above.
 
 ## Independent checks and supplementary runs
 

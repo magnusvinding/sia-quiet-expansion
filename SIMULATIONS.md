@@ -12,6 +12,12 @@ If you downloaded a ZIP, extract it a second time into a new directory. Keep the
 
 The native samplers require a C++17 compiler. The fast spatial, full-posterior and mixed-prior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
 
+## Source layout
+
+Keep the directory structure intact when building from source. The active [analysis scripts](analysis/) reuse the [Hanson likelihood](original/hanson_grid/analysis/likelihood_core.py), conditional quantiles and several historical grid calculations under `original/`. The spatial and grid drivers include [probe.hpp](model/probe.hpp), [spatial.hpp](model/spatial.hpp) and [grid.hpp](model/grid.hpp) from the checkout. The full-posterior wrappers compile those sources by path and stage inputs in the run directory. The Hanson production scripts also honor `CXX` and need an OpenMP-capable compiler.
+
+Some historical directories retain local copies of the Cook rate model or the Hanson sampler so their scripts can run in isolation. [Tests](tests/test_standalone.py) check the copies that are intended to match. The [source tree before this cleanup](https://github.com/magnusvinding/sia-quiet-expansion/tree/679b71073609602cbcdddbe65fe9a3d7382bffb7) preserves the earlier layout. The bundled simulation inputs and numerical reference exports are unchanged.
+
 ## Self-Sampling Assumption
 
 Run these commands from the repository root to regenerate the SSA estimates and check them against direct prior integration and a separate forward simulation. The [SSA guide](original/ssa/) gives the likelihood, parameter choices and six-row comparison with SIA.
@@ -38,7 +44,7 @@ python analysis/spatial.py --cache fresh/spatial --out fresh/tables
 
 The first command repeats the original eight-shape median run with 64 scrambles, 131,072 samples per scramble and starting index 4400. The medians are recovered from weighted empirical distributions. The same draws provide an independent estimate of the evidence in the occupancy workbook. The second sampler provides an independent check on the eight shapes and the three fixed speeds for the benchmark shapes. Subsetting `--shapes` is supported for sampling. Summarizing a new cache expects all eight shape files.
 
-The model geometry is computed in [model/geometry.py](model/geometry.py). The importance sampler in [model/spatial.cpp](model/spatial.cpp) uses causal first arrivals, importance weights, analytic void terms and geometry lookups. The low-abundance launch-count simulators in the benchmark directories provide separate checks. Files under `data/spatial/` and `data/eight_shapes/` contain the retained per-scramble moments and binned weights used by the short replay.
+The model geometry is computed in [model/geometry.py](model/geometry.py). The importance sampler in [model/spatial.hpp](model/spatial.hpp) uses causal first arrivals, importance weights, analytic void terms and geometry lookups. The low-abundance launch-count simulators in the benchmark directories provide separate checks. Files under `data/spatial/` and `data/eight_shapes/` contain the retained per-scramble moments and binned weights used by the short replay.
 
 ## Full observer-conditioned results
 
@@ -291,7 +297,7 @@ The directory names under [original](original/) preserve the structure expected 
 
 ## Empty skies in the fast sampler
 
-The history estimator sums qᴷ over neutral launch histories. The C++ probe instead proposes loud and quiet candidates. At a common expansion speed, a loud candidate is blocked if an earlier quiet candidate can reach it, provided the sky is empty. If that quiet candidate was blocked, an earlier candidate can also reach the same location. The probe examines the relevant past cones. A known Poisson expectation is used as a reference and the simulated correction accounts for overlapping blocking regions. The parameter proposal concentrates samples near very high quiet fractions when many launches are expected. The prior integral includes its Jacobian. This is why the sampler and the qᴷ calculation can estimate the same probability using different draws. [Probe implementation](model/probe.cpp) · [Parameter weights and first arrivals](model/spatial.cpp)
+The history estimator sums qᴷ over neutral launch histories. The C++ probe instead proposes loud and quiet candidates. At a common expansion speed, a loud candidate is blocked if an earlier quiet candidate can reach it, provided the sky is empty. If that quiet candidate was blocked, an earlier candidate can also reach the same location. The probe examines the relevant past cones. A known Poisson expectation is used as a reference and the simulated correction accounts for overlapping blocking regions. The parameter proposal concentrates samples near very high quiet fractions when many launches are expected. The prior integral includes its Jacobian. This is why the sampler and the qᴷ calculation can estimate the same probability using different draws. [Probe implementation](model/probe.hpp) · [Parameter weights and first arrivals](model/spatial.hpp)
 
 If μ, v or q is zero, no quiet origin can reach the observer. The sampler uses the exact empty-sky probability exp(−μ(1−q)), assigns it all to the outside term and skips the first-arrival draw.
 
