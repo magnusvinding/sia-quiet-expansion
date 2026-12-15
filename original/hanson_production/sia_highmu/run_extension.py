@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from prepare_extension import main as prepare
@@ -10,17 +11,19 @@ ROOT = Path(__file__).resolve().parent
 
 
 def run():
+    compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++") or "c++"
+    binary = ROOT / ("simulate_tree.exe" if os.name == "nt" else "simulate_tree")
     rows = prepare()
     threads = sys.argv[1] if len(sys.argv) > 1 else "8"
     subprocess.run(
         [
-            os.environ.get("CXX") or "c++",
+            compiler,
             "-O3",
             "-std=c++17",
             "-fopenmp",
             str(ROOT / "simulate_tree.cpp"),
             "-o",
-            str(ROOT / "simulate_tree"),
+            str(binary),
         ],
         check=True,
     )
@@ -29,7 +32,7 @@ def run():
         for seed in [20261111021, 20261111087]:
             subprocess.run(
                 [
-                    str(ROOT / "simulate_tree"),
+                    str(binary),
                     str(ROOT / "prior/extracted/sia_shifted_run/birth_cdf.tsv"),
                     str(mu),
                     ".5",

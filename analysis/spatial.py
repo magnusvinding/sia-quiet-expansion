@@ -17,7 +17,7 @@ os.environ["OMP_NUM_THREADS"] = "1"
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
-from common import BY_KEY, MAIN, PRIORS, Q_EDGES, Q_PRIORS, RHO, ROOT, SHAPES, exact_evidence, prior_tail, simulation_cache, simulation_compiler
+from common import BY_KEY, MAIN, PRIORS, Q_EDGES, Q_PRIORS, RHO, ROOT, SHAPES, exact_evidence, executable_path, prior_tail, simulation_cache, simulation_compiler
 from geometry import prepare
 
 FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
@@ -34,7 +34,7 @@ def batch(work, shape, mode, index, power, geometry):
     samples = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=seed).random_base2(power)
     if mode != "uniform":
         samples[:, 1] = float(mode)
-    run = subprocess.run([str(work / "spatial"), str(4736999+3419021*index), "uniform"],
+    run = subprocess.run([str(executable_path(work, "spatial")), str(4736999+3419021*index), "uniform"],
                          input=samples.astype("<f8").tobytes(), cwd=work/shape,
                          capture_output=True, check=True)
     mu, v, u0, empty, outside, inside, birth, arrival, distance, loud, ref = (
@@ -90,7 +90,7 @@ def simulate(cache, shapes, batches, power, workers):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         subprocess.run([simulation_compiler(), "-O3", "-std=c++17", str(ROOT/"model"/"spatial.cpp"),
-                        "-o", str(work/"spatial")], check=True)
+                        "-o", str(executable_path(work, "spatial"))], check=True)
         # Load the Sobol direction numbers once at the workers' precision.
         qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
         for shape in shapes:

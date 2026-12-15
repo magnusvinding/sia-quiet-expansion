@@ -18,6 +18,7 @@ from scipy.stats import qmc
 
 HERE = Path(__file__).resolve().parent
 MODEL = HERE / "model"
+SPATIAL = "spatial.exe" if os.name == "nt" else "spatial"
 sys.path.insert(0, str(MODEL))
 from geometry import prepare
 from shapes import BY_KEY
@@ -83,7 +84,7 @@ def all_grabby():
 def simulate_batch(work, shape, batch, power):
     draws = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=489779+batch*39419).random_base2(power)
     result = subprocess.run(
-        [str(work / "spatial"), str(8748211+batch*279173), "uniform"],
+        [str(work / SPATIAL), str(8748211+batch*279173), "uniform"],
         cwd=work/shape, input=draws.astype("<f8").tobytes(), capture_output=True, check=True)
     data = np.frombuffer(result.stdout, dtype="<f8").reshape(-1,11)
     assert data.shape[0] == len(draws) and np.isfinite(data).all()
@@ -173,7 +174,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             subprocess.run([compiler,"-std=c++17","-O3",str(MODEL/"spatial.cpp"),
-                            "-o",str(work/"spatial")],check=True)
+                            "-o",str(work / SPATIAL)],check=True)
             with ThreadPoolExecutor(max_workers=min(3,args.workers)) as pool:
                 list(pool.map(lambda s: prepare(BY_KEY[s],work/s),SHAPES))
             # Load the Sobol direction numbers once at the workers' precision.

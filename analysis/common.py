@@ -38,6 +38,11 @@ def simulation_cache(parser, cache, targets):
     return cache
 
 
+def executable_path(directory, name):
+    """Select the same filename for compiling and running a native program."""
+    return directory / (name + (".exe" if os.name == "nt" else ""))
+
+
 def simulation_compiler():
     """Locate the C++17 compiler for optional simulations."""
     requested = os.environ.get("CXX")

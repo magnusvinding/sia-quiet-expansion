@@ -7,12 +7,15 @@ between the realized and rate-based posterior cumulative distribution functions.
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import os
 import subprocess
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 from scipy.special import stdtrit
 from summarize import masses, quantile, geometry, ROOT, histogram_specs, P05, bins, PRIORS
+
+MEASURE_ORIGINS = ROOT / ("measure_origins.exe" if os.name == "nt" else "measure_origins")
 
 
 def make_jobs(nb=32, per=16):
@@ -85,7 +88,7 @@ def direct(block):
         f"{r.id} {r.mu:.16g} {r.v:.16g} {r.m:.16g} {r.med_u:.16g} {r.seed}\n" for r in block.itertuples()
     )
     out = subprocess.run(
-        [str(ROOT / "measure_origins")], input=text, cwd=ROOT, text=True, capture_output=True, check=True
+        [MEASURE_ORIGINS], input=text, cwd=ROOT, text=True, capture_output=True, check=True
     )
     return out.stdout
 
