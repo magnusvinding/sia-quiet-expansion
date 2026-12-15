@@ -82,7 +82,7 @@ To replay the new Cook run, use `python analysis/rebuild_full.py cook --cache fr
 
 New runs record the model, sample budgets, seeds and SHA-256 hashes of the source files, sampler inputs and all replay files in `manifest.json`. Source hashes use repository-relative paths and normalize CRLF line endings to LF. For the staged `rates.py`, the manifest names the selected shape’s source and hashes the copy used by the run. A separate `--out` directory is updated only after the new cache has been published. Replay checks the model, the recorded batch and replicate counts and the file hashes. It also checks the geometry against the requested emergence curve, the proposal schedule against the summary, and each realized history against the schedule. These last checks also apply to older four-file caches without a manifest. Only explicitly scheduled zero-weight proposals can lack a realized history.
 
-The Cook line uses the original full-resolution budget. These jobs can write several GB of intermediate draws. Supply `--work` followed by a new directory to keep the full intermediate histories. For manual reruns in a retained directory, run `run_posterior.py` before `summarize.py` to write the current batch list in `draws/schedule.json`. A summary can be reused only when its input batch and analysis settings still match. The posterior outcomes come from weighted sampling moments. For launch counts in our past light cone and the median launch time in a history, the second stage samples realized histories around the candidate quantiles. Host age, arrival age and origin distance use the first expansion to reach the observer. The [original Cook validation script](original/full_posterior/replicate.sh) also has additional numerical diagnostics.
+The Cook line uses the original full-resolution budget. These jobs can write several GB of intermediate draws. To keep them, supply `--work` followed by a new directory separate from the shape cache. For example, use `--work fresh/work/cook` with `--cache fresh/full`. For manual reruns in a retained directory, run `run_posterior.py` before `summarize.py` to write the current batch list in `draws/schedule.json`. A summary can be reused only when its input batch and analysis settings still match. The posterior outcomes come from weighted sampling moments. For launch counts in our past light cone and the median launch time in a history, the second stage samples realized histories around the candidate quantiles. Host age, arrival age and origin distance use the first expansion to reach the observer.
 
 ### Realized launch counts and dates
 
@@ -106,6 +106,21 @@ For each shape, replay with `--work` pointing to a new directory to retain `real
 - `crossing_histories` counts nonzero indicator differences at the proxy threshold. Histories have unequal weights, so this count is not an effective sample size.
 
 The archived first-stage runs were regenerated to save local cumulative masses for the eight groups in `proxy_groups.npz`. The moments, histograms, percentiles and original percentile errors matched exactly for all three shapes. Fresh runs save these groups when the batch count is a multiple of eight. Older four-file caches can still be replayed without these diagnostics. The original Cook date export predates the monotone fit. Verification compares that export to its archived estimates and checks all current corrected percentiles separately against a fresh inversion and the recorded fits.
+
+The [standalone Cook export](original/full_posterior/export_results.py) uses `combined_SE` for the corrected launch counts and dates in panels 2 and 3. Under the log-uniform prior, the 95th percentile is 427,894 launches, with an approximate Monte Carlo standard error of 114.74 launches. If the eight equal-sized groups are unavailable, the combined errors are blank. When a retained run changes to a batch count that is not divisible by eight, the summarizer moves the old groups to `intermediates/previous_proxy_groups.npz`.
+
+The [Cook validation script](original/full_posterior/replicate.sh) writes its results in place. To regenerate `Cook-full-SIA-posterior.csv` while preserving the original exports, run it in a fresh copy from the repository root.
+
+```sh
+(
+  set -e
+  mkdir -p fresh
+  work=$(mktemp -d fresh/cook-export.XXXXXXXX)
+  cp -R original/full_posterior/. "$work/"
+  bash "$work/replicate.sh" retained
+  echo "$work/Cook-full-SIA-posterior.csv"
+)
+```
 
 ## Decision dates and the alternative q prior
 
@@ -131,7 +146,7 @@ The runner checks the 55-job schedule and validates the counts in every batch an
 
 The [job schedule](original/decision_dates/inputs/jobs.csv) contains 55 whitespace-separated pairs of potential count and base repeats. It was reconstructed from the bundled histograms. Each of 12 batches uses `max(2, ceil(repeats × scale / 12))` histories, with scale 1.5 or 2 depending on the seed. Several base counts give the same rounded totals. The schedule uses the largest compatible integer for each count and reproduces the observed totals at all four speeds. OpenMP can change the order of the rows. Compare histograms after sorting by `n, batch, scenario, k`.
 
-The mixed-prior command writes `batch_moments.npz` and `results.csv` in `original/mixed_prior/outputs/`. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file.
+The mixed-prior command writes `batch_moments.npz` and `results.csv` in `original/mixed_prior/outputs/`. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file. The jackknife standard errors require at least two batches per shape.
 
 The date calculation is conditional on the location remaining unreached and the civilization independently launching. The published rows use a uniform speed and a uniform quiet fraction. The alternative-q table instead conditions on the ordinary observer evidence at today’s date. The two scripts retain separate inputs and apply those different conditions explicitly.
 
@@ -236,6 +251,8 @@ The batch runner creates `runs/` on a fresh checkout. It reuses complete batches
 If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.
 
 ### Cook point-weight uncertainty
+
+The first-origin estimator at q = 0.9 checks each of the four files per grid point before pooling. Each file must contain 200 histories in each of the 72 time and radius bins, with the probability masses prescribed by [the sampler](original/cook_grid/first_origin.cpp).
 
 In [cook_point_weights.csv](replication_results/cook_point_weights.csv), `relative_MC_SE` is the Monte Carlo standard error divided by the estimated weight. Multiply by 100 for a percentage. Exact endpoints have zero sampling error. Rows that report only bounds leave both the estimate and its error blank.
 

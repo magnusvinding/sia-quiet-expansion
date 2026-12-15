@@ -13,7 +13,7 @@ from scipy.stats import poisson
 from rates import START, L, H, D, U, V, load_rate, raw_cook
 from geometry import quiet_lower, fine_slab_bound, prepare_slices
 from run import tasks
-from run_first import FIRST_JOBS
+from run_first import FIRST_JOBS, read_first_batch
 
 OUT=Path('results')
 GRID=np.loadtxt('grid.txt')
@@ -96,8 +96,7 @@ def log_pgf(k,mean,q):
 
 def first_source_estimate(index,mu,q):
     import pandas as pd
-    records = pd.concat([pd.read_csv(f"runs/first_{i:02d}_{b}.csv") for i, b in FIRST_JOBS if i == index])
-    if len(records)==0:raise ValueError('Missing first-origin strata')
+    records = pd.concat([read_first_batch(f"runs/first_{i:02d}_{b}.csv") for i, b in FIRST_JOBS if i == index])
     p=0.; variance=0.
     for _,g in records.groupby(['time_bin','radius_bin']):
         n=g['count'].to_numpy(); k=g.K.to_numpy(); count=n.sum()
@@ -346,4 +345,8 @@ def main():
     print(checks)
 
 
-if __name__=='__main__': main()
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        raise SystemExit(str(error)) from None

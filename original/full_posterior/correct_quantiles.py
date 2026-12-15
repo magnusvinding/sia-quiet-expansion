@@ -162,7 +162,8 @@ def simulate(workers, limit, *, tail=False, broad=False):
                 print(f"Completed {i}/{len(batches)} spatial batches.", flush=True)
 
 
-def correct():
+def estimate_quantiles():
+    """Reconstruct the percentiles and their errors from the scheduled draws."""
     G = geometry()
     with np.load(ROOT / "summary.npz") as st:
         hist = st["hist"]
@@ -290,7 +291,11 @@ def correct():
                 **positive,
             )
         )
-    res = pd.DataFrame(result)
+    return pd.DataFrame(result)
+
+
+def correct():
+    res = estimate_quantiles()
     res.to_csv(ROOT / "realized_quantiles.csv", index=False)
     print(res.to_string(index=False))
 

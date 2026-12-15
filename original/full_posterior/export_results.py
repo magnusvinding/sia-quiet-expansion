@@ -5,7 +5,34 @@ import json
 import numpy as np
 import pandas as pd
 from history_inputs import read_draws, read_jobs
-from summarize import geometry, ROOT, PRIORS, QPRIORS, labels, units, STELLAR_DENSITY, parameters
+from summarize import geometry, ROOT, PRIORS, QPRIORS, P05, labels, units, STELLAR_DENSITY, parameters
+
+
+def realized_panels(real, stat):
+    """Pair each corrected percentile with the uncertainty from the same fit."""
+    panels = {}
+    grouped = (ROOT / "proxy_groups.npz").is_file()
+    for j, prior in enumerate(PRIORS):
+        for metric in (1, 2):
+            rows = real[(real.mu0_prior == prior) & (real.metric == metric)].sort_values("p")
+            if (not np.array_equal(rows.p, P05)
+                    or not np.allclose(rows.proxy, stat["quantiles"][j, metric], rtol=1e-12, atol=0)):
+                raise ValueError(f"{prior}, metric {metric}: unexpected percentile targets")
+            values = rows.estimate.to_numpy()
+            if not np.isfinite(values).all() or np.any(np.diff(values) < 0):
+                raise ValueError(f"{prior}, metric {metric}: invalid realized quantiles")
+            # A proxy's sampling error is not the error of the corrected
+            # quantile. Unequal groups cannot supply the histogram component.
+            if grouped:
+                errors = rows.combined_SE.to_numpy(dtype=float)
+                if not np.isfinite(errors).all() or (errors < 0).any():
+                    raise ValueError(f"{prior}, metric {metric}: invalid combined_SE")
+            else:
+                if rows.combined_SE.notna().any():
+                    raise ValueError("Unexpected combined_SE without histogram groups")
+                errors = [None] * len(P05)
+            panels[j, metric] = values, errors
+    return panels
 
 
 def main():
@@ -13,10 +40,16 @@ def main():
     with np.load(ROOT / "summary.npz") as data:
         stat = dict(data)
     real = pd.read_csv(ROOT / "realized_quantiles.csv")
+    if "combined_SE" not in real:
+        # The archived CSV predates monotone inversion. Refit in memory when
+        # this exporter is run directly, leaving that historical input intact.
+        from correct_quantiles import estimate_quantiles
+        real = estimate_quantiles()
     jobs = read_jobs(ROOT, geometry())
     direct = read_draws(ROOT / "spatial_draws.txt", jobs, geometry()["t"])
     if not (len(real) == 12 and real.replicates.eq(jobs.rep.nunique()).all()):
         raise ValueError("Incomplete realized launch histories")
+    panels = realized_panels(real, stat)
     out = ROOT / "Cook-full-SIA-posterior.csv"
     labels12 = [
         [
@@ -72,16 +105,10 @@ def main():
                         )
         for j, prior in enumerate(PRIORS):
             for i, (label, unit) in enumerate(zip(labels, units, strict=True)):
-                val = stat["quantiles"][j, i]
-                se = stat["q_se"][j, i].copy()
-                if i in (1, 2):
-                    r = real[(real.mu0_prior == prior) & (real.metric == i)].sort_values("p")
-                    if not (len(r) == 3):
-                        raise ValueError("Expected three quantiles per panel")
-                    val = r.estimate.to_numpy()
-                    # Independent first-stage integration and second-stage spatial
-                    # fluctuations are combined for the error on the plotted values.
-                    se = np.hypot(se, r.correction_SE.to_numpy())
+                if (j, i) in panels:
+                    val, se = panels[j, i]
+                else:
+                    val, se = stat["quantiles"][j, i], stat["q_se"][j, i]
                 if not (val[0] <= val[1] <= val[2]):
                     raise ValueError("Unordered posterior quantiles")
                 qrows.append(val.tolist())
@@ -97,7 +124,7 @@ def main():
                     row["MW_equivalents_per_comoving_Gly3"] = f"{STELLAR_DENSITY:.12g}"
                 for key, v, e in zip(("p05", "median", "p95"), val, se, strict=True):
                     row[key] = f"{v:.10g}"
-                    row[key + "_MC_SE"] = f"{e:.4g}"
+                    row[key + "_MC_SE"] = e if (j, i) in panels else f"{e:.4g}"
                 write.writerow(row)
 
     d = pd.read_csv(out)

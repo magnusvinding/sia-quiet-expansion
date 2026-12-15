@@ -337,10 +337,10 @@ def main() -> None:
         if args.cache is not None:
             args.cache = args.cache.resolve()
         try:
-            source = cache_source(args.shape, args.cache)
+            cache = cache_source(args.shape, args.cache)
         except FileNotFoundError as error:
             p.error(str(error))
-        print(f"Reading {args.shape} data from {source}", flush=True)
+        print(f"Reading {args.shape} data from {cache}", flush=True)
     try:
         args.out = output_directory(args.out)
         if args.work:
@@ -348,16 +348,20 @@ def main() -> None:
     except ValueError as error:
         p.error(str(error))
     if args.work:
+        # Publishing a new run renames a complete directory into the shape
+        # cache. Creating a work directory there would occupy the destination.
+        shape_cache = cache.resolve()
+        if args.work.is_relative_to(shape_cache) or shape_cache.is_relative_to(args.work):
+            p.error(f"Choose a --work directory separate from the {args.shape} cache at {shape_cache}.")
         args.work.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory() as tmp:
-        work = args.work.resolve() if args.work else Path(tmp)
+        work = args.work if args.work else Path(tmp)
         if args.simulate:
-            cache = args.cache / args.shape
             print(f"Writing {args.shape} data to {cache}", flush=True)
             simulate(work, args.shape, args)
             publish_cache(work, cache, args)
         else:
-            replay(work, args.shape, source)
+            replay(work, args.shape, cache)
             export(work, args.shape, args.out)
 
 
