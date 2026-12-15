@@ -31,7 +31,7 @@ def calculate(output: Path) -> None:
         output / "front_distance_example.csv", index=False
     )
     cosmic = np.linspace(0, 30, 1501)
-    curves = []
+    curves: list[tuple[str, float, float]] = []
     scales = []
     planets = []
     for shape in SHAPES:
@@ -74,21 +74,21 @@ def calculate(output: Path) -> None:
     components = pd.read_csv(ROOT / "data" / "paper_shape_evidence.csv")
     inside = []
     sim = []
-    for row in components.itertuples():
+    for row in components.to_dict("records"):
         for name, eps in Q_PRIORS.items():
-            total = eps * row.uniform_empty + (1 - eps) * row.atom_empty
-            inside.append((row.shape, row.mu0_prior, name, 100 * eps * row.uniform_inside / total))
-        if row.shape in MAIN:
+            total = eps * row["uniform_empty"] + (1 - eps) * row["atom_empty"]
+            inside.append((row["shape"], row["mu0_prior"], name, 100 * eps * row["uniform_inside"] / total))
+        if row["shape"] in MAIN:
             runs = 999
-            total = runs * row.atom_empty + row.uniform_empty
+            total = runs * row["atom_empty"] + row["uniform_empty"]
             sim.append(
                 (
-                    row.shape,
-                    row.mu0_prior,
+                    row["shape"],
+                    row["mu0_prior"],
                     runs,
                     1,
-                    row.uniform_empty / row.atom_empty,
-                    100 * row.uniform_inside / total,
+                    row["uniform_empty"] / row["atom_empty"],
+                    100 * row["uniform_inside"] / total,
                 )
             )
     pd.DataFrame(inside, columns=["shape", "mu0_prior", "q_prior", "inside_percent"]).to_csv(
@@ -117,8 +117,8 @@ def calculate(output: Path) -> None:
         }
     ).to_csv(output / "sia_example.csv", index=False)
 
-    def evidence(prior, pmax):
-        return quad(lambda x: prior_density(x, prior) * (-np.expm1(-pmax * 10.0**x)), -1, 10)[0]
+    def evidence(prior: str, pmax: float) -> float:
+        return quad(lambda x: float(prior_density(x, prior)) * (-np.expm1(-pmax * 10.0**x)), -1, 10)[0]
 
     priors = [(prior, 100 * evidence(prior, 0.1) / evidence(prior, 1.0)) for prior in PRIORS]
     pd.DataFrame(priors, columns=["mu0_prior", "p_at_most_0.1_given_q_zero_percent"]).to_csv(
@@ -143,16 +143,16 @@ def model_diagnostics(output: Path) -> None:
 
     archive = ROOT / "original"
     constants = pd.read_csv(output / "shape_constants.csv").set_index("shape")
-    today = constants.loc["cook", "today_Gyr"]
+    today = constants.at["cook", "today_Gyr"]
     # Cook's rescaled logistic has a midpoint before saturation. Its value there
     # is 0.5 / 0.99, reported as approximately 0.5 in the text.
-    midpoint = brentq(lambda t: shapes.cook_habitability(t) - 0.5 / shapes.HABIT_ANCHOR, 0, today)
+    midpoint = brentq(lambda t: float(shapes.cook_habitability(t)) - 0.5 / shapes.HABIT_ANCHOR, 0, today)
     rows = [
         ("stellar_mass_density", "common", RHO),
         (
             "Olson/Hanson cone integrals",
             "benchmark",
-            constants.loc["olson", "mu0_per_A_Gly3_Gyr"] / constants.loc["hanson", "mu0_per_A_Gly3_Gyr"],
+            constants.at["olson", "mu0_per_A_Gly3_Gyr"] / constants.at["hanson", "mu0_per_A_Gly3_Gyr"],
         ),
         ("additional_delay", "cook", shapes.EXTRA_WAIT),
         ("maximum_lifetime", "cook", shapes.MAX_LIFETIME),

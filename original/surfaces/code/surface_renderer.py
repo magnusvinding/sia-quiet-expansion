@@ -44,7 +44,7 @@ def _bind_renderer(library):
     integer, real = ctypes.c_int, ctypes.c_double
     renderer.argtypes = [integer, integer, integer, integer, doubles, doubles,
                          real, real, octets]
-    renderer.restype = None
+    renderer.restype = ctypes.c_int
     return renderer
 
 
@@ -62,7 +62,11 @@ def compiled_renderer(*, enabled=True):
             def draw(*args):
                 if render is None:
                     raise RuntimeError("The surface renderer is closed")
-                return render(*args)
+                status = render(*args)
+                if status == 1:
+                    raise ValueError("Invalid surface dimensions")
+                if status:
+                    raise MemoryError("Cannot allocate the surface depth buffer")
 
             yield draw
         finally:

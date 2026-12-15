@@ -68,6 +68,7 @@ Use --out DIRECTORY to choose the figure directory.
 """
 
 import argparse
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -119,7 +120,7 @@ def fluctuation_scales() -> tuple[float, float, float]:
     k = np.exp(lnk)
     Pk = k**ns * transfer(k) ** 2
 
-    def sigma_unnormalised(R, window):
+    def sigma_unnormalised(R: float, window: Callable[[np.ndarray], np.ndarray]) -> float:
         """rms linear fluctuation smoothed with the given window of radius R (Mpc)."""
         return np.sqrt(np.trapezoid(k**3 * Pk * window(k * R) ** 2 / (2 * np.pi**2), lnk))
 
@@ -213,10 +214,8 @@ RISE_NOTE = (
 def make_figure() -> "Figure":
     """Draw the observer-weighted distribution and its close-up on a single canvas."""
     import matplotlib.pyplot as plt
-    from matplotlib.patches import ConnectionPatch, Rectangle
 
-    q_lo, _, q_hi, total, _, _ = distribution()
-    plt.rcParams.update(
+    with plt.rc_context(
         {
             "font.family": ["sans-serif"],
             "axes.titlesize": 10,
@@ -232,10 +231,16 @@ def make_figure() -> "Figure":
             "xtick.major.width": 0.6,
             "ytick.major.size": 3,
             "ytick.major.width": 0.6,
-            "savefig.dpi": 400,
-            "savefig.bbox": "tight",
         }
-    )
+    ):
+        return _draw_figure()
+
+
+def _draw_figure() -> "Figure":
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import ConnectionPatch, Rectangle
+
+    q_lo, _, q_hi, total, _, _ = distribution()
     PALE, BLUE, LINE, ORANGE, GREY, EMPTY, DARK = (
         "#DCE8F3",
         "#9CC0E2",
@@ -439,8 +444,7 @@ def make_figure() -> "Figure":
     # edge is level with the left edge of the lower panel's tick labels.
     foot.axis("off")
     fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
-    x_left = min(t.get_window_extent(renderer).x0 for t in lower.get_yticklabels() if t.get_text())
+    x_left = min(t.get_window_extent().x0 for t in lower.get_yticklabels() if t.get_text())
     x_note = foot.transAxes.inverted().transform((x_left, 0))[0]
     foot.text(x_note, 1, RISE_NOTE, transform=foot.transAxes, ha="left", va="top", color=GREY, fontsize=small)
     return fig
@@ -451,7 +455,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Plot galactic matter versus the cosmological constant.")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="PNG output directory")
     args = parser.parse_args(argv)
-    if __package__:
+    if TYPE_CHECKING or __package__:
         from .paths import output_directory
     else:
         from paths import output_directory
@@ -489,12 +493,11 @@ def main(argv: list[str] | None = None) -> None:
         "share of a region's matter that forms galaxies: "
         + ", ".join(f"{100 * float(galaxy_share(v)):.1f}% at {v:g}x" for v in (0.01, 0.1, 1, 10, 100, 1000))
     )
-    with plt.rc_context():
-        fig = make_figure()
-        try:
-            fig.savefig(output)
-        finally:
-            plt.close(fig)
+    fig = make_figure()
+    try:
+        fig.savefig(output, dpi=400, bbox_inches="tight")
+    finally:
+        plt.close(fig)
     print(f"saved {output}")
 
 

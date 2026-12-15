@@ -2,10 +2,11 @@
 
 import csv
 import sys
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-if not __package__:  # Also support python analysis/point_masses.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/point_masses.py
     from _checkout import source_package
 
     __package__ = source_package()

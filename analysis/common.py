@@ -3,8 +3,9 @@
 import os
 import shutil
 from argparse import ArgumentParser
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy.integrate import quad
@@ -14,7 +15,7 @@ from .paths import ROOT as ROOT
 from .paths import is_published
 
 # Direct checkouts and installed distributions use the same analysis modules.
-if __package__ == "analysis":
+if TYPE_CHECKING or __package__ == "analysis":
     from model import geometry, shapes
 else:
     from ..model import geometry, shapes
@@ -97,8 +98,8 @@ def prior_tail(x: float | np.ndarray, prior: str) -> float | np.ndarray:
 def exact_evidence(prior: str) -> tuple[float, float, float]:
     """All-grabby weights for matching, independently expanding, and no other civ."""
 
-    def integrate(fn):
-        return quad(lambda x: prior_density(x, prior) * fn(10.0**x), -1, 10, epsabs=1e-13)[0]
+    def integrate(fn: Callable[[float], float]) -> float:
+        return quad(lambda x: float(prior_density(x, prior)) * fn(10.0**x), -1, 10, epsabs=1e-13)[0]
 
     return (
         integrate(lambda m: -np.expm1(-m)),

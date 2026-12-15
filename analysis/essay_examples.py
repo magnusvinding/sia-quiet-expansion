@@ -7,13 +7,13 @@ from collections.abc import Iterator
 from math import e, isclose, isfinite
 from numbers import Integral
 from pathlib import Path
-from typing import NamedTuple, TextIO
+from typing import TYPE_CHECKING, NamedTuple, TextIO, cast
 
 import numpy as np
 import pandas as pd
 from scipy.stats import binom
 
-if not __package__:  # Also support python analysis/essay_examples.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/essay_examples.py
     from _checkout import source_package
 
     __package__ = source_package()
@@ -99,7 +99,7 @@ def expansion_outcomes(results: Results) -> Iterator[ExpansionRow]:
         baseline = 100 * launch / evidence
         yield prior, "q = 0", "all", baseline, baseline, 0.0, 0.0
         for shape in MAIN:
-            cells = pct.loc[(shape, prior), [1, 2, 3, 4]]
+            cells = cast(pd.Series, pct.loc[(shape, prior), [1, 2, 3, 4]])
             if not cells.between(0, 100).all() or not isclose(sum(cells), 100, rel_tol=0, abs_tol=1e-8):
                 raise ValueError(f"Invalid expansion outcome percentages for {shape}, {prior}")
             intrinsic_inside, prevented, _, launched = cells
@@ -179,8 +179,8 @@ def write_csv(examples: Examples, stream: TextIO) -> None:
         names = ("would_expand", "expand", "inside", "inside_given_would_expand")
         for name, value in zip(names, values, strict=True):
             writer.writerow(["expansion", f"{shape}, {prior}, {q}", name, "percent", value])
-    for case, values in examples.regions:
-        for name, value in zip(("SSA_matches", "SSA_all", "SIA"), values, strict=True):
+    for case, region_values in examples.regions:
+        for name, value in zip(("SSA_matches", "SSA_all", "SIA"), region_values, strict=True):
             writer.writerow(["H1", case, name, "percent", 100 * value])
     odds, inside_a, inside_b = examples.fnc
     writer.writerow(["SIA_FNC", "A over B", "odds_multiplier", "ratio", odds])

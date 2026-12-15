@@ -13,6 +13,7 @@ The script uses Inter if installed. Font and Matplotlib versions can affect text
 
 import argparse
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import matplotlib
 
@@ -21,10 +22,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib import font_manager
+from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
+from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter, NullFormatter
 
-if not __package__:
+if not TYPE_CHECKING and not __package__:
     from _checkout import source_package
 
     __package__ = source_package()
@@ -161,7 +164,7 @@ def stacked_bars(
     fig, ax = plt.subplots(figsize=(11, 4.9))
     fig.subplots_adjust(left=0.077, right=0.79, top=0.862, bottom=0.135)
     ypos = []
-    y = 0
+    y = 0.0
     for k in range(len(rows)):
         if k == 4:
             y += 1.0
@@ -170,25 +173,24 @@ def stacked_bars(
     ax.set_ylim(ypos[-1] + 0.55, ypos[0] - 1.05)
     ax.set_xlim(0, 100)
     fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
     to_data = ax.transData.inverted()
 
-    def width(text):
-        box = text.get_window_extent(renderer)
+    def width(text: Text) -> float:
+        box = text.get_window_extent()
         return to_data.transform((box.x1, 0))[0] - to_data.transform((box.x0, 0))[0]
 
     drawn = []
     for yy, (_, percent) in zip(ypos, rows, strict=True):
         left = 0.0
         beside = []
-        labels = [None] * len(percent)
+        labels = [percent_in_bar(w) for w in percent]
         for j, w in enumerate(percent):
             if w > 0:
                 ax.barh(yy, w, left=left, height=0.56, color=colors[j], lw=0, zorder=3)
             t = ax.text(
                 left + 0.9,
                 yy,
-                percent_in_bar(w),
+                labels[j],
                 va="center",
                 ha="left",
                 color=text_colors[j],
@@ -199,8 +201,6 @@ def stacked_bars(
             if width(t) + 1.5 > w:
                 t.remove()
                 beside.append((j, w))
-            else:
-                labels[j] = percent_in_bar(w)
             left += w
         x = 101.3
         for j, w in beside:
@@ -423,9 +423,9 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
     fig, axes = plt.subplots(2, 2, figsize=(12, 6.9))
     fig.canvas.draw()
 
-    def text_width(text, size=LABEL_SIZE, weight="semibold"):
+    def text_width(text: str, size: float = LABEL_SIZE, weight: str = "semibold") -> float:
         t = fig.text(0, 0, text, fontsize=size, fontweight=weight)
-        w = t.get_window_extent(fig.canvas.get_renderer()).width * 72 / fig.dpi
+        w = t.get_window_extent().width * 72 / fig.dpi
         t.remove()
         return w
 
@@ -436,7 +436,7 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
     gap = max(0.47, 2 * left / (right - 2 * left))  # wspace is measured in axes widths
     fig.subplots_adjust(left=left, right=right, top=0.868, bottom=0.052, hspace=0.33, wspace=gap)
 
-    def limits(ax, pairs):
+    def limits(ax: Axes, pairs: list[tuple[tuple[float, str], tuple[float, str]]]) -> tuple[float, float]:
         """Log-axis limits such that every label fits inside the panel."""
         W = ax.get_position().width * fig.get_figwidth() * 72
         left = [(np.log10(min(a, b)), text_width(sa if a < b else sb)) for (a, sa), (b, sb) in pairs]
@@ -475,8 +475,8 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
             ax.plot([a, b], [i, i], color=AXIS, lw=1.6, solid_capstyle="round", zorder=2)
             for x, color in ((b, ORANGE), (a, BLUE)):  # blue on top where the two touch
                 ax.plot([x], [i], "o", ms=9, color=color, mec=SURF, mew=2, zorder=4 if color == BLUE else 3)
-            left, right = ((a, sa), (b, sb)) if a < b else ((b, sb), (a, sa))
-            for side, (x, text) in ((-1, left), (1, right)):
+            left_label, right_label = ((a, sa), (b, sb)) if a < b else ((b, sb), (a, sa))
+            for side, (x, text) in ((-1, left_label), (1, right_label)):
                 ax.annotate(
                     text,
                     (x, i),
@@ -511,12 +511,11 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
         ax.grid(axis="y", visible=False)
         ax.spines["left"].set_visible(False)
     fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
     x_left = []
     for ax, labels, (_, title) in zip(
         axes.ravel(), row_labels, METRICS, strict=True
     ):  # headings start at the row labels' left edge
-        x0 = min(label.get_window_extent(renderer).x0 for label in labels)
+        x0 = min(label.get_window_extent().x0 for label in labels)
         xf = fig.transFigure.inverted().transform((x0, 0))[0]
         fig.text(
             xf,
@@ -562,7 +561,7 @@ def render(
     if "font.family" not in settings:
         print("Inter is not installed. Drawing with Matplotlib's default font.", flush=True)
     outcomes = pd.read_csv(results / "benchmark_outcomes.csv")
-    labels = {}
+    labels: dict[str, BarLabels | MedianLabels | TerritoryLabels] = {}
     with plt.style.context("default"), plt.rc_context(settings):
         for shape in MAIN:
             labels[f"{shape}_explanations.png"] = explanations(

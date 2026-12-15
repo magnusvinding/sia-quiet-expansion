@@ -11,7 +11,14 @@ requires-python = ">=3.12"
 authors = [{name = "Magnus Vinding"}]
 license = "0BSD AND CC0-1.0"
 license-files = ["LICENSE", "LICENSE-DATA-AND-DOCUMENTATION"]
-dynamic = ["dependencies"]
+# Exact, tested environments live in requirements.txt and requirements-ci.txt.
+dependencies = [
+    "numpy>=2.3.5",
+    "scipy>=1.17.0",
+    "pandas>=2.2.3",
+    "matplotlib>=3.10.8",
+    "Pillow>=13.0.0",
+]
 
 [project.urls]
 Repository = "https://github.com/magnusvinding/sia-quiet-expansion"
@@ -34,7 +41,7 @@ packages = [
 
 [tool.setuptools.package-data]
 sia_quiet_expansion = [
-    "CITATION.cff", "data/**/*.npz", "data/**/*.tsv", "data/**/*.txt", "data/**/*.csv", "data/**/*.json",
+    "CITATION.cff", "SHA256SUMS", "data/**/*.npz", "data/**/*.tsv", "data/**/*.txt", "data/**/*.csv", "data/**/*.json",
     "reference/*.csv", "reference/*.json", "replication_results/*.csv",
 ]
 "sia_quiet_expansion.analysis" = ["scientific_outputs.txt", "table_columns.json"]
@@ -43,9 +50,6 @@ sia_quiet_expansion = [
     "**/*.py", "**/*.cpp", "**/*.cc", "**/*.hpp", "**/*.sh", "**/*.csv", "**/*.tsv",
     "**/*.json", "**/*.txt", "**/*.npz", "**/*.npy", "**/*.zip",
 ]
-
-[tool.setuptools.dynamic]
-dependencies = {file = ["requirements.txt"]}
 
 [tool.ruff]
 target-version = "py312"
@@ -57,14 +61,26 @@ select = ["E4", "E7", "E9", "E501", "F", "B", "I", "UP", "NPY"]
 
 [tool.ruff.lint.per-file-ignores]
 # The archived drivers are kept close to the versions used for the paper.
-"original/**/*.py" = ["E4", "E7", "B", "I", "UP", "NPY", "E501"]
+"original/**/*.py" = [
+    "E401", "E402", "E501", "E701", "E702", "E731", "E741", "B007", "B023", "B905", "I", "UP",
+]
 "videos/**/*.py" = ["B", "I", "UP", "NPY", "E501"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["model"]
+files = ["model", "analysis"]
 # Treat the checkout as the import root, even when its name contains hyphens.
 explicit_package_bases = true
 disallow_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
+
+# Preserve inferred signatures from the historical drivers without requiring annotations there.
+[[tool.mypy.overrides]]
+module = ["original.*"]
+follow_imports = "silent"
+
+# Matplotlib ships no typing marker for its 3D toolkit.
+[[tool.mypy.overrides]]
+module = ["mpl_toolkits.*"]
+ignore_missing_imports = true

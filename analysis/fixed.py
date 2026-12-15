@@ -3,6 +3,7 @@
 import argparse
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import pandas as pd
@@ -10,7 +11,7 @@ from scipy.interpolate import PchipInterpolator
 from scipy.special import roots_legendre
 from scipy.stats import poisson
 
-if not __package__:  # Also support python analysis/fixed.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/fixed.py
     from _checkout import source_package
 
     __package__ = source_package()
@@ -18,7 +19,7 @@ if not __package__:  # Also support python analysis/fixed.py
 from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
 from .paths import output_directory
 
-if __package__ == "analysis":
+if TYPE_CHECKING or __package__ == "analysis":
     from original.hanson_grid.analysis import likelihood_core as hanson
 else:
     from ..original.hanson_grid.analysis import likelihood_core as hanson
@@ -43,7 +44,7 @@ def positive_interpolator(x: np.ndarray, integrated_bins: np.ndarray, all_q: np.
     total = PchipInterpolator(x, np.log(all_q))
     fractions = PchipInterpolator(x, np.log(np.maximum(integrated_bins / all_q[:, None], 1e-300)), axis=0)
 
-    def evaluate(y):
+    def evaluate(y: np.ndarray) -> np.ndarray:
         f = np.exp(fractions(y))
         return np.exp(total(y))[:, None] * f / f.sum(axis=1)[:, None]
 
@@ -59,25 +60,25 @@ def olson_kernel() -> Kernel:
     conditional = np.zeros_like(g)
     conditional[:2] = g[:2]
     for n, frame in strata.groupby("potential_N"):
-        conditional[n] = np.average(g[frame.actual_K], weights=frame.histories, axis=0)
+        conditional[cast(int, n)] = np.average(g[frame.actual_K], weights=frame.histories, axis=0)
     direct = pd.read_csv(folder / "launch_histories.csv")
     diag = pd.read_csv(folder / "launch_diagnostics.csv")
     logs, values = [], []
     for (_, frame), row in zip(direct.groupby("mu"), diag.sort_values("mu").itertuples(), strict=True):
-        m = row.mu
+        m = cast(float, row.mu)
         logs.append(np.log10(m))
         if m <= 100:
             values.append(poisson.pmf(counts, m) @ conditional)
         else:
             actual = frame.actual_K.to_numpy()
-            b, db = history_bins(row.exact_mean_K)
+            b, db = history_bins(np.asarray(row.exact_mean_K))
             per_history, _ = history_bins(actual)
             residual = per_history - b - (actual - row.exact_mean_K)[:, None] * db
             values.append(b + np.average(np.maximum(residual, 0.0), weights=frame.histories, axis=0))
-    values = np.array(values)
-    curve = positive_interpolator(logs, values, values.sum(axis=1))
+    bins = np.array(values)
+    curve = positive_interpolator(np.asarray(logs), bins, bins.sum(axis=1))
 
-    def evaluate(y):
+    def evaluate(y: np.ndarray) -> np.ndarray:
         lower = y <= 2.0
         result = np.empty((len(y), len(WIDTH)))
         result[lower] = poisson.pmf(counts, 10.0 ** y[lower, None]) @ conditional
@@ -92,7 +93,7 @@ def likelihood(shape: str) -> Kernel:
     if shape == "hanson":
         orig = hanson.Integrands()
 
-        def regular(y):
+        def regular(y: np.ndarray, /) -> np.ndarray:
             values = orig(y)
             # Normalize bin fractions to the independently controlled full-q integral.
             return values[:, :10] * (values[:, 10] / values[:, :10].sum(axis=1))[:, None]
@@ -102,12 +103,12 @@ def likelihood(shape: str) -> Kernel:
     else:
         regular = olson_kernel()
 
-    def poisson_bins(mu):
+    def poisson_bins(mu: np.ndarray) -> np.ndarray:
         return np.exp(-mu[:, None] * (1 - Q_EDGES[1:])) * (-np.expm1(-mu[:, None] * WIDTH)) / mu[:, None]
 
     correction = (regular(np.array([-1.0]))[0] - poisson_bins(np.array([0.1]))[0]) / 0.1**2
 
-    def evaluate(y):
+    def evaluate(y: np.ndarray) -> np.ndarray:
         low = y < -1
         result = np.empty((len(y), len(WIDTH)))
         mu = 10.0 ** y[low]
@@ -175,7 +176,7 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
         histories = [
             (m, h.actual_K.to_numpy(), h.reached_J.to_numpy(), h.histories.to_numpy())
             for m, h in frame.groupby("mu")
-            if m <= 100
+            if cast(float, m) <= 100
         ]
     for m, k, j, n in histories:
         use = (j == 0) & (k > 0)
@@ -211,12 +212,12 @@ def summarize(output: Path) -> None:
             # SIA mu0 dp becomes dmu after substituting mu=p*mu0.
             # For p in [lo,hi], mu0 lies in [mu/hi,mu/lo].
             common = LN10 * dy * mu
-            slabs = []
+            slab_rows = []
             for hi, lo in zip(p_edges[:-1], p_edges[1:], strict=True):
                 a = prior_tail(y - np.log10(hi), prior)
                 b = prior_tail(y - np.log10(lo), prior) if lo > 0 else 0.0
-                slabs.append(common * np.maximum(a - b, 0.0))
-            slabs = np.array(slabs)
+                slab_rows.append(common * np.maximum(a - b, 0.0))
+            slabs = np.array(slab_rows)
             bins = slabs @ g
             atom = slabs @ np.exp(-mu)
             for name, numerator in (

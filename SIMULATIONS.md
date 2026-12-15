@@ -12,6 +12,21 @@ If you downloaded a ZIP, extract it a second time into a new directory. Keep the
 
 The native samplers require a C++17 compiler. The fast spatial, full-posterior and mixed-prior wrappers accept `g++`, `clang++` or `c++`, or the executable selected through `CXX`. The original Hanson production programs and the decision-date sampler also use OpenMP. The shell examples assume Linux and GNU C++.
 
+## Computing requirements
+
+These sample runs used Linux on an AMD EPYC 9V45, Python 3.12, the pinned dependencies and GNU C++ 14. They exclude installation, figures and the space for the source checkout. Peak memory sums the resident sizes of the process and its children, so shared pages can count more than once. Working space includes temporary files and outputs. The measurements were sampled at intervals of about 0.15 seconds.
+
+| Calculation | Wall time | Peak memory | Working space |
+| --- | ---: | ---: | ---: |
+| Default replay | 28 s | 381 MiB | 64 MiB |
+| Replay including `--resimulate-spatial` | 37 s | 457 MiB | 66 MiB |
+| Cook fixed-speed grid, `run.py` | 64 s | 255 MiB | 15 MiB |
+| Olson fixed-speed grid, `run_all.py` | 121 s | 157 MiB | 28 MiB |
+
+Each replay left about 1.8 MiB of tables. The grid rows cover all 53 abundance values and the fixed-count samples with eight workers, starting with empty run directories. They exclude lookup preparation, compilation and the separate follow-up calculations below. Timings depend on CPU availability and the number of workers.
+
+The Hanson production sequence is longer. Its initial ordinary and first-origin simulations alone took about two minutes and produced over 670 MiB of histories. Summarizing those histories used about 275 MiB of RAM. Allow additional time and space for the tempered runs, high-abundance extensions and supplementary grid. For the full posterior, each raw draw contains 11 eight-byte values. This amounts to 88 MiB per Hanson or Olson run and 1,408 MiB for Cook at the budgets below, before intermediate files. Allow several GiB of free space for those jobs.
+
 ## Source layout
 
 Keep the directory structure intact when building from source. The active [analysis scripts](analysis/) reuse the [Hanson likelihood](original/hanson_grid/analysis/likelihood_core.py), conditional quantiles and several historical grid calculations under `original/`. The spatial and grid drivers include [probe.hpp](model/probe.hpp), [spatial.hpp](model/spatial.hpp) and [grid.hpp](model/grid.hpp) from the checkout. The [shared sampling header](model/sampling.hpp) defines the random number generator and squared-distance helper. The full-posterior wrappers compile the sources by path and stage inputs in the run directory. The probe, spatial and grid executables also accept an optional final input directory. By default they read inputs from the working directory. The Hanson production scripts also honor `CXX` and need an OpenMP-capable compiler.

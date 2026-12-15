@@ -18,7 +18,9 @@ python analysis/compare_results.py reproduced
 
 On Windows, use `.venv\Scripts\activate` to activate the environment from a command prompt. The default run requires only Python and the listed packages. It writes 51 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
 
-To run the replay from outside the checkout, install the project with `python -m pip install -e .` from the repository root in an activated environment. This also installs the pinned dependencies. You can then use `sia-reproduce` with the same options as `python reproduce.py` and import modules such as `sia_quiet_expansion.model.geometry`.
+On a Linux test machine the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. Both runs used less than 500 MiB of RAM and 70 MiB of temporary and output space. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
+
+To use the package outside the checkout, run `python -m pip install .` from the repository root, or `python -m pip install -e .` for an editable installation. Both allow newer dependencies. For the exact reference environment, install `requirements.txt` first as above, then run `python -m pip install --no-deps .`. The installed `sia-reproduce` command accepts the same options as `python reproduce.py`. You can also import modules such as `sia_quiet_expansion.model.geometry`.
 
 An additional compatibility check on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and Matplotlib 3.11.2 passed the numerical checks and regression tests. Some CSV values differed slightly due to rounding. Use the reference environment for replication.
 
@@ -104,17 +106,23 @@ The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay use
 
 ```sh
 python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
-mypy model
+mypy model analysis
 ruff check .
 ruff format --check analysis model tests reproduce.py
 clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 ```
 
-[requirements-ci.txt](requirements-ci.txt) pins the runtime and development tools and their transitive dependencies by version and SHA-256. After changing [requirements.txt](requirements.txt) or [requirements-dev.txt](requirements-dev.txt), regenerate the lock with the `uv pip compile` command at the top of the file. The runtime dependencies alone suffice for the replay.
+[requirements.in](requirements.in) specifies the directly tested versions. Keep the lower bounds in [pyproject.toml](pyproject.toml) in sync. Regenerate [requirements.txt](requirements.txt) with the `uv pip compile` command at its top to pin the full runtime environment. After changing that file or [requirements-dev.txt](requirements-dev.txt), use the command at the top of [requirements-ci.txt](requirements-ci.txt) to refresh the SHA-256 hashes for the combined environment.
+
+CI builds the source archive, checks the packaged files and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 51 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the checkout.
 
 On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SSA validation and compares all 224 newly sampled rows with the archived estimates under Python optimization. [Dependabot](.github/dependabot.yml) checks monthly for Python dependency and GitHub Actions updates.
+
+### Preparing a release
+
+Keep the development version in both metadata files until publication. For a release, set the same final version in [pyproject.toml](pyproject.toml) and [CITATION.cff](CITATION.cff), and add the actual publication date as `date-released` in YYYY-MM-DD format. Run the distribution checks on that commit before tagging it. To obtain a permanent citation, archive the tagged code and data together on Zenodo and record the assigned DOI in the release notes.
 
 ## License
 

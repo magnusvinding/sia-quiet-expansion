@@ -1,4 +1,5 @@
 #pragma once
+#include "binary_layout.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <fstream>

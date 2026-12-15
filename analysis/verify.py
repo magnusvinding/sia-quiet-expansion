@@ -1,7 +1,7 @@
 """Verify numerical results against archived runs, independent estimators and analytic identities."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from math import comb, exp, fsum
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -87,7 +87,7 @@ def check_fixed(result: Result, check: Check) -> None:
     for field, values in zip(labels, np.array(list(expected.values())).T, strict=True):
         check(
             "Fixed speed " + field,
-            headlines.loc[list(expected), field],
+            headlines.loc[pd.MultiIndex.from_tuples(list(expected)), field],
             values,
             1e-9,
             "percentage points",
@@ -96,7 +96,9 @@ def check_fixed(result: Result, check: Check) -> None:
         )
     check(
         "Relative weights of all four paths",
-        paths.loc[list(expected_paths), "relative_weight"] / list(expected_paths.values()) - 1,
+        paths.loc[pd.MultiIndex.from_tuples(list(expected_paths)), "relative_weight"]
+        / list(expected_paths.values())
+        - 1,
         0,
         1e-10,
         "relative",
@@ -218,9 +220,11 @@ def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weigh
     for prior, q, shape, *values in examples.expansion:
         if q == "q = 0":
             # Integrate the first two incomplete gamma functions over log10(mu0).
-            def integral(order, prior=prior):
+            def integral(order: int, prior: str = prior) -> float:
                 return quad(
-                    lambda x: prior_density(x, prior) * gammainc(order, 10.0**x) / 10.0 ** (x * (order - 1)),
+                    lambda x: (
+                        float(prior_density(x, prior)) * gammainc(order, 10.0**x) / 10.0 ** (x * (order - 1))
+                    ),
                     -1,
                     10,
                 )[0]
@@ -230,9 +234,9 @@ def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weigh
             kind = "analytic"
         else:
             # Use the first figure's occupancy and the complements of intrinsic non-expansion.
-            inside = outcomes[shape, prior, q, 1, 1]
-            outside_intrinsic = outcomes[shape, prior, q, 2, 3]
-            would = 100 - outside_intrinsic - outcomes[shape, prior, q, 2, 1]
+            inside = outcomes.at[shape, prior, q, 1, 1]
+            outside_intrinsic = outcomes.at[shape, prior, q, 2, 3]
+            would = 100 - outside_intrinsic - outcomes.at[shape, prior, q, 2, 1]
             launch = 100 - inside - outside_intrinsic
             expected = [would, launch, inside, 100 * (1 - launch / would)]
             kind = "table consistency"
@@ -254,10 +258,10 @@ def check_examples(tables: dict[str, pd.DataFrame], check: Check, archived_weigh
         broad_joint = fsum(w * a / (2 * a + b) for w, a, b in terms)
         broad_evidence = fsum(w * (a + b) / (2 * a + b) for w, a, b in terms)
         expected_cases.append([narrow, broad_joint / broad_evidence, 0.75])
-    for (case, values), expected in zip(examples.regions, expected_cases, strict=True):
+    for (case, region_values), expected in zip(examples.regions, expected_cases, strict=True):
         check(
             f"Worked example / H1 / {case}",
-            values,
+            region_values,
             expected,
             1e-12,
             "probability",
@@ -316,12 +320,20 @@ def numerical_checks(out: Path) -> pd.DataFrame:
     """Collect all comparisons in the order used in the published verification report."""
     tables = check_result_files(out)
 
-    def result(name):
+    def result(name: str) -> pd.DataFrame:
         return tables[name].copy()
 
     rows = []
 
-    def check(section, calc, expected, tolerance, unit, kind, identifiers=None):
+    def check(
+        section: str,
+        calc: object,
+        expected: object,
+        tolerance: object,
+        unit: str,
+        kind: str,
+        identifiers: Iterable[object] | None = None,
+    ) -> None:
         a, b = np.broadcast_arrays(np.asarray(calc, float), np.asarray(expected, float))
         if not a.size:
             raise ValueError("Empty check: " + section)
@@ -427,7 +439,7 @@ def check_frequencies_and_territories(result: Result, check: Check) -> None:
     # Unsuppressed frequencies are proportional to abundance at fixed shape.
     planets = result("planet_frequencies")
     expected_grid = pd.MultiIndex.from_product(
-        [["hanson", "olson", "cook"], 10.0 ** np.arange(4, 14)], names=["shape", "mu0"]
+        [["hanson", "olson", "cook"], (10.0 ** np.arange(4, 14)).tolist()], names=["shape", "mu0"]
     )
     if not planets.set_index(["shape", "mu0"]).index.sort_values().equals(expected_grid.sort_values()):
         raise AssertionError("Missing or repeated shape and abundance in the planet frequencies")
@@ -523,7 +535,7 @@ def check_point_weights(
     t = pair(pd.DataFrame(h["point_weights"]["results"]), result("hanson_point_weights"), ["mu", "q"], 144)
     # This point uses the weight archived with the stratified occupation run.
     stratified = (t.mu == 10) & (t.q == 0.1)
-    point = t.loc[stratified].squeeze(axis=0)
+    point = t.loc[stratified].iloc[0]
     expected_weight = next(
         cell["relative_SIA_weight"]
         for row in low_rates
@@ -632,7 +644,7 @@ def check_percentiles(result: Result, check: Check) -> None:
     # use realized histories, so the first-stage quantiles are only proxies.
     panels = [1, 4, 5, 6, 7, 8]
     columns = ["p05", "median", "p95"]
-    all_keys = pd.MultiIndex.from_product([PRIORS, range(1, 9)], names=["mu0_prior", "panel"])
+    all_keys = pd.MultiIndex.from_product([PRIORS, list(range(1, 9))], names=["mu0_prior", "panel"])
     keys = pd.MultiIndex.from_product([PRIORS, panels], names=all_keys.names)
     cells = [(prior, panel, column) for prior, panel in keys for column in columns]
     for sh in MAIN:
@@ -691,7 +703,7 @@ def check_outcomes(result: Result, check: Check) -> None:
         )
         f = ref[ref.figure == 3].rename(columns={"series_or_panel": "panel"})
         t = pair(f, result(sh + "_conditional_full"), ["mu0_prior", "panel"], 16)
-        errors = []
+        errors: list[float] = []
         for m in ("p05", "median", "p95"):
             expected = t[m + "_x"]
             if sh == "olson":
@@ -755,7 +767,7 @@ def check_selection(result: Result, check: Check) -> None:
         - (100 - f.inside_quiet_given_evidence_pct) * f.high_q_given_outside_and_evidence_pct / 100
     )
     t = pair(f, result("full_headlines"), ["shape", "mu0_prior", "q_prior"], 30)
-    probabilities = [c for c in f if c.endswith("_pct")]
+    probabilities = [c for c in f.columns if c.endswith("_pct")]
     for name in probabilities:
         check(
             "Full posterior " + name,
@@ -966,7 +978,7 @@ def verification_report(rows: list) -> pd.DataFrame:
         "unbinned prior integration": "cross-table and integration checks",
     }
 
-    def category(kind):
+    def category(kind: str) -> str:
         if kind.startswith("independent"):
             return "independent estimator comparisons"
         return kinds.get(kind, "archive and original-seed comparisons")

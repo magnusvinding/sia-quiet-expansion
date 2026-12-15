@@ -9,11 +9,12 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
-if not __package__:  # Also support python analysis/rebuild_full.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/rebuild_full.py
     from _checkout import source_package
 
     __package__ = source_package()

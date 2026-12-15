@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import ctypes
 import tempfile
+import weakref
 import sys
 from functools import lru_cache
 import numpy as np
@@ -98,9 +99,10 @@ def build(name):
     """Compile and load a private shared library for this process."""
     compiler = os.environ.get("CC") or "cc"
     link = "-dynamiclib" if sys.platform == "darwin" else "-shared"
-    # Each worker loads its own binary. On POSIX it stays mapped after unlink.
-    with tempfile.TemporaryDirectory() as tmp:
-        library = pathlib.Path(tmp) / f"lib{name}.so"
+    # Keep symbols available to debuggers for the lifetime of the loaded library.
+    tmp = tempfile.TemporaryDirectory()
+    try:
+        library = pathlib.Path(tmp.name) / f"lib{name}.so"
         try:
             subprocess.run(
                 [
@@ -120,7 +122,12 @@ def build(name):
             raise SystemExit(f"Compiler {compiler!r} not found. Set CC to a C compiler.") from error
         except subprocess.CalledProcessError as error:
             raise SystemExit(f"Could not build {name}.c using {compiler!r}. Check CC.") from error
-        return ctypes.CDLL(str(library))
+        loaded = ctypes.CDLL(str(library))
+    except BaseException:
+        tmp.cleanup()
+        raise
+    weakref.finalize(loaded, tmp.cleanup)
+    return loaded
 
 
 dp = ctypes.POINTER(ctypes.c_double)
@@ -190,7 +197,16 @@ def sig(x, n=2):
 
 # ---------- encoding ----------
 def encode(frames, path):
-    tmp = str(path) + ".part.mp4"
+    tmp = pathlib.Path(str(path) + ".part.mp4")
+    try:
+        count = _encode_frames(frames, tmp)
+        os.replace(tmp, path)
+        return count
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _encode_frames(frames, tmp):
     with subprocess.Popen(
         [
             "ffmpeg",
@@ -226,8 +242,7 @@ def encode(frames, path):
             p.stdin.write(np.ascontiguousarray(fr).tobytes())
             n += 1
     if p.returncode:
-        raise RuntimeError(f"FFmpeg failed to encode {path}")
-    os.replace(tmp, path)
+        raise RuntimeError(f"FFmpeg failed to encode {tmp}")
     return n
 
 

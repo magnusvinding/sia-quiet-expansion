@@ -121,7 +121,7 @@ def read_table(path: Path) -> pd.DataFrame:
         raise ValueError(f"expected {count} rows, found {len(table)}")
     if table.duplicated(key.split()).any():
         raise ValueError(f"duplicate rows for key {key}")
-    required = table.columns.difference(OPTIONAL.get(path.stem, set()))
+    required = table.columns.difference(list(OPTIONAL.get(path.stem, set())))
     missing = table[required].isna().any()
     if missing.any():
         raise ValueError(f"missing values in {', '.join(missing.index[missing])}")

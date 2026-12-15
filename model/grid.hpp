@@ -83,15 +83,20 @@ inline std::vector<Parameters> read_grid(const std::filesystem::path &inputs = "
         throw std::runtime_error("Cannot open grid.txt or split.txt");
     std::vector<Parameters> rows;
     Parameters p{};
-    while (in >> p.id) {
-        if (!(in >> p.lg >> p.mu >> p.mean >> p.cut >> p.cell))
+    while (in >> std::ws && !in.eof()) {
+        if (!(in >> p.id >> p.lg >> p.mu >> p.mean >> p.cut >> p.cell))
             throw std::runtime_error("Incomplete row in grid.txt");
+        if (!(std::isfinite(p.mu) && p.mu > 0 && std::isfinite(p.cell) && p.cell > 0))
+            throw std::runtime_error("Expected positive finite mu and cell size in grid.txt");
         if (!(splits >> p.Fsplit >> p.ssplit >> p.Gsplit >> p.sstop))
             throw std::runtime_error("Missing or incomplete row in split.txt");
         rows.push_back(p);
     }
-    if (rows.empty() || !in.eof())
+    if (rows.empty() || in.bad() || !in.eof())
         throw std::runtime_error("Invalid grid.txt");
+    splits >> std::ws;
+    if (splits.bad() || !splits.eof())
+        throw std::runtime_error("Unexpected trailing data in split.txt");
     return rows;
 }
 inline constexpr std::size_t no_event = std::numeric_limits<std::size_t>::max();
@@ -115,7 +120,10 @@ struct Domain {
     std::vector<Node> tree;
     std::vector<Accepted> events;
     Domain(double r, double spacing) : radius(r) {
-        depth = std::clamp((int)std::round(std::log2(2 * r / spacing)), 1, 6);
+        if (!(r > 0 && std::isfinite(2 * r) && spacing > 0 && std::isfinite(spacing)))
+            throw std::invalid_argument("Invalid grid radius or spacing");
+        const auto ratio = std::clamp(2 * r / spacing, 2., 64.);
+        depth = static_cast<int>(std::round(std::log2(ratio)));
         n = 1 << depth;
         width = 2 * r / n;
         cells.resize(static_cast<std::size_t>(n * n * n));
@@ -127,7 +135,11 @@ struct Domain {
         events.clear();
     }
     std::size_t cellid(int i, int j, int k) const { return static_cast<std::size_t>((k * n + j) * n + i); }
-    int index(double x) const { return std::clamp((int)((x + radius) / width), 0, n - 1); }
+    int index(double x) const {
+        if (!std::isfinite(x))
+            throw std::invalid_argument("Non-finite grid coordinate");
+        return static_cast<int>(std::clamp((x + radius) / width, 0., static_cast<double>(n - 1)));
+    }
     bool search(std::size_t node, int level, double cx, double cy, double cz, double half,
                 const Event &p) const {
         const Node &nd = tree[node];

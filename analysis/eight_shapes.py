@@ -10,10 +10,11 @@ import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
-if not __package__:  # Also support python analysis/eight_shapes.py
+if not TYPE_CHECKING and not __package__:  # Also support python analysis/eight_shapes.py
     from _checkout import source_package
 
     __package__ = source_package()
@@ -40,7 +41,7 @@ def simulate(
     out: Path, keys: list[str] | tuple[str, ...], workers: int, *, batches: int = 64, power: int = 17
 ) -> None:
     """Run independent Sobol batches and publish each completed shape as a single archive."""
-    if __package__ == "analysis":
+    if TYPE_CHECKING or __package__ == "analysis":
         from original.eight_shapes import estimate
     else:
         from ..original.eight_shapes import estimate
@@ -67,7 +68,7 @@ def simulate(
             with np.load(work / key / "geometry.npz") as saved:
                 g = dict(saved)
 
-            def one(i, key=key, g=g):
+            def one(i: int, key: str = key, g: dict[str, np.ndarray] = g) -> tuple[np.ndarray, np.ndarray]:
                 mu, v, u, empty, outside, inside, birth, arrival, distance, r, ref = estimate.spatial(
                     key, "uniform", i, power, work=work
                 )

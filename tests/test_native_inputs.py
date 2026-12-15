@@ -87,6 +87,43 @@ class LookupTests(unittest.TestCase):
             self.assertEqual(saved.read_bytes(), b"old")
             self.assertEqual(set(work.iterdir()), {saved, exe})
 
+    def test_grid_rejects_bad_rows_before_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            exe = compile_driver(ROOT / "original/olson_grid/simulate.cpp", work)
+            subprocess.run([sys.executable, ROOT / "original/olson_grid/prepare.py"], cwd=work, check=True)
+            grid, splits = work / "grid.txt", work / "split.txt"
+            row, split = grid.read_text().splitlines()[0], splits.read_text().splitlines()[0]
+            target = work / "sample.bin"
+            target.write_bytes(b"old")
+            invalid = [(row, split + "\n" + extra) for extra in (split, "junk", "1")]
+            invalid.extend([(row, ""), (row + "\n1", split), (row + "\n99999999999", split)])
+            for index in (2, 5):
+                for value in ("0", "-1", "nan", "inf"):
+                    fields = row.split()
+                    fields[index] = value
+                    invalid.append((" ".join(fields), split))
+            for bad_row, bad_split in invalid:
+                with self.subTest(row=bad_row, split=bad_split):
+                    grid.write_text(bad_row)
+                    splits.write_text(bad_split)
+                    run = subprocess.run(
+                        [exe, "grid", "0", "1", "9", target], cwd=work, capture_output=True, timeout=5
+                    )
+                    self.assertEqual(run.returncode, 2, run.stderr)
+                    self.assertRegex(run.stderr, rb"(grid|split)\.txt")
+                    self.assertEqual(target.read_bytes(), b"old")
+
+    def test_probe_rejects_invalid_sample_and_arm_ranges(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            exe = compile_driver(ROOT / "model/probe.cpp", work)
+            for args in (("0", "0", "1"), ("-1", "0", "1"), ("1", "2", "1"), ("1", "0", "8")):
+                with self.subTest(args=args):
+                    run = subprocess.run([exe, "0", *args], cwd=work, capture_output=True)
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn(b"Invalid batch, sample size or arm range", run.stderr)
+
     def test_atomic_grid_replacement(self):
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
