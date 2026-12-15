@@ -28,8 +28,8 @@ def conformal_floor(i: int) -> int:
     return math.isqrt(numerator // (polynomial * HUBBLE_TIME.denominator**2))
 
 
-def enclosed_fractions() -> tuple[int, Fraction, Fraction]:
-    """Enclose the late threshold and lower-bound the two intensity fractions."""
+def grid_bounds() -> tuple[list[int], list[int], list[int], list[int]]:
+    """Enclose cosmic time and conformal lookback radius on the scale-factor grid."""
     n = CELLS
     d = [conformal_floor(i) for i in range(n + 1)]
     # dη/da decreases. Multiply lower and upper increments by the respective
@@ -43,6 +43,13 @@ def enclosed_fractions() -> tuple[int, Fraction, Fraction]:
         low_radius[i] = low_radius[i + 1] + d[i + 1]
         high_radius[i] = high_radius[i + 1] + d[i] + 1
 
+    return low_time, high_time, low_radius, high_radius
+
+
+def enclosed_fractions() -> tuple[int, Fraction, Fraction]:
+    """Enclose the late threshold and lower-bound the two intensity fractions."""
+    n = CELLS
+    low_time, high_time, low_radius, high_radius = grid_bounds()
     # The common factors in h(t) and the comoving ball volume cancel.
     # Differences within each cumulative array recover its own cell bounds.
     lower = [max(0, low_time[i] - 5 * SCALE) ** 5 * (low_time[i + 1] - low_time[i]) for i in range(n)]

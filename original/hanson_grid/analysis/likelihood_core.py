@@ -1,4 +1,9 @@
-"""Retained simulation likelihoods and analytic per-history q integrals."""
+"""Retained quadrature inputs and analytic per-history q integrals.
+
+For mu >= 10, the first positive q bin can miss rare low-count histories.
+Only use its raw contribution within aggregate integrals. The public
+analysis/fixed.py marks these individual estimates as unresolved.
+"""
 
 from pathlib import Path
 from functools import cache

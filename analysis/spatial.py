@@ -6,12 +6,16 @@ The saved outputs are sufficient statistics summed within random scrambles.
 """
 
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from functools import partial
+from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -132,6 +136,24 @@ def save_sample(target: Path, saved: dict[str, int | np.ndarray]) -> None:
         staged.replace(target)
 
 
+@contextmanager
+def sample_archive(path: Path, family: str) -> Iterator[np.lib.npyio.NpzFile]:
+    """Accept labeled simulations or byte-identical copies of the original archives."""
+    identity = f"{family}/{path.stem}"
+    payload = path.read_bytes()
+    with np.load(BytesIO(payload), allow_pickle=False) as archive:
+        if "sample_identity" in archive:
+            if archive["sample_identity"].item() != identity:
+                raise ValueError(f"{path.name}: expected sample identity {identity}")
+        else:
+            # The bundled archives predate the shape label. Compare the exact
+            # bytes that we read, including for archives in a copied cache.
+            hashes = (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+            if f"{hashlib.sha256(payload).hexdigest()}  data/{identity}.npz" not in hashes:
+                raise ValueError(f"{path.name}: unverified {identity} sample. Regenerate with --simulate.")
+        yield archive
+
+
 def simulate(
     cache: Path, shapes: list[str] | tuple[str, ...], batches: int, power: int, workers: int
 ) -> None:
@@ -146,7 +168,11 @@ def simulate(
             model_geometry.prepare(BY_KEY[shape], work / shape)
             with np.load(work / shape / "geometry.npz") as d:
                 geometry = dict(d)
-            saved: dict[str, int | np.ndarray] = {"batches": batches, "power": power}
+            saved: dict[str, int | np.ndarray] = {
+                "batches": batches,
+                "power": power,
+                "sample_identity": np.array(f"spatial/{shape}"),
+            }
             for mode in speed_modes(shape):
                 draw = partial(batch, work, shape, mode, power=power, geometry=geometry)
                 with ThreadPoolExecutor(workers) as pool:
@@ -178,10 +204,14 @@ def replay_main(reference: Path, scratch: Path) -> tuple[Path, int]:
     simulate(scratch, MAIN, batches=32, power=15, workers=4)
     identical = True
     for shape in MAIN:
-        with np.load(reference / (shape + ".npz")) as old, np.load(scratch / (shape + ".npz")) as new:
-            if set(old.files) != set(new.files):
+        with (
+            sample_archive(reference / (shape + ".npz"), "spatial") as old,
+            sample_archive(scratch / (shape + ".npz"), "spatial") as new,
+        ):
+            arrays = set(old.files) - {"sample_identity"}
+            if arrays != set(new.files) - {"sample_identity"}:
                 raise ValueError(f"Spatial replay failed for {shape}.npz: array names differ.")
-            for key in old.files:
+            for key in sorted(arrays):
                 a, b = old[key], new[key]
                 if not arrays_match(a, b):
                     raise ValueError(
@@ -205,7 +235,7 @@ def summarize(cache: Path, output: Path) -> None:
     outcomes: list[tuple[str, str, str, str, int, float]] = []
     speeds, occupancy, medians, qv, speed_tail = [], [], [], [], []
     for shape in SHAPES:
-        with np.load(cache / (shape + ".npz")) as data:
+        with sample_archive(cache / (shape + ".npz"), "spatial") as data:
             modes = speed_modes(shape)
             saved = {key.removeprefix("moments_") for key in data.files if key.startswith("moments_")}
             if missing := set(modes) - saved:

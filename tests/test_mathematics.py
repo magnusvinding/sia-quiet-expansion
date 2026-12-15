@@ -14,9 +14,9 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 
-from analysis import occupancy_bound, rebuild_full
+from analysis import occupancy_bound, rare_bin_bound, rebuild_full
 from analysis.common import ROOT
-from analysis.fixed import INTERVALS, history_bins
+from analysis.fixed import INTERVALS, history_bins, likelihood
 from model import geometry
 from original.full_posterior.quantile_inversion import (
     fit_quantile,
@@ -52,6 +52,17 @@ class TestForwardSimulation(unittest.TestCase):
 
 
 class TestNumericalMethods(unittest.TestCase):
+    def test_low_q_certificate_excludes_old_hanson_cell(self):
+        lower, upper = rare_bin_bound.certify()
+        self.assertGreater(lower, 1.5e-38)
+        self.assertLess(upper, 0.00024)
+        self.assertGreater(lower, 5.286568431465974e-42)
+        for shape in ("hanson", "olson", "cook"):
+            bins = likelihood(shape)(np.array([0.0, 1.0, 2.0, 3.0]))
+            self.assertTrue(np.isfinite(bins[0]).all())
+            self.assertTrue(np.isnan(bins[1:, 0]).all())
+            self.assertTrue(np.isfinite(bins[:, 1:]).all())
+
     def test_per_history_q_integrals_across_drivers(self):
         # The archived drivers are staged as independent scripts. Keep their
         # distinct derivative and curvature formulas under a common check.

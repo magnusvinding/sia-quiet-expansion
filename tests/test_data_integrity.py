@@ -421,6 +421,7 @@ class DataIntegrityTests(unittest.TestCase):
     def test_backup_cannot_enter_staged_archive(self):
         source = self.work / "original/cook_grid"
         (source / "runs").mkdir(parents=True)
+        shutil.copyfile(ROOT / "original/grid_batches.py", source.parent / "grid_batches.py")
         (source / "runs/first_13_0_backup.csv").write_text("old", encoding="utf-8")
         with zipfile.ZipFile(source / "histories.zip", "w") as archive:
             archive.writestr("runs/first_13_0.csv", "new")

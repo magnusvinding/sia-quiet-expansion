@@ -114,8 +114,12 @@ def olson_kernel() -> Kernel:
     return evaluate
 
 
-def likelihood(shape: str) -> Kernel:
-    """Return the q-bin integrals at each requested log₁₀ μ, including the low-rate continuation."""
+def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
+    """Return q-bin integrals, marking the unresolved low-q tail as NaN.
+
+    Only aggregate integration uses the raw weights, whose sum is fitted
+    separately. Individual estimates there can miss rare launch histories.
+    """
     if shape == "hanson":
         orig = hanson.Integrands()
 
@@ -142,6 +146,8 @@ def likelihood(shape: str) -> Kernel:
         mu = 10.0 ** y[low]
         result[low] = poisson_bins(mu) + mu[:, None] ** 2 * correction
         result[~low] = regular(y[~low])
+        if not for_integration:
+            result[y >= 1, 0] = np.nan
         return result
 
     return evaluate
@@ -237,7 +243,7 @@ def summarize(output: Path) -> None:
     fixed_joint = []
     prior_rows = []
     for shape in MAIN:
-        g = likelihood(shape)(y)
+        g = likelihood(shape, for_integration=True)(y)
         outside = outside_q_integrals(shape, y)
         for prior in PRIORS:
             fixed_weights = dy[fixed] * prior_density(y[fixed], prior) * mu[fixed]
@@ -332,7 +338,14 @@ def summarize(output: Path) -> None:
             ["mu_prior", "log10_mu_lower", "log10_mu_upper", "prior_percent"],
         ),
     ):
-        pd.DataFrame(rows, columns=columns).to_csv(output / (name + ".csv"), index=False)
+        table = pd.DataFrame(rows, columns=columns)
+        if name == "fixed_q_mu_joint":
+            # Ordinary histories can miss even the single-launch contribution.
+            # Suppress the affected decade estimates, leaving the q=0 atom intact.
+            rare = (~table.q_atom) & (table.q_upper == 0.1) & (table.log10_mu_lower >= 1)
+            table["unresolved"] = rare
+            table.loc[rare, "posterior_percent"] = np.nan
+        table.to_csv(output / (name + ".csv"), index=False)
     qprior = []
     for qp, eps in Q_PRIORS.items():
         qprior.append((qp, True, 0, 0, 100 * (1 - eps)))

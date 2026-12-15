@@ -2,10 +2,22 @@
 import concurrent.futures
 import os
 from pathlib import Path
-import subprocess
+import sys
 import time
 
 import numpy as np
+
+if __package__:
+    from ..grid_batches import read_grid, run_batch
+else:
+    # Standalone commands run from the historical driver directory.
+    here = Path(__file__).resolve().parent
+    sys.path.insert(0, str(here if (here / "grid_batches.py").is_file() else here.parent))
+    try:
+        from grid_batches import read_grid, run_batch
+    finally:
+        sys.path.pop(0)
+
 
 ROOT = Path(__file__).resolve().parent
 
@@ -32,7 +44,7 @@ def size(logmu):
 
 def tasks():
     all_tasks = []
-    for index, lg, *_ in np.loadtxt(ROOT/'grid.txt'):
+    for index, lg, *_ in read_grid(ROOT):
         index = int(index)
         for batch, n in enumerate(np.full(8,size(float(lg))//8)+
                                   (np.arange(8)<size(float(lg))%8)):
@@ -51,16 +63,7 @@ def tasks():
 
 def run_task(task):
     mode, i, n, b, seed = task
-    out = ROOT/f'runs/{mode}_{i:03d}_{b:02d}.bin'
-    if not out.exists() or out.stat().st_size!=4*n:
-        out.parent.mkdir(exist_ok=True)
-        partial = out.with_suffix('.partial')
-        executable = ROOT / ("simulate.exe" if os.name == "nt" else "simulate")
-        subprocess.run([str(executable),mode,str(i),str(n),str(seed),str(partial)],
-                       cwd=ROOT,check=True)
-        if partial.stat().st_size!=4*n:
-            raise ValueError(f'Incomplete {out.name}')
-        partial.replace(out)
+    run_batch(ROOT, mode, i, n, seed, b)
     return mode, i
 
 

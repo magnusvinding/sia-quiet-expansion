@@ -550,6 +550,10 @@ class StandaloneTests(unittest.TestCase):
                 # Import isolated copies so the archives, compilers and video assets are unavailable.
                 target = self.work / Path(module).name
                 target.write_bytes((ROOT / module).read_bytes())
+                if module == "original/olson_grid/run_all.py":
+                    (self.work / "grid_batches.py").write_bytes(
+                        (ROOT / "original/grid_batches.py").read_bytes()
+                    )
                 here = Path.cwd()
                 try:
                     runpy.run_path(str(target))

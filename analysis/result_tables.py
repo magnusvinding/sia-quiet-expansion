@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from .common import MAIN, ROOT
-from .joint_bins import Q_BINS, Y_EDGES
+from .joint_bins import Q_BINS, Y_EDGES, check_mu_resolution
 
 # These are prescribed intervals. Near q=1 even a small relative tolerance
 # on an endpoint can hide a substantial change in the width of the bin.
@@ -90,6 +90,7 @@ for shape in MAIN:
 # Some rows report a bound or use an analytic endpoint instead of a point
 # estimate and standard error. Power-law shapes have no finite peak.
 OPTIONAL = {
+    "fixed_q_mu_joint": {"posterior_percent"},
     "shape_constants": {"peak_Gyr", "peak_over_today"},
     "hanson_fixed_occupancy": {"ln_outside_probability_or_upper"},
     "hanson_point_weights": {
@@ -159,6 +160,8 @@ def read_table(path: Path) -> pd.DataFrame:
             values = values[~((values == -np.inf) & (table.q.to_numpy() == 0))]
         if np.isinf(values).any():
             raise ValueError(f"infinite value in {col}")
+    if path.stem == "fixed_q_mu_joint":
+        check_mu_resolution(table)
     if path.stem == "cook_point_weights":
         se = table["relative_MC_SE"]
         bounds = table["weight_status"] == "bounded below reporting threshold"

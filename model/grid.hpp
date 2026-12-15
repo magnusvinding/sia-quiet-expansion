@@ -87,8 +87,13 @@ inline std::vector<Parameters> read_grid(const std::filesystem::path &inputs = "
     while (in >> std::ws && !in.eof()) {
         if (!(in >> p.id >> p.lg >> p.mu >> p.mean >> p.cut >> p.cell))
             throw std::runtime_error("Incomplete row in grid.txt");
+        if (p.id < 0 || static_cast<std::size_t>(p.id) != rows.size())
+            throw std::runtime_error("Row IDs in grid.txt must start at zero and follow row order");
         if (!(std::isfinite(p.mu) && p.mu > 0 && std::isfinite(p.cell) && p.cell > 0))
             throw std::runtime_error("Expected positive finite mu and cell size in grid.txt");
+        if (!(std::isfinite(p.lg) && std::abs(std::log10(p.mu) - p.lg) < 1e-12 &&
+              (rows.empty() || p.lg > rows.back().lg)))
+            throw std::runtime_error("Inconsistent or out-of-order abundance in grid.txt");
         if (!(splits >> p.Fsplit >> p.ssplit >> p.Gsplit >> p.sstop))
             throw std::runtime_error("Missing or incomplete row in split.txt");
         rows.push_back(p);

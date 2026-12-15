@@ -1,12 +1,23 @@
 import concurrent.futures as futures
 from pathlib import Path
-import os
-import subprocess
+import sys
 import numpy as np
+
+if __package__:
+    from ..grid_batches import read_grid, run_batch
+else:
+    # Standalone commands run from the historical driver directory.
+    here = Path(__file__).resolve().parent
+    sys.path.insert(0, str(here if (here / "grid_batches.py").is_file() else here.parent))
+    try:
+        from grid_batches import read_grid, run_batch
+    finally:
+        sys.path.pop(0)
+
 
 def jobs():
     tasks=[]
-    grid=np.loadtxt('grid.txt')
+    grid=read_grid(Path.cwd())
     for ii,lg,*_ in grid:
         i=int(ii); decade=lg==int(lg)
         if lg<=2: amount=150000 if decade else 60000
@@ -28,10 +39,7 @@ def jobs():
 
 def run(task):
     mode,i,n,seed,b=task
-    path=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')
-    if not path.exists() or path.stat().st_size!=n*4:
-        executable = Path.cwd() / ("simulate.exe" if os.name == "nt" else "simulate")
-        subprocess.run([executable,mode,str(i),str(n),str(seed),str(path)],check=True)
+    run_batch(Path.cwd(), mode, i, n, seed, b)
     return mode,i,b
 if __name__=='__main__':
     Path('runs').mkdir(exist_ok=True)
