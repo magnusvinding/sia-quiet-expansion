@@ -1,6 +1,7 @@
 """Regression checks for the separately published calculations and video CLIs."""
 
 import csv
+import ctypes
 import gc
 import io
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -71,6 +73,24 @@ class StandaloneTests(unittest.TestCase):
                 printed = subprocess.check_output([sys.executable, script], cwd=work, env=env)
                 self.assertIn("Prior over μ₀", printed.decode("utf-8"))
                 self.assertIn("Prior over μ₀", (work / report).read_text(encoding="utf-8"))
+
+    def test_redirected_hanson_report_uses_utf8(self):
+        source = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
+        run = self.work / "shifted"
+        run.mkdir()
+        for name in ("make_report.py", "results.json"):
+            shutil.copyfile(source / name, run / name)
+        printed = subprocess.check_output(
+            [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning", "make_report.py"],
+            cwd=run,
+            env=dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp1252:strict"),
+        )
+        markdown = (run / "tables.md").read_text(encoding="utf-8")
+        page = (self.work / "sia-shifted-first-run-tables.html").read_text(encoding="utf-8")
+        self.assertEqual(printed.decode("utf-8").splitlines(), (markdown + "\n").splitlines())
+        for text in (markdown, page):
+            self.assertIn("μ", text)
+            self.assertIn("†", text)
 
     def test_copies_in_standalone_production_directories_match(self):
         # The isolated run directories carry copies so that they can be staged independently.
@@ -280,6 +300,39 @@ class StandaloneTests(unittest.TestCase):
         ):
             with self.subTest(source=source):
                 self.assertTrue(callable(getattr(build(source), function)))
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which(os.getenv("CC") or "cc"), "C compiler required")
+    def test_video_cone_seeds_are_independent_across_threads(self):
+        from videos.simcore import build, dp, ip
+
+        draw = build("conemc").cone_mc
+        integer, real = ctypes.c_int, ctypes.c_double
+        draw.argtypes = [integer, integer, ip, ctypes.c_uint64, integer, dp, real, real, ip]
+        counts = np.arange(1024, dtype=np.int32) % 64
+        times = np.linspace(0, 1, 1001)
+
+        def sample(seed):
+            output = np.empty_like(counts)
+            code = draw(
+                2 + seed % 2,
+                len(counts),
+                counts.ctypes.data_as(ip),
+                seed,
+                len(times),
+                times.ctypes.data_as(dp),
+                1.0,
+                0.5,
+                output.ctypes.data_as(ip),
+            )
+            self.assertEqual(code, 0)
+            return output
+
+        seeds = range(8)
+        expected = list(map(sample, seeds))
+        self.assertFalse(np.array_equal(expected[0], expected[2]))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for baseline, concurrent in zip(expected, pool.map(sample, seeds), strict=True):
+                np.testing.assert_array_equal(baseline, concurrent)
 
     def test_imports_do_not_start_simulations_or_require_local_run_files(self):
         for module in (

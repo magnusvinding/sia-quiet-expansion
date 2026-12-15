@@ -2,21 +2,20 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <math.h>
-static uint64_t s[2];
 static inline uint64_t rotl(uint64_t x, int k) {
     return (x << k) | (x >> (64 - k));
 }
-static inline uint64_t nxt(void) {
+static inline uint64_t nxt(uint64_t s[2]) {
     uint64_t s0 = s[0], s1 = s[1], r = s0 + s1;
     s1 ^= s0;
     s[0] = rotl(s0, 55) ^ s1 ^ (s1 << 14);
     s[1] = rotl(s1, 36);
     return r;
 }
-static inline double U(void) {
-    return (nxt() >> 11) * (1.0 / 9007199254740992.0);
+static inline double U(uint64_t s[2]) {
+    return (nxt(s) >> 11) * (1.0 / 9007199254740992.0);
 }
-static void seedrng(uint64_t x) {
+static void seedrng(uint64_t s[2], uint64_t x) {
     for (int i = 0; i < 2; i++) {
         x += 0x9E3779B97F4A7C15ULL;
         uint64_t z = x;
@@ -34,11 +33,19 @@ static int cmp(const void *a, const void *b) {
 }
 int cone_mc(int dim, int nreal, const int *N, uint64_t seed, int ncdf, const double *uinv, double u0,
             double v, int *Kout) {
-    seedrng(seed);
+    if ((dim != 2 && dim != 3) || nreal < 0 || ncdf < 2)
+        return -1;
+    uint64_t state[2];
+    seedrng(state, seed);
     int maxN = 0;
-    for (int r = 0; r < nreal; r++)
+    for (int r = 0; r < nreal; r++) {
+        if (N[r] < 0)
+            return -1;
         if (N[r] > maxN)
             maxN = N[r];
+    }
+    if ((size_t)maxN + 1 > SIZE_MAX / sizeof(P))
+        return -1;
     P *p = malloc(sizeof(P) * ((size_t)maxN + 1));
     P *L = malloc(sizeof(P) * ((size_t)maxN + 1));
     if (!p || !L) {
@@ -50,7 +57,7 @@ int cone_mc(int dim, int nreal, const int *N, uint64_t seed, int ncdf, const dou
     for (int r = 0; r < nreal; r++) {
         int n = N[r];
         for (int i = 0; i < n; i++) {
-            double f = U() * (ncdf - 1);
+            double f = U(state) * (ncdf - 1);
             int k = (int)f;
             if (k >= ncdf - 1)
                 k = ncdf - 2;
@@ -60,14 +67,14 @@ int cone_mc(int dim, int nreal, const int *N, uint64_t seed, int ncdf, const dou
             double x, y, z = 0;
             if (dim == 3) {
                 do {
-                    x = 2 * U() - 1;
-                    y = 2 * U() - 1;
-                    z = 2 * U() - 1;
+                    x = 2 * U(state) - 1;
+                    y = 2 * U(state) - 1;
+                    z = 2 * U(state) - 1;
                 } while (x * x + y * y + z * z > 1.0);
             } else {
                 do {
-                    x = 2 * U() - 1;
-                    y = 2 * U() - 1;
+                    x = 2 * U(state) - 1;
+                    y = 2 * U(state) - 1;
                 } while (x * x + y * y > 1.0);
             }
             p[i].u = u;

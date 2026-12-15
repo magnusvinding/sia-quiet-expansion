@@ -348,7 +348,7 @@ def main(argv=None):
         if vis.any():
             mask = np.zeros((P1, P1), np.uint8)
             a = np.minimum(1.0, age[vis] / 0.02) * np.clip((LIFE - age[vis]) / (0.4 * LIFE), 0, 1)
-            for x, y, aa in zip(e["px"][vis], e["py"][vis], a):
+            for x, y, aa in zip(e["px"][vis], e["py"][vis], a, strict=True):
                 cv2.circle(
                     mask,
                     (int(round(x * 8)), int(round(y * 8))),
@@ -363,12 +363,12 @@ def main(argv=None):
         # every marker of a kind has one fixed size
         for kind, col, r0 in ((1, C["quiet_edge"], 4.2), (2, C["grabby_edge"], 5.6)):
             sel = (e["kind"] == kind) & (age >= 0)
-            for x, y in zip(e["px"][sel], e["py"][sel]):
+            for x, y in zip(e["px"][sel], e["py"][sel], strict=True):
                 c_ = (int(round(x * 8)), int(round(y * 8)))
                 cv2.circle(out, c_, int(round((r0 + 1.7) * 8)), C["white"], -1, cv2.LINE_AA, 3)
                 cv2.circle(out, c_, int(round(r0 * 8)), col, -1, cv2.LINE_AA, 3)
         selp = (e["kind"] == 3) & (age >= 0)
-        for x, y in zip(e["px"][selp], e["py"][selp]):
+        for x, y in zip(e["px"][selp], e["py"][selp], strict=True):
             c_ = (int(round(x * 8)), int(round(y * 8)))
             cv2.circle(out, c_, int(round((5.6 + 1.8) * 8)), C["white"], -1, cv2.LINE_AA, 3)
             cv2.circle(out, c_, int(round(5.6 * 8)), C["grabby_edge"], 2, cv2.LINE_AA, 3)
@@ -398,7 +398,7 @@ def main(argv=None):
                     arr,
                     (LEG_X, y + 2),
                     (LEG_X + 36, y + 30),
-                    tuple(int(round(0.64 * b + 0.36 * g_)) for b, g_ in zip(C["bg"], C["grabby"])),
+                    tuple(int(round(0.64 * b + 0.36 * g_)) for b, g_ in zip(C["bg"], C["grabby"], strict=True)),
                     -1,
                 )
                 cv2.line(arr, (LEG_X, y + 2), (LEG_X, y + 30), C["light"], 3)

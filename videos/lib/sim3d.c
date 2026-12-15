@@ -1,12 +1,14 @@
 
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 /* 3D first-come expansion among points sorted by time (u = conformal time). A point launches unless an earlier
    launch has already reached it: |xi-xj| <= v (ui-uj). Launches are kept in a uniform hash grid. */
 int sim3d(int n,const float*x,const float*y,const float*z,const double*u,double v,
           double xmin,double ymin,double zmin,double g,int nx,int ny,int nz,int*head,int*nxt,int maxL,int*Lidx){
-  long ncell=(long)nx*ny*nz; for(long c=0;c<ncell;c++)head[c]=-1;
+  if(n<0 || !(g>0) || nx<=0 || ny<=0 || nz<=0 || (size_t)nx>SIZE_MAX/ny/nz/sizeof(*head))return -1;
+  size_t ncell=(size_t)nx*ny*nz; for(size_t c=0;c<ncell;c++)head[c]=-1;
   int nL=0; double umin=0,v2=v*v,ig=1.0/g;
   for(int i=0;i<n;i++){
     double xi=x[i],yi=y[i],zi=z[i],ui=u[i];
@@ -28,7 +30,7 @@ int sim3d(int n,const float*x,const float*y,const float*z,const double*u,double 
         if(pass==0){ a0=cx-1<X0?X0:cx-1; a1=cx+1>X1?X1:cx+1; b0=cy-1<Y0?Y0:cy-1; b1=cy+1>Y1?Y1:cy+1; c0=cz-1<Z0?Z0:cz-1; c1=cz+1>Z1?Z1:cz+1; }
         else { if(rc<=1)break; a0=X0;a1=X1;b0=Y0;b1=Y1;c0=Z0;c1=Z1; }
         for(int kz=c0;kz<=c1&&!blocked;kz++) for(int ky=b0;ky<=b1&&!blocked;ky++){
-          long base=((long)kz*ny+ky)*nx;
+          size_t base=((size_t)kz*ny+ky)*nx;
           int inner=(pass==1&&kz>=cz-1&&kz<=cz+1&&ky>=cy-1&&ky<=cy+1);
           for(int kx=a0;kx<=a1;kx++){
             if(inner&&kx>=cx-1&&kx<=cx+1)continue;
@@ -44,7 +46,7 @@ int sim3d(int n,const float*x,const float*y,const float*z,const double*u,double 
     if(!blocked){
       if(nL>=maxL)return -1;
       if(nL==0)umin=ui;
-      long c=((long)cz*ny+cy)*nx+cx; nxt[i]=head[c]; head[c]=i; Lidx[nL++]=i;
+      size_t c=((size_t)cz*ny+cy)*nx+cx; nxt[i]=head[c]; head[c]=i; Lidx[nL++]=i;
     }
   }
   return nL;
@@ -53,7 +55,8 @@ int sim3d(int n,const float*x,const float*y,const float*z,const double*u,double 
    rho_j = v (uF - u_j), where uF is a time by which space is certainly full (or today). */
 void raster(int nL,const int*Lidx,const float*x,const float*y,const float*z,const double*u,double v,double uF,double u0,
             int npx,double W,float*Tb,int*own){
-  long np2=(long)npx*npx; for(long k=0;k<np2;k++){Tb[k]=1e30f;own[k]=-1;}
+  if(npx<=0 || (size_t)npx>SIZE_MAX/npx/sizeof(*Tb) || (size_t)npx>SIZE_MAX/npx/sizeof(*own))return;
+  size_t np2=(size_t)npx*npx; for(size_t k=0;k<np2;k++){Tb[k]=1e30f;own[k]=-1;}
   double s=npx/W,iv=1.0/v,h=W/2;
   for(int a=0;a<nL;a++){
     int j=Lidx[a]; double uj=u[j],rho=v*(uF-uj); if(rho<=0)continue;
@@ -68,7 +71,7 @@ void raster(int nL,const int*Lidx,const float*x,const float*y,const float*z,cons
     double z2=zj*zj,rho2=rho*rho;
     for(int iy=iy0;iy<=iy1;iy++){
       double dy=(-h+(iy+0.5)/s)-yj,c=dy*dy+z2; if(c>rho2)continue;
-      float*tb=Tb+(long)iy*npx; int*ow=own+(long)iy*npx;
+      float*tb=Tb+(size_t)iy*npx; int*ow=own+(size_t)iy*npx;
       for(int ix=ix0;ix<=ix1;ix++){
         double dx=(-h+(ix+0.5)/s)-xj,d2=dx*dx+c; if(d2>rho2)continue;
         float T=(float)(uj+sqrt(d2)*iv);
@@ -76,19 +79,20 @@ void raster(int nL,const int*Lidx,const float*x,const float*y,const float*z,cons
       }
     }
   }
-  float u0f=(float)u0; for(long k=0;k<np2;k++) if(Tb[k]>u0f)own[k]=-1;
+  float u0f=(float)u0; for(size_t k=0;k<np2;k++) if(Tb[k]>u0f)own[k]=-1;
 }
 /* colours: pal[0]=unclaimed, [1]=territory launched in O's past light cone, [2]=other territory,
    [3]=line between territories, [4]=outline of in-cone territory against unclaimed space, [5]=same for other territory */
 void colorize(int npx,const int*own,const unsigned char*flag,const unsigned char*pal,unsigned char*rgb){
+  if(npx<=0 || (size_t)npx>SIZE_MAX/npx/sizeof(*own) || (size_t)npx>SIZE_MAX/npx/3)return;
   for(int iy=0;iy<npx;iy++)for(int ix=0;ix<npx;ix++){
-    long k=(long)iy*npx+ix; int o=own[k]; int diff=0,un=0;
+    size_t k=(size_t)iy*npx+ix; int o=own[k]; int diff=0,un=0;
     for(int d=1;d<=2;d++){
       int nb[4]; int m=0;
       if(ix-d>=0)nb[m++]=own[k-d];
       if(ix+d<npx)nb[m++]=own[k+d];
-      if(iy-d>=0)nb[m++]=own[k-(long)d*npx];
-      if(iy+d<npx)nb[m++]=own[k+(long)d*npx];
+      if(iy-d>=0)nb[m++]=own[k-(size_t)d*npx];
+      if(iy+d<npx)nb[m++]=own[k+(size_t)d*npx];
       for(int q=0;q<m;q++){ if(nb[q]!=o){ if(d==1)diff=1; if(nb[q]<0||o<0)un=1; } }
     }
     int c;
