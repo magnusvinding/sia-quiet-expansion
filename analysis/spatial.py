@@ -15,16 +15,18 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
-os.environ["OMP_NUM_THREADS"] = "1"
+if __name__ == "__main__":
+    for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[var] = "1"
+
 import numpy as np
 import pandas as pd
 from scipy.stats import qmc
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/spatial.py
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/spatial.py
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .common import (
     BY_KEY,
@@ -122,11 +124,11 @@ def batch(
     return np.array(moments), np.array(vsq), np.array(quantiles)
 
 
-def save_sample(target: Path, saved: dict) -> None:
+def save_sample(target: Path, saved: dict[str, int | np.ndarray]) -> None:
     """Close the new archive before atomic replacement, including on Windows."""
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / target.name
-        np.savez_compressed(staged, **saved)
+        np.savez_compressed(staged, allow_pickle=False, **saved)
         staged.replace(target)
 
 

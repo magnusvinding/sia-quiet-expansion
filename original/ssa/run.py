@@ -10,8 +10,9 @@ from contextlib import contextmanager
 from functools import lru_cache, partial
 from pathlib import Path
 
-for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ[variable] = "1"
+if __name__ == "__main__":
+    for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[variable] = "1"
 
 import numpy as np
 from scipy.integrate import cumulative_simpson, solve_ivp
@@ -282,6 +283,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="quiet-ssa-") as directory:
         work = Path(directory)
         compile_sampler(ROOT / "model/spatial.cpp", executable_path(work, "spatial"))
+        # Initialize the shared Sobol direction numbers before workers start.
+        qmc.Sobol(7, scramble=False, bits=52, seed=1)
         for key in args.shapes:
             prepare(work, key)
             for speed in args.speeds:

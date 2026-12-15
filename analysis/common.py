@@ -17,7 +17,7 @@ from .paths import ROOT as ROOT
 from .paths import is_protected
 
 # Direct checkouts and installed distributions use the same analysis modules.
-if TYPE_CHECKING or __package__ == "analysis":
+if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
     from model import geometry, shapes
 else:
     from ..model import geometry, shapes
@@ -34,6 +34,7 @@ def replay_environment() -> dict[str, str]:
         **os.environ,
         "OPENBLAS_NUM_THREADS": "1",
         "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
         "PYTHONUTF8": "1",
         "PYTHONIOENCODING": "utf-8",
     }
@@ -44,6 +45,8 @@ def simulation_cache(parser: ArgumentParser, cache: Path | None, targets: Iterab
     if cache is None:
         parser.error("--simulate requires --cache, for example --cache fresh/run.")
     cache = cache.resolve()
+    if cache.exists() and not cache.is_dir():
+        parser.error(f"Expected a cache directory, found a file at {cache}")
     destinations = [cache] + [(cache / name).resolve() for name in targets]
     if any(is_protected(path) for path in destinations):
         parser.error("Choose a --cache outside the source, bundled data and reference results directories.")
@@ -91,7 +94,11 @@ SOFT_NORM = primitive(8.0) - primitive(-3.0)
 
 def prior_density(x: float | np.ndarray, prior: str) -> float | np.ndarray:
     """Density with respect to log₁₀ μ₀ on the supported interval."""
-    return np.ones_like(x) / 11 if prior == PRIORS[0] else ndtr(7 - x) / SOFT_NORM
+    if prior == PRIORS[0]:
+        return np.ones_like(x) / 11
+    if prior == PRIORS[1]:
+        return ndtr(7 - x) / SOFT_NORM
+    raise ValueError(f"Unknown emergence prior {prior!r}. Expected one of {PRIORS}.")
 
 
 def prior_tail(x: float | np.ndarray, prior: str) -> float | np.ndarray:
@@ -99,7 +106,9 @@ def prior_tail(x: float | np.ndarray, prior: str) -> float | np.ndarray:
     y = np.clip(x, -1.0, 10.0)
     if prior == PRIORS[0]:
         return (10 - y) / 11
-    return (primitive(7 - y) - primitive(-3.0)) / SOFT_NORM
+    if prior == PRIORS[1]:
+        return (primitive(7 - y) - primitive(-3.0)) / SOFT_NORM
+    raise ValueError(f"Unknown emergence prior {prior!r}. Expected one of {PRIORS}.")
 
 
 @cache

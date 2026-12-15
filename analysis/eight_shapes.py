@@ -11,12 +11,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
+if __name__ == "__main__":
+    for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[var] = "1"
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/eight_shapes.py
-    from _checkout import source_package
 
-    __package__ = source_package()
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/eight_shapes.py
+    from _checkout import source_spec
+
+    __spec__ = source_spec(__file__)
 
 import numpy as np
 import pandas as pd
@@ -40,7 +43,7 @@ def simulate(
     out: Path, keys: list[str] | tuple[str, ...], workers: int, *, batches: int = 64, power: int = 17
 ) -> None:
     """Run independent Sobol batches and publish each completed shape as a single archive."""
-    if TYPE_CHECKING or __package__ == "analysis":
+    if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
         from original.eight_shapes import estimate
     else:
         from ..original.eight_shapes import estimate
@@ -89,7 +92,7 @@ def simulate(
                 for h, m in pool.map(one, range(4400, 4400 + batches)):
                     hist += h
                     mom.append(m)
-            save_sample(out / (key + ".npz"), {"hist": hist, "moments": mom})
+            save_sample(out / (key + ".npz"), {"hist": hist, "moments": np.asarray(mom)})
             print("Original seed series finished for", key, flush=True)
 
 
@@ -134,6 +137,8 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, default=Path.cwd() / "reproduced")
     p.add_argument("--workers", type=int, default=4)
     a = p.parse_args()
+    if a.workers < 1:
+        p.error("--workers must be positive")
     if a.simulate:
         cache = simulation_cache(p, a.cache, (s + ".npz" for s in a.shapes))
         simulate(cache, a.shapes, a.workers)

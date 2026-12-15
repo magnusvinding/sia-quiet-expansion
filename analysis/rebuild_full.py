@@ -8,16 +8,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/rebuild_full.py
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/rebuild_full.py
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .common import (
     MAIN,
@@ -126,8 +127,11 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
     with tempfile.TemporaryDirectory(dir=cache.parent) as tmp:
         staged = Path(tmp) / args.shape
         staged.mkdir()
-        for name in cache_files(work):
-            if name.endswith(".npz"):
+        files = cache_files(work)
+        for name in files:
+            # Only the summary contains the full, intermediate group histograms.
+            # Preserve the sampler's exact geometry and the compact proxy groups.
+            if name == "summary.npz":
                 with np.load(work / name) as saved:
                     np.savez_compressed(
                         staged / name, **{k: saved[k] for k in saved.files if k != "group_hist"}
@@ -135,6 +139,9 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
             else:
                 shutil.copyfile(work / name, staged / name)
         schedule = json.loads((work / "draws/schedule.json").read_text(encoding="utf-8"))
+        hashes = {name: checksum(staged / name) for name in files}
+        if hashes["geometry.npz"] != schedule["inputs"].get("geometry.npz"):
+            raise ValueError("The sampled geometry changed before cache publication")
         metadata = {
             "format": 1,
             "shape": args.shape,
@@ -145,7 +152,7 @@ def publish_cache(work: Path, cache: Path, args: argparse.Namespace) -> None:
             "proposal_seeds": json.loads((work / "proposal_seeds.json").read_text(encoding="utf-8")),
             "sampler_inputs": schedule["inputs"],
             "source_sha256": source_checksums(work, args.shape),
-            "sha256": {name: checksum(staged / name) for name in cache_files(work)},
+            "sha256": hashes,
         }
         (staged / MANIFEST).write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         check_cache(staged, args.shape)
@@ -181,15 +188,15 @@ def invoke(directory: Path, *args: object, quiet: bool = False) -> None:
 def setup(directory: Path, shape: str) -> None:
     """Stage the historical scripts with the requested shape’s rate function."""
     for name, source in staged_scripts(shape).items():
-        shutil.copy(source, directory / name)
-    shutil.copy(ENGINE / "previous_uniform_speed.csv", directory / "previous_uniform_speed.csv")
+        shutil.copyfile(source, directory / name)
+    shutil.copyfile(ENGINE / "previous_uniform_speed.csv", directory / "previous_uniform_speed.csv")
 
 
 def replay(directory: Path, shape: str, source: Path, *, quiet: bool = False) -> None:
     """Recompute the realized counts and dates from the selected run in isolation."""
     setup(directory, shape)
     for name in cache_files(source):
-        shutil.copy(source / name, directory / name)
+        shutil.copyfile(source / name, directory / name)
     if (source / MANIFEST).is_file():
         shutil.copyfile(source / MANIFEST, directory / MANIFEST)
     check_cache(directory, shape, bundled=source in (DEFAULT_CACHE / shape, ENGINE))
@@ -217,8 +224,12 @@ def simulate(directory: Path, shape: str, args: argparse.Namespace) -> None:
     invoke(directory, "summarize.py")
     invoke(
         directory,
-        "-c",
-        f"from correct_quantiles import make_jobs; make_jobs({args.direct_batches}, {2**args.direct_power})",
+        "correct_quantiles.py",
+        "prepare",
+        "--batches",
+        args.direct_batches,
+        "--power",
+        args.direct_power,
     )
     invoke(
         directory,
@@ -354,8 +365,9 @@ def main() -> None:
         if args.work.is_relative_to(shape_cache) or shape_cache.is_relative_to(args.work):
             p.error(f"Choose a --work directory separate from the {args.shape} cache at {shape_cache}.")
         args.work.mkdir(parents=True, exist_ok=False)
-    with tempfile.TemporaryDirectory() as tmp:
-        work = args.work if args.work else Path(tmp)
+    work_context = nullcontext(args.work) if args.work else tempfile.TemporaryDirectory()
+    with work_context as tmp:
+        work = Path(tmp)
         if args.simulate:
             print(f"Writing {args.shape} data to {cache}", flush=True)
             simulate(work, args.shape, args)

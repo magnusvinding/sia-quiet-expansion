@@ -8,12 +8,13 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/compare_results.py
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/compare_results.py
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .common import ROOT
+from .paths import is_published
 from .result_tables import BIN_EDGES, LAYOUT, read_table
 
 
@@ -63,9 +64,10 @@ def compare_results(fresh: Path) -> None:
     baseline = ROOT / "replication_results"
     if not fresh.is_dir():
         raise ValueError(f"Results directory does not exist or is not a directory: {fresh}")
-    if fresh.samefile(baseline):
+    if fresh.samefile(baseline) or is_published(fresh):
         raise ValueError(
-            "Cannot compare the published directory with itself. Use reproduce.py --out reproduced."
+            "Cannot compare the published directory with itself or use bundled results as fresh output. "
+            "Use reproduce.py --out reproduced."
         )
     failures = []
     for name in LAYOUT:

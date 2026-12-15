@@ -1,9 +1,14 @@
 """Regression checks for the probability bounds and the numerical inversions."""
 
+import runpy
+import sys
 import tempfile
 import unittest
+from contextlib import chdir
+from decimal import Decimal, localcontext
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 import numpy as np
@@ -11,6 +16,7 @@ import pandas as pd
 
 from analysis import occupancy_bound, rebuild_full
 from analysis.common import ROOT
+from analysis.fixed import INTERVALS, history_bins
 from model import geometry
 from original.full_posterior.quantile_inversion import (
     fit_quantile,
@@ -21,6 +27,43 @@ from original.full_posterior.quantile_inversion import (
 
 
 class TestNumericalMethods(unittest.TestCase):
+    def test_per_history_q_integrals_across_drivers(self):
+        # The archived drivers are staged as independent scripts. Keep their
+        # distinct derivative and curvature formulas under a common check.
+        def load_kernel(script, name):
+            path = ROOT / "original" / script
+            with (
+                chdir(path.parent),
+                patch.object(sys, "path", [str(path.parent), *sys.path]),
+                patch.dict(sys.modules),
+            ):
+                return runpy.run_path(str(path))[name]
+
+        cook = load_kernel("cook_grid/analyze.py", "qkernel")
+        speed = load_kernel("hanson_speed/qv_calculate.py", "qfunction")
+        counts = np.array([0.0, 1.0, 3.0, 15.2, 100.0, 1000.0, 10000.0, 302389.0, 1e6])
+        values, slopes = history_bins(counts)
+        for i, (low, high) in enumerate(INTERVALS):
+            with localcontext() as context:
+                context.prec = 55
+                a, b = Decimal(float(low)), Decimal(float(high))
+                expected = []
+                for k in counts:
+                    n = Decimal(float(k)) + 1
+                    weight = (b**n - a**n) / n
+                    slope = (b**n * b.ln() - (a**n * a.ln() if a else 0) - weight) / n
+                    expected.append((float(weight), float(slope)))
+            weights, derivatives = np.array(expected).T
+            for name, result in (
+                ("fixed", (values[:, i], slopes[:, i])),
+                ("cook", cook(counts, low, high)),
+                ("speed", speed(counts, low, high)),
+            ):
+                with self.subTest(driver=name, low=low, high=high):
+                    np.testing.assert_allclose(result[0], weights, rtol=2e-10, atol=1e-300)
+                    # Near q=1 the analytic derivative subtracts nearly equal terms.
+                    np.testing.assert_allclose(result[1], derivatives, rtol=2e-10, atol=2e-16)
+
     def test_exact_occupation_certificate(self):
         self.assertEqual(occupancy_bound.LIMITS, ((400, 5), (1000, 29), (10000, 382)))
         self.assertAlmostEqual(float(occupancy_bound.HUBBLE_TIME) * geometry.H0, 1)

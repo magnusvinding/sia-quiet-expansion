@@ -179,10 +179,14 @@ def estimate_quantiles():
     draws = read_draws(ROOT / "spatial_draws.txt", jobs, G["t"])
     targets = jobs.groupby(["j", "metric", "ip"]).target.first()
     extra = 0.
-    if (ROOT / "tail_draws.txt").is_file():
+    supplements = ("tail_draws.txt", "broad_draws.txt")
+    present = [name for name in supplements if (ROOT / name).is_file()]
+    if present and len(present) != len(supplements):
+        raise ValueError("Both tail_draws.txt and broad_draws.txt are required for Olson supplements")
+    if present:
         group_size = len(jobs) / len(targets)
         base_jobs = jobs
-        for is_broad, name in enumerate(("tail_draws.txt", "broad_draws.txt")):
+        for is_broad, name in enumerate(supplements):
             plan = tail_jobs(base_jobs, broad=bool(is_broad))
             additional = read_draws(ROOT / name, plan, G["t"])
             extra = len(plan) / (2 * group_size)
@@ -305,10 +309,14 @@ if __name__ == "__main__":
     p.add_argument("command", choices=["prepare", "simulate", "supplement", "broad", "correct"])
     p.add_argument("--workers", type=int, default=7)
     p.add_argument("--limit", type=int, default=32)
+    p.add_argument("--batches", type=int, default=32, help="independent proposal batches for prepare")
+    p.add_argument("--power", type=int, default=4, help="log2 proposals per target per batch for prepare")
     args = p.parse_args()
     try:
         if args.command == "prepare":
-            make_jobs()
+            if args.batches < 2 or not 1 <= args.power <= 30:
+                p.error("Use at least two batches and a power between 1 and 30.")
+            make_jobs(args.batches, 2**args.power)
         elif args.command in ("simulate", "supplement", "broad"):
             simulate(args.workers, args.limit, tail=args.command == "supplement", broad=args.command == "broad")
         else:

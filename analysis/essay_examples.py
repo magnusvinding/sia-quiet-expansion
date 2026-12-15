@@ -13,10 +13,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import binom
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/essay_examples.py
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/essay_examples.py
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .common import MAIN, PRIORS, ROOT, exact_evidence, geometry
 from .result_tables import read_table
@@ -62,7 +62,7 @@ def input_table(results: Results, name: str) -> pd.DataFrame:
     return read_table(results / f"{name}.csv")
 
 
-def positive_weight(table: pd.DataFrame, key: tuple) -> float:
+def positive_weight(table: pd.DataFrame, key: tuple[float, float] | tuple[str, str, str]) -> float:
     """Some rows allow only an upper bound. These examples need positive point estimates."""
     weight = float(table.at[key, "relative_weight"])
     if not isfinite(weight) or weight <= 0:
@@ -99,7 +99,7 @@ def expansion_outcomes(results: Results) -> Iterator[ExpansionRow]:
         baseline = 100 * launch / evidence
         yield prior, "q = 0", "all", baseline, baseline, 0.0, 0.0
         for shape in MAIN:
-            cells = cast(pd.Series, pct.loc[(shape, prior), [1, 2, 3, 4]])
+            cells = cast("pd.Series[float]", pct.loc[(shape, prior), [1, 2, 3, 4]])
             if not cells.between(0, 100).all() or not isclose(sum(cells), 100, rel_tol=0, abs_tol=1e-8):
                 raise ValueError(f"Invalid expansion outcome percentages for {shape}, {prior}")
             intrinsic_inside, prevented, _, launched = cells

@@ -8,8 +8,10 @@ import shutil
 import subprocess
 import tempfile
 
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
-os.environ["OMP_NUM_THREADS"] = "1"
+if __name__ == "__main__":
+    for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[var] = "1"
+
 import numpy as np
 from scipy.integrate import quad
 from scipy.special import gammainc, ndtr
@@ -18,7 +20,7 @@ from scipy.stats import qmc
 HERE = Path(__file__).resolve().parent
 MODEL = HERE / "model"
 SPATIAL = "spatial.exe" if os.name == "nt" else "spatial"
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .model.geometry import prepare
     from .model.shapes import BY_KEY
 else:

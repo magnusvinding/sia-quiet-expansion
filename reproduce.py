@@ -8,12 +8,12 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ[var] = "1"
-
 
 def main() -> None:
     """Replay the tables or verify an existing set, optionally regenerating the figures."""
+    # Set these before importing the numerical libraries in the CLI process.
+    for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[var] = "1"
     # Redirected progress messages may contain paths outside a legacy code page.
     if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
         sys.stdout.reconfigure(errors="backslashreplace")
@@ -51,7 +51,7 @@ def main() -> None:
     if args.report_dir and not args.verify_only:
         cli.error("--report-dir requires --verify-only. Use --out for a fresh replay.")
 
-    if TYPE_CHECKING or not __package__:
+    if TYPE_CHECKING or __spec__ is None or not __spec__.parent:
         from analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
     else:
         from .analysis import ancillary, archived, eight_shapes, fixed, paths, plots, spatial, verify
@@ -60,7 +60,10 @@ def main() -> None:
     out = (args.out or default).resolve()
     figures: Path | None = None
     try:
-        if not args.verify_only:
+        if args.verify_only:
+            if not out.is_dir():
+                cli.error(f"Results directory does not exist or is not a directory: {out}")
+        else:
             paths.output_directory(out)
         reports = paths.report_directory(out, args.report_dir)
         if args.figures:
@@ -101,7 +104,10 @@ def main() -> None:
                 print("Full conditional posterior:", shape, flush=True)
                 archived.invoke(paths.ROOT, "analysis/rebuild_full.py", shape, "--out", out)
             archived.outcomes(work, out)
-    verify.verify(out, spatial_replays=compared, report_dir=reports)
+    try:
+        verify.verify(out, spatial_replays=compared, report_dir=reports)
+    except (ValueError, OSError) as error:
+        cli.error(str(error))
     if figures is not None:
         plots.render(out, figures)
     print("Finished. Reports in", reports, flush=True)

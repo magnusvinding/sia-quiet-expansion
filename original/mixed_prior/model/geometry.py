@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import cumulative_simpson
 from scipy.interpolate import PchipInterpolator
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .shapes import raw, legendre_unit
 else:
     from shapes import raw, legendre_unit

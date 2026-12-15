@@ -73,6 +73,7 @@ files = ["model", "analysis", "scripts", "reproduce.py"]
 # Treat the checkout as the import root, even when its name contains hyphens.
 explicit_package_bases = true
 disallow_untyped_defs = true
+disallow_any_generics = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 

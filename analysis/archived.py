@@ -2,11 +2,12 @@
 
 import json
 import shutil
+import stat
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -42,14 +43,22 @@ def stage(work: Path, name: str, unpack: bool = False) -> Path:
     ignored = ["__pycache__", "outputs"]
     if unpack:
         ignored.extend(["runs", "fixed_runs", "direct_runs"])
-    shutil.copytree(ORIGINAL / name, target, ignore=shutil.ignore_patterns(*ignored))
+    shutil.copytree(
+        ORIGINAL / name, target, ignore=shutil.ignore_patterns(*ignored), copy_function=shutil.copyfile
+    )
+    # copytree preserves directory modes even with copyfile. Only the staged
+    # directories need write access when the installation is read-only.
+    for directory, _, _ in target.walk():
+        mode = directory.stat().st_mode
+        if not mode & stat.S_IWUSR:
+            directory.chmod(mode | stat.S_IWUSR)
     if unpack:
         with zipfile.ZipFile(target / "histories.zip") as archive:
             archive.extractall(target)
     return target
 
 
-def read(path: Path) -> dict:
+def read(path: Path) -> dict[str, Any]:
     """Read a JSON export from a staged run."""
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -175,7 +184,7 @@ def point_grids(work: Path, out: Path) -> None:
     """Rebuild Olson and Cook estimates from the archived histories."""
     olson = stage(work, "olson_grid")
     invoke(olson, "summarize.py", "--from-histograms")
-    shutil.copy(olson / "results" / "weights.csv", out / "olson_point_weights.csv")
+    shutil.copyfile(olson / "results" / "weights.csv", out / "olson_point_weights.csv")
     cook = stage(work, "cook_grid", unpack=True)
     invoke(cook, "analyze.py")
     with (
@@ -190,7 +199,7 @@ def point_grids(work: Path, out: Path) -> None:
         ("posterior_summary", "cook_fixed_p1"),
         ("posterior_joint_bins", "cook_p1_joint"),
     ):
-        shutil.copy(cook / "results" / (source + ".csv"), out / (target + ".csv"))
+        shutil.copyfile(cook / "results" / (source + ".csv"), out / (target + ".csv"))
 
 
 def ssa_comparison(sia: pd.DataFrame, out: Path) -> None:
@@ -213,7 +222,7 @@ def ssa_comparison(sia: pd.DataFrame, out: Path) -> None:
             positive = eps * src.uniform_q_evidence
             positive_share = positive / (positive + (1 - eps) * src.atom_evidence)
             # Both events have zero joint probability on the all-grabby atom.
-            match = cast(pd.Series, sia.loc[(shape, prior)])
+            match = cast("pd.Series[float]", sia.loc[(shape, prior)])
             rows.append(
                 {
                     "q_prior": prior,
@@ -256,13 +265,7 @@ def newer_tables(work: Path, out: Path) -> None:
 def speeds(work: Path, out: Path) -> None:
     """Combine fixed-speed and marginal estimates across the benchmark shapes."""
     directory = stage(work, "hanson_speed")
-    invoke(
-        directory,
-        "-c",
-        "import json,analyze_speed as a; from pathlib import Path; "
-        "x=a.posterior(a.integrate(json.loads(Path('node_results.json').read_text(encoding='utf-8')))); "
-        "Path('all-speeds.json').write_text(json.dumps(x), encoding='utf-8')",
-    )
+    invoke(directory, "analyze_speed.py", "--from-nodes")
     invoke(directory, "qv_calculate.py")
     invoke(directory, "marginal_speed.py")
     all_rows = []
@@ -360,7 +363,7 @@ def speeds(work: Path, out: Path) -> None:
         out,
         "hanson_q_speed_joint",
     )
-    shutil.copy(directory / "speed_posterior_summary.csv", out / "hanson_marginal_speed.csv")
+    shutil.copyfile(directory / "speed_posterior_summary.csv", out / "hanson_marginal_speed.csv")
 
 
 def outcomes(work: Path, out: Path) -> None:

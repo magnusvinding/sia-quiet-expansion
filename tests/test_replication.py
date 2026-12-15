@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-if __package__:
+if __spec__ is not None and __spec__.parent:
     from .native_support import compile_driver
 else:
     from native_support import compile_driver

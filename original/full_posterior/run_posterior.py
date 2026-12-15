@@ -59,6 +59,8 @@ def main():
     def run(i):
         return batch(i, args.power, reuse[i] if i < len(reuse) else {})
 
+    # Initialize the shared Sobol direction numbers before workers start.
+    qmc.Sobol(7, scramble=False, bits=52, seed=1)
     with ThreadPoolExecutor(args.workers) as pool:
         records = list(pool.map(run, range(args.batches)))
     plan = {"inputs": inputs, "power": args.power, "batches": records}

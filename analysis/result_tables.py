@@ -13,7 +13,7 @@ from .joint_bins import Q_BINS, Y_EDGES
 
 # These are prescribed intervals. Near q=1 even a small relative tolerance
 # on an endpoint can hide a substantial change in the width of the bin.
-BIN_GRIDS: dict[tuple[str, ...], set[tuple]] = {
+BIN_GRIDS: dict[tuple[str, ...], set[tuple[object, ...]]] = {
     ("q_atom", "q_lower", "q_upper"): set(Q_BINS),
     ("q_bin", "q_lo", "q_hi"): {("zero_atom" if atom else "continuous", lo, hi) for atom, lo, hi in Q_BINS},
     ("modal_q_low", "modal_q_high"): {(lo, hi) for _, lo, hi in Q_BINS},
@@ -26,7 +26,7 @@ BIN_EDGES = {column for columns in BIN_GRIDS for column in columns[-2:]}
 COLUMNS = json.loads(Path(__file__).with_name("table_columns.json").read_text(encoding="utf-8"))
 TYPES = {
     "integer": pd.api.types.is_integer_dtype,
-    "number": lambda dtype: pd.api.types.is_float_dtype(dtype) or pd.api.types.is_integer_dtype(dtype),
+    "number": lambda values: pd.api.types.is_float_dtype(values) or pd.api.types.is_integer_dtype(values),
     "boolean": pd.api.types.is_bool_dtype,
     "text": pd.api.types.is_string_dtype,
 }
@@ -141,7 +141,7 @@ def read_table(path: Path) -> pd.DataFrame:
     if missing.any():
         raise ValueError(f"missing values in {', '.join(missing.index[missing])}")
     for col, expected in schema.items():
-        if not TYPES[expected](table[col].dtype):
+        if not TYPES[expected](table[col]):
             raise ValueError(f"expected {expected} values in {col}")
     for columns, allowed in BIN_GRIDS.items():
         if columns[0] in table:

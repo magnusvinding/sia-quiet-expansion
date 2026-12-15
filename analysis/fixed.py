@@ -11,15 +11,15 @@ from scipy.interpolate import PchipInterpolator
 from scipy.special import roots_legendre
 from scipy.stats import poisson
 
-if not TYPE_CHECKING and not __package__:  # Also support python analysis/fixed.py
-    from _checkout import source_package
+if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/fixed.py
+    from _checkout import source_spec
 
-    __package__ = source_package()
+    __spec__ = source_spec(__file__)
 
 from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
 from .paths import output_directory
 
-if TYPE_CHECKING or __package__ == "analysis":
+if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
     from original.hanson_grid.analysis import likelihood_core as hanson
 else:
     from ..original.hanson_grid.analysis import likelihood_core as hanson
@@ -126,8 +126,10 @@ def likelihood(shape: str) -> Kernel:
     elif shape == "cook":
         with np.load(ROOT / "original" / "cook_grid" / "results" / "posterior_kernels.npz") as d:
             regular = positive_interpolator(d["x"], d["nodes"][:, :10], d["nodes"][:, 10])
-    else:
+    elif shape == "olson":
         regular = olson_kernel()
+    else:
+        raise ValueError(f"Unknown benchmark shape {shape!r}. Expected one of {MAIN}.")
 
     def poisson_bins(mu: np.ndarray) -> np.ndarray:
         return np.exp(-mu[:, None] * (1 - Q_EDGES[1:])) * (-np.expm1(-mu[:, None] * WIDTH)) / mu[:, None]
@@ -201,13 +203,15 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
             h = np.concatenate([hanson.histories()[f"y{x:.3f}_half{i}"] for i in (0, 1)])
             if node["mu"] <= 100:
                 histories.append((node["mu"], h[:, 0], h[:, 1], h[:, 2]))
-    else:
+    elif shape == "olson":
         frame, _ = olson_launch_tables()
         histories = [
             (m, h.actual_K.to_numpy(), h.reached_J.to_numpy(), h.histories.to_numpy())
             for m, h in frame.groupby("mu")
             if cast(float, m) <= 100
         ]
+    else:
+        raise ValueError(f"Unknown benchmark shape {shape!r}. Expected one of {MAIN}.")
     for m, k, j, n in histories:
         use = (j == 0) & (k > 0)
         if np.any(use):
