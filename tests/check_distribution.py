@@ -23,7 +23,8 @@ def require_files(expected: set[str], actual: set[str], archive: Path) -> None:
 
 
 def check_distribution(directory: Path) -> None:
-    tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+    names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, encoding="utf-8")
+    tracked = set(names.removesuffix("\0").split("\0"))
     (source,) = directory.glob("*.tar.gz")
     with tarfile.open(source) as tar:
         required = {p for p in tracked if not p.startswith(".") and not p.endswith("/.gitignore")}
@@ -50,10 +51,10 @@ def check_distribution(directory: Path) -> None:
                     raise ValueError(f"Incorrect binary input in wheel: {path}")
         (metadata,) = (p for p in archive.namelist() if p.endswith(".dist-info/METADATA"))
         headers = BytesParser().parsebytes(archive.read(metadata), headersonly=True)
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     expected = {
         Requirement(pin.replace("==", ">="))
-        for pin in (ROOT / "requirements.in").read_text().splitlines()
+        for pin in (ROOT / "requirements.in").read_text(encoding="utf-8").splitlines()
         if pin and not pin.startswith("#")
     }
     if {Requirement(dep) for dep in headers.get_all("Requires-Dist", [])} != expected:

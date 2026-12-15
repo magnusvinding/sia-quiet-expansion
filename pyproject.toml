@@ -63,13 +63,13 @@ select = ["E4", "E7", "E9", "E501", "F", "B", "I", "UP", "NPY"]
 [tool.ruff.lint.per-file-ignores]
 # The archived drivers are kept close to the versions used for the paper.
 "original/**/*.py" = [
-    "E401", "E402", "E501", "E701", "E702", "E731", "E741", "B007", "B023", "B905", "I", "UP",
+    "E402", "E501", "E701", "E702", "E741", "I", "UP",
 ]
-"videos/**/*.py" = ["B", "I", "UP", "NPY", "E501"]
+"videos/**/*.py" = ["I", "UP", "E501"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["model", "analysis", "reproduce.py"]
+files = ["model", "analysis", "scripts", "reproduce.py"]
 # Treat the checkout as the import root, even when its name contains hyphens.
 explicit_package_bases = true
 disallow_untyped_defs = true
