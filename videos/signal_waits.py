@@ -14,7 +14,7 @@ What this script does
   4. Draws the 1920x1080, 30 fps frames, encodes them scene by scene with ffmpeg and joins the scenes.
 
 Requirements
-  Python 3.12 with numpy, scipy, opencv-python and Pillow; a C compiler and ffmpeg (with libx264) on the PATH;
+  Python 3.12 with numpy, scipy, opencv-python-headless and Pillow; a C compiler and ffmpeg (with libx264) on the PATH;
   the Inter font as .otf files (Regular, Medium, SemiBold). If Inter is not in /usr/share/fonts/opentype/inter/,
   set the environment variable INTER_FONT_DIR to the folder that holds Inter-Regular.otf and the others.
 
@@ -212,7 +212,7 @@ def main(argv=None):
     )
 
     def mix(c, a, bg=BG):
-        return tuple(int(round(b + (x - b) * a)) for x, b in zip(c, bg))
+        return tuple(int(round(b + (x - b) * a)) for x, b in zip(c, bg, strict=True))
 
     def clip01(x):
         return float(min(1.0, max(0.0, x)))
@@ -492,7 +492,7 @@ def main(argv=None):
                 d.text((LEG_X, SC_Y + 90 + 27 * k), s, font=F(21), fill=INK2)
         d.text((960, 158), "Cosmic time", font=F(26), fill=INK2, anchor="ma")
         d.text((960, 272), "billion years", font=F(26), fill=INK2, anchor="ma")
-        for i, (key, lines) in enumerate(items):
+        for i, (_, lines) in enumerate(items):
             for k, s in enumerate(lines):
                 d.text(
                     (LEG_X + 50, y0 + i * LSTEP + (1 if len(lines) == 1 else -13) + 28 * k),
@@ -576,7 +576,7 @@ def main(argv=None):
             for x, y, s, a in pills:
                 pill(im, x0 + x, PY + min(y, P - 24), s, F(25), alpha=a, lo=x0, hi=x0 + P)
         if status:
-            for x0, (txt, col) in zip((PX_L, PX_R), status):
+            for x0, (txt, col) in zip((PX_L, PX_R), status, strict=True):
                 pill(im, 0, PY + 36, txt, F(25, "Medium"), ink=col, alpha=a_st, left=x0 + 16)
         if cap and a_cap > 0.01:
             d.text((960, 1044), cap, font=F(28), fill=mix(INK, a_cap), anchor="mm")

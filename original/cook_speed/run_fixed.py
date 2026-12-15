@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import os
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
@@ -10,7 +11,8 @@ ROOT = Path(__file__).resolve().parent
 def run(i):
     target = ROOT / "fixed_runs" / f"batch-{i}.csv"
     temp = target.with_suffix(".partial")
-    subprocess.run(["./small_counts", str(i), str(temp)], cwd=ROOT, check=True)
+    executable = ROOT / ("small_counts.exe" if os.name == "nt" else "small_counts")
+    subprocess.run([executable, str(i), str(temp)], cwd=ROOT, check=True)
     temp.replace(target)
 
 

@@ -96,7 +96,7 @@ def main(argv=None):
     rng = np.random.default_rng(2026)
     edges = np.concatenate([[0.0], np.geomspace(SC[0] * 0.5, S_MAX, 110)])
     xs_, ys_, zs_, ss_ = [], [], [], []
-    for a, b in zip(edges[:-1], edges[1:]):
+    for a, b in zip(edges[:-1], edges[1:], strict=True):
         M = CM * MODEL["v"] * float(np.interp(a, SC, UF))
         hx = MODEL["W"] / 2 + M
         n = rng.poisson((2 * hx) ** 2 * (2 * M) * (b - a))

@@ -38,7 +38,8 @@ def archived_surfaces():
     with ZipFile(DATA/'Cook-gradual-replication.zip') as zf:
         with np.load(BytesIO(zf.read('results/relative_weight_surface.npz'))) as data:
             mu, q, log_w = (data[k] for k in ('mu','q','log_relative_SIA_weight'))
-        means = pd.read_csv(zf.open('results/launch_simulation_checks.csv'))
+        with zf.open('results/launch_simulation_checks.csv') as table:
+            means = pd.read_csv(table)
         if not (np.allclose(mu,means.mu)):
             raise ValueError("Surface abundance coordinates disagree")
         att = (1+np.log(mu[:,None])) - log_w

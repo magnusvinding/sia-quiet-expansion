@@ -17,6 +17,7 @@ unchanged.
 
 import csv
 import sys
+from itertools import pairwise
 from math import exp, isclose, log, sqrt
 
 from numpy import linspace
@@ -122,7 +123,7 @@ def main():
 
     for label, reach_speed, legs in CRITERIA:
         waits = [checked_age(age, reach_speed, legs) - age for age in claim_grid]
-        if not (all(later > earlier for earlier, later in zip(waits, waits[1:]))):
+        if not (all(later > earlier for earlier, later in pairwise(waits))):
             raise ValueError("Transition waits are not increasing")
         transition_dates = [checked_age(age, reach_speed, legs) for age in example_claims]
         table.writerow([label, f"{waits[0]:.1f}–{waits[-1]:.1f}",

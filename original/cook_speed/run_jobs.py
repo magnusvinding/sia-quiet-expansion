@@ -19,7 +19,8 @@ def run(row):
     if dest.exists() and dest.stat().st_size == expected and "--fresh" not in sys.argv:
         return
     temp = dest.with_suffix(".partial")
-    subprocess.run(["./direct", "jobs.txt", str(i), str(temp)], cwd=ROOT, check=True)
+    executable = ROOT / ("direct.exe" if os.name == "nt" else "direct")
+    subprocess.run([executable, "jobs.txt", str(i), str(temp)], cwd=ROOT, check=True)
     if temp.stat().st_size != expected:
         raise RuntimeError(f"incomplete job {i}")
     temp.replace(dest)

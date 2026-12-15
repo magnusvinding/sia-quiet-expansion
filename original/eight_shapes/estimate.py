@@ -141,7 +141,7 @@ def batch(key, index, power):
 
 
 def dump(path,rows):
-    with path.open("w",newline="") as f:
+    with path.open("w",newline="", encoding="utf-8") as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
@@ -158,10 +158,10 @@ def summarize_shape(key, fixed, checks, grouped, power):
     half = np.array([quantiles(grouped[::2].sum(axis=0)),quantiles(grouped[1::2].sum(axis=0))])
     diffs = checks[:,:,1]-checks[:,:,0]
     dse = diffs.std(axis=0,ddof=1)/np.sqrt(len(diffs))
-    count = json.loads((WORK/key/'geometry.json').read_text())['mean_launches']
+    count = json.loads((WORK/key/'geometry.json').read_text(encoding="utf-8"))['mean_launches']
     frows = [dict(shape=key,mu0_prior="Log-uniform",speed=0.5,mu_for_expected_launches=1e10,
                   expected_launches=count,q_prior=q,posterior_high_q_pct=est,numerical_se_pp=err,
-                  draws=len(fixed)*2**power) for q,est,err in zip(QUIET,p,pse)]
+                  draws=len(fixed)*2**power) for q,est,err in zip(QUIET,p,pse, strict=True)]
     hrows=[]
     for j,prior in enumerate(PRIORS):
         for m,quantity in enumerate(FIELDS):
@@ -184,7 +184,7 @@ def run(keys, samples, power, start, workers, output):
         geometry(key)
         fixed=[];checks=[]
         with ThreadPoolExecutor(workers) as pool:
-            jobs=pool.map(lambda idx:batch(key,idx,power),range(start,start+samples))
+            jobs=pool.map(lambda idx, key=key:batch(key,idx,power),range(start,start+samples))
             for j,(mom,inside,h) in enumerate(jobs):
                 grouped[j%GROUPS]+=h
                 fixed.append(mom);checks.append(inside)

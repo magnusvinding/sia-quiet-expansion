@@ -41,18 +41,17 @@ def fixed_cells():
         u = 1 / (1 + K)
         wi = J * u
         out = (1 - J) * u
-        for b in [0]:
-            s = qmc.Sobol(7, scramble=True, bits=52, seed=465362 + i).random_base2(18)
-            s[:, 0] = (np.log10(mu) + 2) / 12
-            s[:, 1] = v
-            r = subprocess.run(
-                [FULL_HISTORY, str(452969 + 89071 * i)],
-                cwd=ROOT,
-                input=s.astype("<f8").tobytes(),
-                capture_output=True,
-                check=True,
-            )
-            a = np.frombuffer(r.stdout, dtype="<f8").reshape(len(s), 11)
+        s = qmc.Sobol(7, scramble=True, bits=52, seed=465362 + i).random_base2(18)
+        s[:, 0] = (np.log10(mu) + 2) / 12
+        s[:, 1] = v
+        r = subprocess.run(
+            [FULL_HISTORY, str(452969 + 89071 * i)],
+            cwd=ROOT,
+            input=s.astype("<f8").tobytes(),
+            capture_output=True,
+            check=True,
+        )
+        a = np.frombuffer(r.stdout, dtype="<f8").reshape(len(s), 11)
         jac = 12 * np.log(10) * mu
         wq = a[:, 3] / jac
         oq = a[:, 4] / jac
@@ -60,7 +59,7 @@ def fixed_cells():
         bs = np.interp(a[:, 6], G["u"], G["t"])
         ar = np.interp(a[:, 7], G["u"], G["t"])
 
-        def comp(label, direct, reference):
+        def comp(label, direct, reference, mu=mu, v=v, n=n):
             av, ref = direct.mean(), np.asarray(reference).mean()
             se = np.sqrt(
                 direct.var(ddof=1) / len(direct)
@@ -117,9 +116,9 @@ def main():
     ts = masses(10.0**y)
     maxdiff = 0.0
     for j in (0, 1):
-        for s, out in zip(y, ts[j][1]):
+        for s, out in zip(y, ts[j][1], strict=True):
             val = quad(
-                lambda x: 10.0 ** (s - x) * (1 / 11 if j == 0 else ndtr(7 - x) / SOFT_NORM),
+                lambda x, s=s, j=j: 10.0 ** (s - x) * (1 / 11 if j == 0 else ndtr(7 - x) / SOFT_NORM),
                 max(-1.0, s),
                 10,
                 epsabs=1e-14,
@@ -145,7 +144,7 @@ def main():
         previous_Cook_uniform_v_q90_crosscheck=comp,
         fixed_cell_history_checks=rc,
     )
-    (ROOT / "validation.json").write_text(json.dumps(res, indent=2) + "\n")
+    (ROOT / "validation.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
     print(
         "Previous independent Cook run max difference (percentage points)",
         max(abs(r["difference_pp"]) for r in comp),

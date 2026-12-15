@@ -186,7 +186,7 @@ def f32(c):
 
 
 def mix(c, a, bg=C["bg"]):
-    return tuple(int(round(b + (x - b) * a)) for x, b in zip(c, bg))
+    return tuple(int(round(b + (x - b) * a)) for x, b in zip(c, bg, strict=True))
 
 
 def sig(x, n=2):

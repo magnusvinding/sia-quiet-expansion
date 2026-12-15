@@ -11,7 +11,7 @@ from selection import all_weights
 from inputs.histograms import SEEDS, read_histogram, read_schedule
 
 ROOT=Path(__file__).resolve().parent
-GEOMETRY=json.loads((ROOT/"geometry.json").read_text())
+GEOMETRY=json.loads((ROOT/"geometry.json").read_text(encoding="utf-8"))
 SPEEDS=("0.1","0.5","0.9","uniform")
 PRIORS=("Log-uniform","Soft cutoff")
 CONDITIONS=("Unreached","Independently expands")
@@ -19,6 +19,14 @@ THRESHOLD, SPLIT = .9, .999
 QLOW=.49/SPLIT
 QEXTRA=.01/(1.-SPLIT)-QLOW
 METRICS=["histories","all","low","high"]
+
+def low(t):
+    return np.exp(np.log(THRESHOLD) * (t + 1.))
+
+
+def high(t):
+    return -np.expm1(np.log(SPLIT) * (t + 1.))
+
 
 def read_batches():
     jobs = read_schedule(ROOT)
@@ -31,8 +39,6 @@ def read_batches():
             n,k=data.n.to_numpy(),data.k.to_numpy()
             ratio=(n+1.)/(k+1.)
             h=data.histories.to_numpy()
-            low=lambda t: np.exp(np.log(THRESHOLD)*(t+1.))
-            high=lambda t: -np.expm1(np.log(SPLIT)*(t+1.))
             data["all"]=h*(n-k)/(k+1.)
             data["low"]=h*(ratio*low(k)-low(n))
             data["high"]=h*(ratio*high(k)-high(n))

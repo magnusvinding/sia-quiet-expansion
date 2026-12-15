@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from argparse import ArgumentParser
 from collections.abc import Callable, Iterable
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -101,6 +102,7 @@ def prior_tail(x: float | np.ndarray, prior: str) -> float | np.ndarray:
     return (primitive(7 - y) - primitive(-3.0)) / SOFT_NORM
 
 
+@cache
 def exact_evidence(prior: str) -> tuple[float, float, float]:
     """All-grabby weights for matching, independently expanding, and no other civ."""
 

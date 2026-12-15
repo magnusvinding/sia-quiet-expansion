@@ -6,7 +6,9 @@ The numerical upper estimates include five estimated MC standard errors;
 they are not claimed to be distribution-free probability guarantees.
 """
 from pathlib import Path
-import json,sys,math
+import json
+import sys
+import math
 import numpy as np
 ROOT=Path(__file__).resolve().parent
 PREV=ROOT.parent/'sia_highmu'
@@ -30,11 +32,12 @@ def get_halves(mu,hist):
     return halves
 
 def main():
-    hist=np.load(PRIOR/'history_summaries.npz')
-    original=json.loads((PRIOR/'results.json').read_text())['results']
-    earlier=json.loads((PREV/'results.json').read_text())['results']
+    with np.load(PRIOR/'history_summaries.npz') as archive:
+        hist = dict(archive)
+    original=json.loads((PRIOR/'results.json').read_text(encoding="utf-8"))['results']
+    earlier=json.loads((PREV/'results.json').read_text(encoding="utf-8"))['results']
     orig={(r['mu'],r['q']):r for r in original};old={(r['mu'],r['q']):r for r in earlier}
-    geo={r['mu']:r for r in json.loads((PREV/'geometry.json').read_text())+json.loads((ROOT/'geometry.json').read_text())}
+    geo={r['mu']:r for r in json.loads((PREV/'geometry.json').read_text(encoding="utf-8"))+json.loads((ROOT/'geometry.json').read_text(encoding="utf-8"))}
     out=[];bounds=[];checks=[]
     for mu in MUS:
         halves=get_halves(mu,hist);EK=geo[mu]['EK'];N=sum(h[:,2].sum() for h in halves)
@@ -73,7 +76,7 @@ def main():
                 a=hist['first10low'];k=a[:,0];ct=a[:,3];sw=a[:,4];sw2=a[:,5];n=ct.sum()
                 v=np.where(k>1,q**k,0);m=(v@sw)/n
                 se=np.sqrt(max(0,((v*v)@sw2-n*m*m)/(n-1)/n))
-                P1=json.loads((PRIOR/'first_P1_reference.json').read_text())['224']['10']
+                P1=json.loads((PRIOR/'first_P1_reference.json').read_text(encoding="utf-8"))['224']['10']
                 S=math.exp(-10)+q*P1+m
                 row.update(status='retained first-origin importance sample with exact K<=1 contribution',relative_weight=math.e*mu*S,SE=math.e*mu*se,display_negligible=False)
             elif q==.1:
@@ -88,7 +91,7 @@ def main():
         mu_values=MUS,q_low=LOW,q_high=HIGH,negligible_threshold=.001,
         results=out,upper_estimates=bounds,mean_count_checks=checks,
         bound_note='Higher-q estimates plus five estimated MC standard errors; not a distribution-free coverage guarantee.')
-    (ROOT/'results.json').write_text(json.dumps(result,indent=2)+'\n')
+    (ROOT/'results.json').write_text(json.dumps(result,indent=2)+'\n', encoding="utf-8")
     for x in checks:print('CHECK',x)
     for x in bounds:print('BOUND',x)
     for x in out:

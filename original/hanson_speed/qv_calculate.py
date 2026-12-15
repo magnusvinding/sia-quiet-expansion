@@ -50,13 +50,13 @@ def poisson_bins(mu):
     mu = np.atleast_1d(mu)
     return np.column_stack([
         np.exp(-mu*(1-hi))*(-np.expm1(-mu*(hi-lo)))/mu
-        for lo, hi in zip(Q_EDGES[:-1], Q_EDGES[1:])
+        for lo, hi in zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True)
     ])
 
 
 def collect_nodes():
     if NODES_PATH.exists():
-        return json.loads(NODES_PATH.read_text())
+        return json.loads(NODES_PATH.read_text(encoding="utf-8"))
     rows = []
     for idx, j in enumerate(a.JOBS):
         path = ROOT / 'histories' / f"v{j['v']:.3f}_y{j['y']:.3f}.tsv"
@@ -68,7 +68,7 @@ def collect_nodes():
         plus = -np.expm1(-j['mu'])
         m = j['ek']/plus
         values, ratios, errors = [], [], []
-        for lo, hi in zip(Q_EDGES[:-1], Q_EDGES[1:]):
+        for lo, hi in zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True):
             base, deriv, _ = qfunction(m, lo, hi)
             gk, _, _ = qfunction(k, lo, hi)
             residual = np.maximum(gk-base-(k-m)*deriv, 0.)
@@ -83,7 +83,7 @@ def collect_nodes():
                          values=values, ratio=ratios, se=errors))
         if (idx+1) % 100 == 0:
             print(f'Integrated q intervals at {idx+1}/{len(a.JOBS)} simulation nodes', flush=True)
-    NODES_PATH.write_text(json.dumps(rows))
+    NODES_PATH.write_text(json.dumps(rows), encoding="utf-8")
     return rows
 
 
@@ -96,7 +96,7 @@ class BinKernels:
         means = np.array([r['ek']/(-np.expm1(-r['mu'])) for r in rows])
         ratios = np.array([r['ratio'] for r in rows])
         self.curves, self.ends = [], []
-        for i, (lo, hi) in enumerate(zip(Q_EDGES[:-1], Q_EDGES[1:])):
+        for i, (lo, hi) in enumerate(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True)):
             good = qfunction(means, lo, hi)[0] > 1e-250
             self.curves.append(PchipInterpolator(self.ys[good], np.log(ratios[good, i])))
             self.ends.append(self.ys[good][-1])
@@ -114,7 +114,7 @@ class BinKernels:
         r0 = np.maximum((ref[:, 0]-p0)*(m+1)/plus-1, 0.)
         variance_factor = .5*r0*(m+1)**2
         cols = []
-        for i, (lo, hi) in enumerate(zip(Q_EDGES[:-1], Q_EDGES[1:])):
+        for i, (lo, hi) in enumerate(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True)):
             base, _, curvature = qfunction(m, lo, hi)
             interp = np.exp(self.curves[i](np.clip(y, -1, self.ends[i])))
             tail = 1+variance_factor*curvature
@@ -143,7 +143,7 @@ def calculate(nodes, baseline_nodes, order=16, coarse=False, tail_coefficient=3.
     for name, curves in by_prior.items():
         curves = np.asarray(curves)
         interpolant = PchipInterpolator(speeds, curves, axis=0)
-        bins = np.array([interpolant.integrate(lo, hi) for lo, hi in zip(V_EDGES[:-1], V_EDGES[1:])])
+        bins = np.array([interpolant.integrate(lo, hi) for lo, hi in zip(V_EDGES[:-1], V_EDGES[1:], strict=True)])
         if not (np.all(bins >= 0.)):
             raise ValueError("Negative posterior bin")
         components[name] = dict(speeds=speeds.tolist(), q_bin_weights_by_speed=curves.tolist(),
@@ -165,7 +165,7 @@ def calculate(nodes, baseline_nodes, order=16, coarse=False, tail_coefficient=3.
 
 if __name__ == '__main__':
     nodes = collect_nodes()
-    baseline = json.loads((ROOT/'node_results.json').read_text())
+    baseline = json.loads((ROOT/'node_results.json').read_text(encoding="utf-8"))
     result = calculate(nodes, baseline)
     existing = a.posterior(a.integrate(baseline))
     checks = []
@@ -175,6 +175,6 @@ if __name__ == '__main__':
                            q90_percent=100*r['P90'], previous_q90_percent=100*old['P90'],
                            difference_percentage_points=100*(r['P90']-old['P90'])))
     result['checks_against_speed_table'] = checks
-    (OUT/'qv_posterior_results.json').write_text(json.dumps(result, indent=2))
+    (OUT/'qv_posterior_results.json').write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(checks, indent=2), flush=True)
     print('Largest plotted bar (%)', max(100*np.max(r['joint_probabilities']) for r in result['records'] if r['q_prior'] != 'C'), flush=True)

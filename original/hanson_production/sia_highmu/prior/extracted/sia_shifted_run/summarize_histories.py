@@ -32,5 +32,5 @@ def main():
     co=np.bincount(key);ids=np.flatnonzero(co);data['shell100high']=np.c_[ids//2,ids%2,co[ids]]
     meta['shell100high']=dict(columns=['K','J','count'],n=len(d),log_importance_weight=-12.5)
     np.savez_compressed(ROOT/'history_summaries.npz',**data)
-    (ROOT/'history_summaries.json').write_text(json.dumps(meta,indent=2)+'\n')
+    (ROOT/'history_summaries.json').write_text(json.dumps(meta,indent=2)+'\n', encoding="utf-8")
 if __name__=='__main__':main()

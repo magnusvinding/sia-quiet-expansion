@@ -19,7 +19,7 @@ import analyze_speed as baseline
 PRIORS = ('log_uniform', 'soft_cutoff')
 EPSILON = {'A': .01, 'B': .001, 'C': .0001, 'Uniform': 1.}
 FIELDS = ('P_intrinsic_nonexpansion', 'P_prevented_by_quiet', 'P_initiates_expansion')
-NODES = json.loads((ROOT.parent/'hanson_speed/node_results.json').read_text())
+NODES = json.loads((ROOT.parent/'hanson_speed/node_results.json').read_text(encoding="utf-8"))
 
 
 def density_y(y, prior):
@@ -122,13 +122,13 @@ def main():
         weights={'intrinsic_nonexpansion':'(1-p) W', 'prevented_by_quiet':'p W_Q',
                  'initiates_expansion':'p (W-W_Q)'},
         note='First category includes intrinsically non-expanding civilizations inside quiet territory. Second category counts only those who would expand if unimpeded. Numerical estimates, not exact model solutions.',
-        cosmology={k:v for k,v in json.loads((ROOT.parent/'hanson_tables/inputs/retained_cosmology/config.json').read_text()).items()
+        cosmology={k:v for k,v in json.loads((ROOT.parent/'hanson_tables/inputs/retained_cosmology/config.json').read_text(encoding="utf-8")).items()
                    if k in ('H0_km_s_Mpc','H0_Gyr_inverse','Omega_m','Omega_r','Omega_Lambda',
                             't0_Gyr','eta0_Gly','kappa_Gly3_Gyr','onset_Gyr','n','rate_power','cosmology_grid_points')},
         rows=rows, speed_node_integrals=nodes,
         q_zero_analytic={p:exact_qzero(p) for p in PRIORS})
-    (ROOT/'outcome_results.json').write_text(json.dumps(data,indent=2)+'\n')
-    with (ROOT/'outcome_probabilities.csv').open('w',newline='') as f:
+    (ROOT/'outcome_results.json').write_text(json.dumps(data,indent=2)+'\n', encoding="utf-8")
+    with (ROOT/'outcome_probabilities.csv').open('w',newline='', encoding="utf-8") as f:
         writer=csv.DictWriter(f,fieldnames=list(rows[0]))
         writer.writeheader();writer.writerows(rows)
     print('Prior          q       intrinsic %    prevented %    initiates %    mean p %    territory %')

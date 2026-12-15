@@ -21,9 +21,10 @@ def load_inputs():
     import sys
     sys.path.insert(0, str(SRC))
     from history_files import SURFACE_SEEDS, production_histories, read_history
-    hist=np.load(PRIOR/'history_summaries.npz')
-    geo=json.loads((SRC/'sia_highmu/geometry.json').read_text())+json.loads((SRC/'sia_mu10/geometry.json').read_text())
-    added=json.loads((WORK/'added_geometry.json').read_text())
+    with np.load(PRIOR/'history_summaries.npz') as archive:
+        hist = dict(archive)
+    geo=json.loads((SRC/'sia_highmu/geometry.json').read_text(encoding="utf-8"))+json.loads((SRC/'sia_mu10/geometry.json').read_text(encoding="utf-8"))
+    added=json.loads((WORK/'added_geometry.json').read_text(encoding="utf-8"))
     ek={g['mu']:g['EK'] for g in geo+added}
     mus=np.sort(np.r_[BASE_MU,[g['mu'] for g in added]])
     halves=[]
@@ -59,7 +60,7 @@ def controlled_log_survival(hs,mu,EK,r):
     target=np.array([EK,-np.expm1(-mu/8),np.exp(-mu)])
     X=[np.c_[h[:,0],h[:,1],h[:,0]==0]-target for h in hs]
     B=[]
-    for x,ct in zip(X,n):
+    for x,ct in zip(X,n, strict=True):
         xc=x-np.average(x,axis=0,weights=ct)
         cov=(xc*ct[:,None]).T@xc/ct.sum()
         B.append(np.linalg.pinv(cov,rcond=1e-12)@(xc*ct[:,None]).T/ct.sum())
@@ -69,13 +70,13 @@ def controlled_log_survival(hs,mu,EK,r):
     z=[h[:,0,None]*logq[None,:] for h in hs]
     near=[np.expm1(a) for a in z]
     adj=[near[i]-X[i]@(B[1-i]@near[1-i]) for i in [0,1]]
-    m=sum(ct@y for ct,y in zip(n,adj))/N
+    m=sum(ct@y for ct,y in zip(n,adj, strict=True))/N
     logS=np.full(r.shape,np.nan)
     stable=(m>-.99)&(m<=0)
     logS[stable]=np.log1p(m[stable])
     direct=[np.exp(a) for a in z]
     da=[direct[i]-X[i]@(B[1-i]@direct[1-i]) for i in [0,1]]
-    S=sum(ct@y for ct,y in zip(n,da))/N
+    S=sum(ct@y for ct,y in zip(n,da, strict=True))/N
     good=(~stable)&(S>0)&(S<=1)
     logS[good]=np.log(S[good])
     # Empirical fallback is used only where a tiny controlled estimate is
@@ -103,13 +104,13 @@ def main():
     # Fine coverage on the linear overview and at each successive nine.
     r=np.unique(np.r_[np.linspace(1,.1,181),np.geomspace(.1,1e-12,441),0])[::-1]
     ls=[];summaries=[]
-    for mu,hs in zip(mus,halves):
+    for mu,hs in zip(mus,halves, strict=True):
         row=controlled_log_survival(hs,mu,ek[mu],r)
         if mu==10:
             # The retained first-origin importance sample resolves low-q
             # rare histories at mu=10 more accurately than ordinary sampling.
             a=hist['first10low'];k,ct,sw=a[:,0],a[:,3],a[:,4]
-            p1=json.loads((PRIOR/'first_P1_reference.json').read_text())['224']['10']
+            p1=json.loads((PRIOR/'first_P1_reference.json').read_text(encoding="utf-8"))['224']['10']
             q=1-r
             powers=np.exp(k[:,None]*np.log(np.maximum(q[None,:],1e-300)))
             remainder=((powers*(k[:,None]>1))*sw[:,None]).sum(axis=0)/ct.sum()
@@ -148,7 +149,7 @@ def main():
         uncertainty='Smooth quiet surface is a Monte Carlo and interpolation estimate, not an analytic solution.',
         summaries=summaries)
     np.savez_compressed(out/'continuous_weights.npz',mu=mus,residual=r,logS=ls,logT=logT,EK=np.array([ek[m] for m in mus]))
-    (out/'validation.json').write_text(json.dumps(diagnostics,indent=2)+'\n')
+    (out/'validation.json').write_text(json.dumps(diagnostics,indent=2)+'\n', encoding="utf-8")
     # Histograms are sufficient to reproduce the weight estimates.
     arrays={}
     for i,hs in enumerate(halves):

@@ -113,7 +113,7 @@ def main():
         [[i, *row] for i, row in enumerate(jobs)],
         fmt=["%d"] + ["%.17g"] * 9 + ["%d", "%d"],
     )
-    (ROOT / "main_count.txt").write_text(str(main_count) + "\n")
+    (ROOT / "main_count.txt").write_text(str(main_count) + "\n", encoding="utf-8")
     print(
         "main jobs",
         main_count,

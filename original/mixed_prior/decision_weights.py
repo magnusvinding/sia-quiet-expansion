@@ -76,8 +76,8 @@ def all_grabby():
     # At q=0, matching the evidence implies no would-be launch in the past light cone.
     results = []
     for i in range(len(EMERGENCE_PRIORS)):
-        count = quad(lambda x: prior_density(x,i)*(-np.expm1(-10.**x)), MU_MIN, MU_MAX)[0]
-        launch = quad(lambda x: prior_density(x,i)*gammainc(2,10.**x)/10.**x,
+        count = quad(lambda x, i=i: prior_density(x,i)*(-np.expm1(-10.**x)), MU_MIN, MU_MAX)[0]
+        launch = quad(lambda x, i=i: prior_density(x,i)*gammainc(2,10.**x)/10.**x,
                       MU_MIN, MU_MAX)[0]
         results.append([count, count, launch])  # all, outside, launches
     return np.array(results)
@@ -128,10 +128,10 @@ def report(moments, out):
                 if not (np.all((values >= 0) & (values <= 100))):
                     raise ValueError("Decision percentage outside [0, 100]")
                 row = {"shape":shape, "mu0_prior":prior, "q_prior":name}
-                row.update(zip(FIELDS, values))
-                row.update(zip((k+"_mc_se" for k in FIELDS), errors))
+                row.update(zip(FIELDS, values, strict=True))
+                row.update(zip((k+"_mc_se" for k in FIELDS), errors, strict=True))
                 rows.append(row)
-    with (out/"results.csv").open("w",newline="") as fh:
+    with (out/"results.csv").open("w",newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
@@ -145,7 +145,7 @@ def validate_weights():
         lower = max(MU_MIN,np.log10(mu))
         for i in range(len(EMERGENCE_PRIORS)):
             for power,values in enumerate(tail_weights(np.array([mu]))):
-                check = (quad(lambda x: prior_density(x,i)*(mu/10.**x)**power,lower,MU_MAX)[0]
+                check = (quad(lambda x, i=i, mu=mu, power=power: prior_density(x,i)*(mu/10.**x)**power,lower,MU_MAX)[0]
                          if lower<MU_MAX else 0.)
                 np.testing.assert_allclose(values[i,0], check, rtol=3e-7, atol=1e-14)
 
@@ -185,7 +185,7 @@ def main():
             qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
             for shape in SHAPES:
                 with ThreadPoolExecutor(max_workers=args.workers) as pool:
-                    values=list(pool.map(lambda i:simulate_batch(work,shape,i,args.power),
+                    values=list(pool.map(lambda i, shape=shape:simulate_batch(work,shape,i,args.power),
                                          range(args.batches)))
                 moments[shape]=np.stack(values)
         np.savez_compressed(args.out / "batch_moments.npz", **moments)

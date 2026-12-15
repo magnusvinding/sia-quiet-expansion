@@ -18,7 +18,11 @@ struct E {double u,b,x,y,z; int n; double gw;};
 struct State {std::vector<E> e; std::vector<size_t> actual,critical; int K=0,loc=0;double G=0,ga=0;};
 std::vector<double> us,es; double e0,v=.5,smin=0,mu,umin=1e-12,L=-std::log(umin);
 using RNG=std::mt19937_64;
-double unif(RNG&g){return std::generate_canonical<double,53>(g);}
+// Keep the same draw if a library rounds the upper endpoint to one.
+double unif(RNG& g) {
+    const double u = std::generate_canonical<double, 53>(g);
+    return u < 1.0 ? u : std::nextafter(1.0, 0.0);
+}
 double normal(RNG&g){std::normal_distribution<double>d;return d(g);}
 double inv(double u){auto it=std::lower_bound(us.begin(),us.end(),u);size_t i=std::clamp<size_t>(it-us.begin(),1,us.size()-1);return es[i-1]+(es[i]-es[i-1])*(u-us[i-1])/(us[i]-us[i-1]);}
 double calcg(const E& e){double rad=std::sqrt(e.x*e.x+e.y*e.y+e.z*e.z)/(e0-e.b);double w=(rad*rad*rad-smin)/(1-smin);return (.2+(e.u>=umin?.8/(L*e.u):0))*(.5+(w>=1e-9?.5/(-std::log(1e-9)*w):0));}

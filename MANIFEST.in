@@ -1,5 +1,5 @@
 include requirements.in requirements*.txt CITATION.cff SHA256SUMS *.md .clang-format
-include scripts/*.sh
+include scripts/*.sh scripts/*.py
 recursive-include tests *.py *.cpp *.sh
 recursive-include videos *.py *.c *.sh *.md *.txt *.npz
 include analysis/scientific_outputs.txt analysis/table_columns.json

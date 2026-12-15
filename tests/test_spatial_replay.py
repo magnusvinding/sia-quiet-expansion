@@ -98,8 +98,11 @@ class SpatialReplayTests(unittest.TestCase):
     def test_simulation_rejects_symlinked_reference_targets(self):
         with tempfile.TemporaryDirectory() as tmp:
             cache = Path(tmp)
-            (cache / "hanson.npz").symlink_to(ROOT / "data" / "spatial" / "hanson.npz")
-            (cache / "cook").symlink_to(ROOT / "original" / "full_posterior", target_is_directory=True)
+            try:
+                (cache / "hanson.npz").symlink_to(ROOT / "data" / "spatial" / "hanson.npz")
+                (cache / "cook").symlink_to(ROOT / "original" / "full_posterior", target_is_directory=True)
+            except OSError as error:
+                self.skipTest(f"Cannot create symlinks: {error}")
             parser = argparse.ArgumentParser()
             for target in ("hanson.npz", "cook/summary.npz"):
                 with self.subTest(target=target), self.assertRaises(SystemExit), redirect_stderr(StringIO()):

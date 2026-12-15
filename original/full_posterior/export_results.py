@@ -71,7 +71,7 @@ def main():
                             )
                         )
         for j, prior in enumerate(PRIORS):
-            for i, (label, unit) in enumerate(zip(labels, units)):
+            for i, (label, unit) in enumerate(zip(labels, units, strict=True)):
                 val = stat["quantiles"][j, i]
                 se = stat["q_se"][j, i].copy()
                 if i in (1, 2):
@@ -95,7 +95,7 @@ def main():
                 )
                 if i in (0, 4):
                     row["MW_equivalents_per_comoving_Gly3"] = f"{STELLAR_DENSITY:.12g}"
-                for key, v, e in zip(("p05", "median", "p95"), val, se):
+                for key, v, e in zip(("p05", "median", "p95"), val, se, strict=True):
                     row[key] = f"{v:.10g}"
                     row[key + "_MC_SE"] = f"{e:.4g}"
                 write.writerow(row)
@@ -111,7 +111,7 @@ def main():
         and (conditional.p05 <= conditional["median"]).all()
         and (conditional["median"] <= conditional.p95).all()):
         raise ValueError("Missing or unordered conditional percentiles")
-    valid = json.loads((ROOT / "validation.json").read_text())
+    valid = json.loads((ROOT / "validation.json").read_text(encoding="utf-8"))
     valid.update(
         quantile_proposal_draws=len(jobs),
         accepted_parameter_domain_spatial_histories=len(direct),
@@ -129,7 +129,7 @@ def main():
             abs(real.loc[real.metric == 2, "correction"]).max()
         ),
     )
-    (ROOT / "run_checks.json").write_text(json.dumps(valid, indent=2, allow_nan=False) + "\n")
+    (ROOT / "run_checks.json").write_text(json.dumps(valid, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(out.name, len(d), "rows; conditional estimates in figure order")
     print(conditional[["mu0_prior", "quantity", "p05", "median", "p95"]].to_string(index=False))
 

@@ -42,7 +42,7 @@ def calculate(mask, order=16):
                 * v[(ys >= a) & (ys < b), :10],
                 axis=0,
             )
-            for a, b in zip(range(-1, 10), range(0, 11))
+            for a, b in zip(range(-1, 10), range(0, 11), strict=True)
         ]
     )
     total = np.sum(ws * mu * v[:, 10])
@@ -222,7 +222,7 @@ def main():
         simulation_nodes=Y.tolist(),
         recovered_histories=sum(r["samples"] for r in META if r["kind"].startswith("recovered")),
         supplementary_histories=sum(r["samples"] for r in META if r["kind"].startswith("supplementary")),
-        original_cosmic_age_Gyr=json.loads((ROOT / "model_config.json").read_text())["t0_Gyr"],
+        original_cosmic_age_Gyr=json.loads((ROOT / "model_config.json").read_text(encoding="utf-8"))["t0_Gyr"],
         numerical_method="analytic per-history q integrals with exact mean-K control; shape-preserving interpolation of conditional correction factors; Gauss-Legendre integration over continuous log emergence",
     )
     result["node_integrals"] = [
@@ -235,7 +235,7 @@ def main():
         )
         for r in node_data()
     ]
-    (OUT / "continuous_posterior_results.json").write_text(json.dumps(result, indent=2))
+    (OUT / "continuous_posterior_results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     for r in result["records"]:
         print("POSTERIOR", r["name"], {k: v for k, v in r.items() if not isinstance(v, list)}, flush=True)
     # Preserve a fine numerical likelihood grid for later p comparisons.

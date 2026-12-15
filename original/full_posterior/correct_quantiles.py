@@ -154,7 +154,7 @@ def simulate(workers, limit, *, tail=False, broad=False):
     use = df[(df.mu > 0) & ~(df.id.isin(existing)) & (df.rep < limit)]
     use = use.sample(frac=1, random_state=708901).reset_index(drop=True)
     batches = [use.iloc[i : i + 6] for i in range(0, len(use), 6)]
-    with out.open("a") as f, ThreadPoolExecutor(workers) as ex:
+    with out.open("a", encoding="utf-8") as f, ThreadPoolExecutor(workers) as ex:
         for i, fut in enumerate(as_completed([ex.submit(direct, b) for b in batches]), 1):
             f.write(fut.result())
             f.flush()

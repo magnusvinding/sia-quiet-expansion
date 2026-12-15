@@ -97,5 +97,5 @@ def prepare(shape, directory, n=65537):
     K = float(1e10*np.dot(np.exp(-z*B),light_weights))
     diagnostics = dict(t0=float(t[-1]),S=S,H=H,eta_span_Gly=extent,mean_launches=K,
                        t_start=shape.start,h_start=h[0],first_dense_time_Gyr=float(np.interp(1/z,moments[3],t)))
-    (directory/'geometry.json').write_text(json.dumps(diagnostics,indent=2))
+    (directory/'geometry.json').write_text(json.dumps(diagnostics,indent=2), encoding="utf-8")
     return diagnostics

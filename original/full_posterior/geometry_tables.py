@@ -29,7 +29,7 @@ def main():
         cs=simpson(hh*(-np.expm1(-z*bb)),x=tt,axis=-1)
         cumulative=cumulative_simpson(ll*surv,x=tt,axis=-1,initial=0.)
         median=np.array([np.interp(a[-1]/2,a,tt) for a in cumulative])
-        dens=np.array([np.interp(q,tt,row)/val for q,row,val in zip(median,ll*surv,cumulative[:,-1])])
+        dens=np.array([np.interp(q,tt,row)/val for q,row,val in zip(median,ll*surv,cumulative[:,-1], strict=True)])
         D.extend(ds);CLAIMED.extend(cs);MED.extend(median);FRAC.extend(cumulative[:,-1]/S);MAD_DENS.extend(dens)
     age_max_gyr = max(8.8, float(t0-t[0]) + args.age_padding_gyr)
     np.savez(ROOT/'geometry.npz',t=t,u=u,F=F,B=B,S=S,H=H,gz=gz,age_max_gyr=age_max_gyr,

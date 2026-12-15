@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import sys
 import time
 import numpy as np
@@ -14,7 +15,7 @@ def main():
     from history_files import sample_history, SURFACE_SEEDS
 
     OUT.mkdir(exist_ok=True)
-    c=json.loads((PRIOR/'config.json').read_text())
+    c=json.loads((PRIOR/'config.json').read_text(encoding="utf-8"))
     with np.load(PRIOR/'cosmology_grid.npz') as data:
         d=dict(data)
     t,e=d['t'],d['eta']
@@ -49,13 +50,14 @@ def main():
         mu=10.**power
         g=geometry(mu);g['samples']=samples(mu)
         rows.append(g)
-        (OUT/'added_geometry.json').write_text(json.dumps(rows,indent=2)+'\n')
+        (OUT/'added_geometry.json').write_text(json.dumps(rows,indent=2)+'\n', encoding="utf-8")
         for j,seed in enumerate(SURFACE_SEEDS):
             path=OUT/f'production_{mu:.12g}_{seed}.tsv'
             start=time.monotonic()
-            args=[str(ROOT/'hanson_production/sia_mu10/simulate_fast'),str(PRIOR/'birth_cdf.tsv'),str(mu),'.5',str(g['cut_cdf']),
+            executable = "simulate_fast.exe" if os.name == "nt" else "simulate_fast"
+            args=[str(ROOT/'hanson_production/sia_mu10'/executable),str(PRIOR/'birth_cdf.tsv'),str(mu),'.5',str(g['cut_cdf']),
                 str(g['samples']//2),str(seed),'8',path,'0',str(g['EK'])]
-            with (OUT/'simulation_log.txt').open('a') as log:
+            with (OUT/'simulation_log.txt').open('a', encoding="utf-8") as log:
                 sample_history(path, g['samples']//2, args, log=log)
             print(f'mu={mu:.8g}, half={j+1}, samples={g["samples"]//2}, seconds={time.monotonic()-start:.2f}',flush=True)
     print('Completed all intermediate emergence rates.',flush=True)

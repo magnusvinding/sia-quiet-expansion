@@ -115,7 +115,7 @@ def fit_quantile(anchor, discrete, axis, base_cdf, probability, actual, proxy, w
             jumps -= np.bincount(stop[mask], weights=weight[mask], minlength=len(grid) + 1)
             delta[i] = np.cumsum(jumps[:-1]) / sizes[i]
 
-        def invert(change):
+        def invert(change, grid=grid, base=base, spacing=spacing):
             return inverse(grid, project(base + change, spacing), probability, discrete)
 
         total = delta.sum(axis=0)

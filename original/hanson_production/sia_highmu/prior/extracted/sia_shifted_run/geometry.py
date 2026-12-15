@@ -14,8 +14,9 @@ from scipy.interpolate import PchipInterpolator
 
 ROOT=Path(__file__).resolve().parent
 def calculate():
-    d=np.load(ROOT/'cosmology_grid.npz')
-    c=json.loads((ROOT/'config.json').read_text())
+    with np.load(ROOT/'cosmology_grid.npz') as archive:
+        d = {key: archive[key] for key in ('eta', 't')}
+    c=json.loads((ROOT/'config.json').read_text(encoding="utf-8"))
     t,e=d['t'],d['eta']
     h=(np.maximum(t-c['onset_Gyr'],0)/(c['t0_Gyr']-c['onset_Gyr']))**c['rate_power']
     e5=float(PchipInterpolator(t,e)(c['onset_Gyr']))
@@ -31,7 +32,7 @@ def calculate():
             median_launch_Gyr=float(np.interp(cum[-1]/2,cum,t)),
             claimed=float(-np.expm1(-mu*c['v_fraction_c']**3)),
             log_unclaimed=-mu*c['v_fraction_c']**3))
-    (ROOT/'geometry.json').write_text(json.dumps(rows,indent=2)+'\n')
+    (ROOT/'geometry.json').write_text(json.dumps(rows,indent=2)+'\n', encoding="utf-8")
     return rows
 if __name__=='__main__':
     for row in calculate():print(row)
