@@ -84,7 +84,24 @@ int main(int argc,char**argv){
  }
  e0 = es.back();
  double totalmu=std::stod(argv[3]);v=std::stod(argv[4]);smin=std::stod(argv[5]);mu=totalmu*(1-smin);int P=std::stoi(argv[6]),moves=std::stoi(argv[7]);uint64_t seed=std::stoull(argv[8]);int threads=argc>9?std::stoi(argv[9]):8;omp_set_num_threads(threads);
- std::vector<double> fixed;if(argc>10){std::ifstream f(argv[10]);while(f>>x)fixed.push_back(x);}
+ std::vector<double> fixed;
+ if (argc > 10) {
+     std::ifstream schedule(argv[10]);
+     if (!schedule) { std::cerr << "Cannot open schedule " << argv[10] << "\n"; return 2; }
+     double previous = 0;
+     while (schedule >> x) {
+         if (!std::isfinite(x) || x <= previous) {
+             std::cerr << "Invalid temperature schedule " << argv[10] << "\n";
+             return 2;
+         }
+         fixed.push_back(x);
+         previous = x;
+     }
+     if (!schedule.eof() || fixed.empty() || std::abs(fixed.back() + std::log(.01)) > 1e-12) {
+         std::cerr << "Incomplete temperature schedule " << argv[10] << "\n";
+         return 2;
+     }
+ }
  std::vector<RNG> rng;for(int i=0;i<P;i++)rng.emplace_back(seed+0x9e3779b97f4a7c15ULL*(i+1));RNG resrng(seed^0xDABACAAULL);
  std::vector<State> states(P);double beta=0,logZ=0;int stage=0;std::ofstream out(argv[2]);
  if (!out) { std::cerr << "Cannot open output " << argv[2] << "\n"; return 2; }

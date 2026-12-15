@@ -108,14 +108,17 @@ def first_source_estimate(index,mu,q):
 
 
 def posterior_nodes(half=None, details=False):
-    single=np.load(OUT/'one_source.npz')['mass']
+    with np.load(OUT/'one_source.npz') as data:
+        single=data['mass']
     fixed,fixed_variance=hist_fixed(half,single)
     bins=list(zip(EDGES[:-1],EDGES[1:]))+[(0.,1.),(0.,.9)]
     indices=np.arange(209.)
     fixed_kernel=np.stack([qkernel(indices,lo,hi)[0] for lo,hi in bins],axis=1)
     node=[]; outside=[]; weight_rows=[]; diag=[]
     if details:
-        enc=dict(np.load(OUT/'coverage_enclosures.npz'));slabs=prepare_slices()
+        with np.load(OUT/'coverage_enclosures.npz') as data:
+            enc=dict(data)
+        slabs=prepare_slices()
     for i,(lg,mu,mean) in enumerate(zip(X,MUS,MEAN)):
         raw=samples('grid',i,half);k=np.where(raw>=0,raw,-1-raw)
         j=(raw>=0)
@@ -316,18 +319,21 @@ def main():
     demographic()
     t,a,u,h,R,m,F,S,tau=load_rate()
     other=load_rate(32769)
+    def count_rows(path, column):
+        with path.open(newline="") as stream:
+            return sum(int(row[column]) for row in csv.DictReader(stream))
+
+    with np.load(OUT / "one_source.npz") as data:
+        source_grid = np.stack(list(data.values()))
     checks=dict(p=1.,v=.5,n=2,H_Gyr=H,d_Gyr=D,Lmax_Gyr=L,u=U,t0_Gyr=t[-1],mu_per_A=S,
         evolution_begins='max(planet_birth_Gyr,5)', survival_age='actual planetary age',absolute_onset_Gyr=START,
         mu_per_A_grid_refinement_diff=S-other[7],h_5_right=h[0],h_8=np.interp(8,t,h),
         h_10=np.interp(10,t,h),h_12=np.interp(12,t,h),tau_t0=tau[-1],
         direct_histories=sum(n for mode,_,n,_,_ in tasks() if mode=='grid'),
         fixed_N_histories=sum(n for mode,_,n,_,_ in tasks() if mode=='fixed'),
-        conditional_shell_histories=sum(int(r['histories']) for b in [0,1]
-                for r in csv.DictReader(open(f'runs/shell_{b}.csv'))),
-        first_origin_histories=sum(int(r['count']) for p in Path('runs').glob('first_*.csv')
-                for r in csv.DictReader(open(p))),
-        max_abs_single_source_grid_diff=np.max(np.abs(np.diff(
-            np.stack(list(np.load(OUT/'one_source.npz').values())),axis=0))),
+        conditional_shell_histories=sum(count_rows(Path(f"runs/shell_{b}.csv"), "histories") for b in (0, 1)),
+        first_origin_histories=sum(count_rows(file, "count") for file in Path("runs").glob("first_*.csv")),
+        max_abs_single_source_grid_diff=np.max(np.abs(np.diff(source_grid, axis=0))),
         rare_time_truncation_abs_relative_weight_bound=np.e*1e20*np.exp(-75),
         max_low_mu_truncated_Poisson_tail=poisson.sf(208,100))
     (OUT/'model_checks.json').write_text(json.dumps(checks,indent=2))

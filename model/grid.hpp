@@ -100,7 +100,9 @@ inline vector<Parameters> read_grid() {
         throw std::runtime_error("Cannot open grid.txt or split.txt");
     vector<Parameters> rows;
     Parameters p{};
-    while (in >> p.id >> p.lg >> p.mu >> p.mean >> p.cut >> p.cell) {
+    while (in >> p.id) {
+        if (!(in >> p.lg >> p.mu >> p.mean >> p.cut >> p.cell))
+            throw std::runtime_error("Incomplete row in grid.txt");
         if (!(splits >> p.Fsplit >> p.ssplit >> p.Gsplit >> p.sstop))
             throw std::runtime_error("Missing or incomplete row in split.txt");
         rows.push_back(p);

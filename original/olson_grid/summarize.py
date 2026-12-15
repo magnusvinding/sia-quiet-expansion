@@ -135,7 +135,9 @@ def main():
     dump_csv('launch_histories.csv',hist)
     (out/'tables.json').write_text(json.dumps(spreadsheet,allow_nan=False))
     print('max absolute weight omitted by N>207 for low-mu strata:',maxcut)
-    print('direct histories',sum(i['histories'] for i in stats),'fixed histories',sum(int(x['histories']) for x in csv.DictReader(open(out/'fixed_count_histories.csv'))))
+    with (out / "fixed_count_histories.csv").open(newline="") as stream:
+        fixed_count = sum(int(row["histories"]) for row in csv.DictReader(stream))
+    print("direct histories", sum(i["histories"] for i in stats), "fixed histories", fixed_count)
     print('max abs mean K z',max(abs(x['mean_K_z']) for x in stats),'rms',np.sqrt(np.mean([x['mean_K_z']**2 for x in stats])))
     for row in spreadsheet:
         if row['lg'].is_integer():

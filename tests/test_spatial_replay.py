@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -15,10 +16,24 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
 from common import BY_KEY, simulation_cache, simulation_compiler
 from geometry import prepare
-from spatial import arrays_match
+from spatial import arrays_match, save_sample
 
 
 class SpatialReplayTests(unittest.TestCase):
+    def test_archive_replacement_and_failed_write_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "shape.npz"
+            save_sample(target, {"samples": np.arange(2)})
+            before = target.read_bytes()
+            with patch("numpy.savez_compressed", side_effect=OSError("disk full")):
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    save_sample(target, {"samples": np.arange(3)})
+            self.assertEqual(target.read_bytes(), before)
+            self.assertEqual(list(target.parent.iterdir()), [target])
+            save_sample(target, {"samples": np.arange(3)})
+            with np.load(target) as saved:
+                np.testing.assert_array_equal(saved["samples"], np.arange(3))
+
     def test_roundoff_and_substantive_changes(self):
         ref = np.array([3., 1e-21, 0.])
         self.assertTrue(arrays_match(ref, np.array([3. + 1e-14, 2e-21, 0.])))
