@@ -55,6 +55,9 @@ class ReplicationTests(unittest.TestCase):
     def test_included_results_pass(self):
         self.copy_results()
         self.verify(True)
+        report = read_rows(self.out / "verification.csv")
+        worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
+        self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
 
     def test_weak_high_abundance_bound_fails(self):
         self.copy_results()
@@ -72,13 +75,14 @@ class ReplicationTests(unittest.TestCase):
                     shape="olson", mu0_prior="Log-uniform", q_prior="A", speed="0.5")
         self.change("path_weights", "relative_weight", "1",
                     shape="cook", mu0_prior="Soft cutoff", available_paths="both")
+        self.change("intrinsic_surface", "relative_weight", "2", mu0="10000.0", intrinsic_nonexpansion="0.999")
         self.change("hanson_conditional_full", "median", "100000", mu0_prior="Log-uniform", panel="2")
         self.change("hanson_conditional_full", "median", "6.5", mu0_prior="Soft cutoff", panel="3")
         self.verify(False)
         failures = {r["calculation"]: int(r["values_checked"]) - int(r["passed"])
                     for r in read_rows(self.out / "verification.csv")}
         for section in ("Fixed speed q_ge_90_percent", "Full posterior high_q_and_inside_given_evidence_pct",
-                        "Olson speed 0.5", "Relative weights of all four paths"):
+                        "Olson speed 0.5", "Relative weights of all four paths", "Worked example / 3D weight ratio"):
             self.assertEqual(failures[section], 1)
         self.assertEqual(failures["hanson realized launch counts and dates"], 2)
 

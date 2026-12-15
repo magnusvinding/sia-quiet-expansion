@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 reproduced/
+/examples.csv
 fresh/
 resampled/
 /replication_results/figures/*.png

@@ -1,6 +1,6 @@
 """Positive cell quadrature for common-speed fronts in flat Lambda-CDM."""
 import json
-from math import comb
+from math import comb, isclose
 from pathlib import Path
 
 import numpy as np
@@ -8,14 +8,28 @@ from scipy.integrate import cumulative_simpson
 from scipy.interpolate import PchipInterpolator
 from shapes import raw, legendre_unit
 
-H0 = 67.4 * (365.25 * 86400 * 1e9) / 3.0856775814913673e19
+SECONDS_PER_GYR = 365.25 * 86400 * 1e9
+KM_PER_MPC = 3.0856775814913673e19
+MPC_PER_GLY = 299792.458 * SECONDS_PER_GYR / KM_PER_MPC
+H0 = 67.4 * SECONDS_PER_GYR / KM_PER_MPC
 OM, OR = 0.315, 9.2e-5
 OL = 1-OM-OR
 FOUR_PI_3 = 4*np.pi/3
-# Milky Way stellar masses per comoving Gly^3. Adopt 3e8 solar masses/Mpc^3
-# and 5e10 solar masses per Milky Way. See analysis/essay_examples.py for the
-# conversion (3e8 / 5e10) * (Mpc per Gly)^3 and CALCULATIONS.md for the sources.
+
+# Both stellar masses are in solar units. See CALCULATIONS.md for the sources.
+STELLAR_MASS_PER_MPC3 = 3e8
+MILKY_WAY_STELLAR_MASS = 5e10
+
+
+def stellar_density():
+    """Milky Way stellar masses per comoving Gly^3."""
+    return (STELLAR_MASS_PER_MPC3 / MILKY_WAY_STELLAR_MASS) * MPC_PER_GLY**3
+
+
+# Keep the exact value used in the archived runs, independent of rounding.
 RHO = 172931.3073611864
+if not isclose(stellar_density(), RHO, rel_tol=1e-12):
+    raise ValueError("The stellar mass conversion disagrees with the archived density")
 
 
 def cosmology(n):

@@ -42,7 +42,15 @@ Run [essay_examples.py](analysis/essay_examples.py) from the repository root to 
 python analysis/essay_examples.py
 ```
 
-To use the tables from `python reproduce.py --out reproduced`, run `python analysis/essay_examples.py reproduced`.
+To export the 58 values at full precision, run
+
+```sh
+python analysis/essay_examples.py --csv > examples.csv
+```
+
+Each row identifies the example, case, quantity, unit and value. Probabilities are percentages. To use the tables from `python reproduce.py --out reproduced`, pass `reproduced` as the results directory, for example `python analysis/essay_examples.py reproduced --csv`.
+
+Both `python reproduce.py` and `python reproduce.py --verify-only` check the same quantities. Look for `Worked example /` in [verification.csv](replication_results/verification.csv). The [checks](analysis/verify.py) use archived weights, other table entries and separate calculations, including a direct sum over region counts for the multiverse example.
 
 ### Fixed-speed comparisons
 
@@ -69,7 +77,9 @@ For independent regions, average over *k* drawn from a binomial distribution wit
 
 ### Stellar mass density
 
-[Driver et al. (2022)](https://doi.org/10.1093/mnras/stac472) estimate 2.97 × 10⁸ *h*₇₀ solar masses per Mpc³. With *h*₇₀ = 67.4/70, this is about 2.86 × 10⁸. The model uses a rounded 3 × 10⁸ and a Milky Way stellar mass of 5 × 10¹⁰ solar masses ([Bland-Hawthorn & Gerhard, 2016, §6.4.4](https://arxiv.org/abs/1602.07702)). Dividing gives 0.006 Milky Way equivalents per Mpc³. One Gly is about 306.6014 Mpc. The script multiplies 0.006 by the cube of this conversion factor and checks the result against [the model value](model/geometry.py) of 172,931.3 Milky Way equivalents per comoving Gly³.
+[Driver et al. (2022)](https://doi.org/10.1093/mnras/stac472) estimate 2.97 × 10⁸ *h*₇₀ solar masses per Mpc³. With *h*₇₀ = 67.4/70, this is about 2.86 × 10⁸. The model uses a rounded 3 × 10⁸ and a Milky Way stellar mass of 5 × 10¹⁰ solar masses ([Bland-Hawthorn & Gerhard, 2016, §6.4.4](https://arxiv.org/abs/1602.07702)). Dividing gives 0.006 Milky Way equivalents per Mpc³. One Gly is about 306.6014 Mpc. The [geometry module](model/geometry.py) multiplies 0.006 by the cube of this conversion factor and checks the result against the archived value of 172,931.3 Milky Way equivalents per comoving Gly³.
+
+The [regression tests](tests/test_essay_examples.py) compare the three archived copies with the model and check the rounded value of 173,000 used in Cook’s launch statistics.
 
 ## Sources for the emergence shapes
 

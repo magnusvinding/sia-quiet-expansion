@@ -26,6 +26,27 @@ Simulated observer allocation and equivalent mixture prior,analytic,6,6,1.421085
 Eight-shape original unrounded quantiles,original seeds,192,192,9.015010959956271e-14,relative,archive and original-seed comparisons
 cook positive point weights,original histories,400,400,0.0,relative,archive and original-seed comparisons
 olson positive point weights,original histories,311,311,0.0,relative,archive and original-seed comparisons
+Worked example / stellar mass density,table consistency,1,1,0.0,MW per Gly^3,cross-table and integration checks
+Worked example / empty skies,original histories,1,1,6.938893903907228e-18,probability,archive and original-seed comparisons
+Worked example / 3D weight ratio,original histories,1,1,5.275069270282984e-11,ratio,archive and original-seed comparisons
+Worked example / odds multiplier / Log-uniform,table consistency,1,1,9.094947017729282e-13,ratio,cross-table and integration checks
+Worked example / odds multiplier / Soft cutoff,table consistency,1,1,2.842170943040401e-14,ratio,cross-table and integration checks
+Worked example / expansion / all / Log-uniform / q = 0,analytic,4,4,0.0,percentage points,analytic and normalization checks
+Worked example / expansion / hanson / Log-uniform / A,table consistency,4,4,4.263256414560601e-14,percentage points,cross-table and integration checks
+Worked example / expansion / olson / Log-uniform / A,table consistency,4,4,1.4210854715202004e-14,percentage points,cross-table and integration checks
+Worked example / expansion / cook / Log-uniform / A,table consistency,4,4,4.263256414560601e-14,percentage points,cross-table and integration checks
+Worked example / expansion / all / Soft cutoff / q = 0,analytic,4,4,8.881784197001252e-16,percentage points,analytic and normalization checks
+Worked example / expansion / hanson / Soft cutoff / A,table consistency,4,4,1.4210854715202004e-14,percentage points,cross-table and integration checks
+Worked example / expansion / olson / Soft cutoff / A,table consistency,4,4,1.4210854715202004e-14,percentage points,cross-table and integration checks
+Worked example / expansion / cook / Soft cutoff / A,table consistency,4,4,4.263256414560601e-14,percentage points,cross-table and integration checks
+"Worked example / H1 / One world, rival hypotheses",analytic,3,3,5.551115123125783e-17,probability,analytic and normalization checks
+Worked example / H1 / Equal volume shares,analytic,3,3,0.0,probability,analytic and normalization checks
+"Worked example / H1 / Independent regions, n = 2",analytic,3,3,1.1102230246251565e-16,probability,analytic and normalization checks
+"Worked example / H1 / Independent regions, n = 10",analytic,3,3,1.1102230246251565e-16,probability,analytic and normalization checks
+"Worked example / H1 / Independent regions, n = 100",analytic,3,3,1.1102230246251565e-16,probability,analytic and normalization checks
+"Worked example / H1 / Independent regions, n = 1000",analytic,3,3,1.1102230246251565e-16,probability,analytic and normalization checks
+Worked example / FNC odds,analytic,1,1,0.0,ratio,analytic and normalization checks
+Worked example / FNC inside,analytic,2,2,0.0,probability,analytic and normalization checks
 Hanson weight at mu=10 and q=0.1,pooled stratified histories,1,1,9.325873406851315e-15,relative,archive and original-seed comparisons
 Hanson positive point weights,original histories,82,82,7.749356711883593e-14,relative,archive and original-seed comparisons
 Hanson quoted upper estimates,original histories,53,53,1.6553425297161084e-13,relative,archive and original-seed comparisons
