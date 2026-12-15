@@ -52,7 +52,6 @@ BINS = 4096
 SOBOL_BITS = 52
 MUGRID = np.linspace(-1, 10, 65537)
 MODES = ("uniform", "0.1", "0.5", "0.9")
-SPEED_BINS = np.linspace(0.0, 1.0, 11)
 
 
 def speed_modes(shape: str) -> tuple[str, ...]:

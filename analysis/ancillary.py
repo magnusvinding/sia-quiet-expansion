@@ -106,12 +106,14 @@ def calculate(output: Path) -> None:
         ],
     ).to_csv(output / "simulation_allocation.csv", index=False)
 
-    weights = np.array([0.1, 0.4, 0.5]) * np.array([100, 10, 4])
+    prior_probs = np.array([0.1, 0.4, 0.5])
+    matching_observers = np.array([100, 10, 4])
+    weights = prior_probs * matching_observers
     pd.DataFrame(
         {
             "hypothesis": ["A", "B", "C"],
-            "prior": [0.1, 0.4, 0.5],
-            "matching_observers": [100, 10, 4],
+            "prior": prior_probs,
+            "matching_observers": matching_observers,
             "unnormalized": weights,
             "posterior_percent": 100 * weights / weights.sum(),
         }
