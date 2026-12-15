@@ -1,6 +1,7 @@
 category,values_checked,passed
-analytic and normalization checks,304,304
+analytic and normalization checks,492,492
 archive and original-seed comparisons,3327,3327
-cross-table and integration checks,564,564
+cross-table and integration checks,692,692
 independent estimator comparisons,256,256
+probability range checks,15405,15405
 fresh spatial files resimulated in this invocation,0,0

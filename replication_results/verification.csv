@@ -1,4 +1,53 @@
 calculation,comparison,values_checked,passed,max_absolute_difference,unit,category
+"alternative_q_prior.high_q_given_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"alternative_q_prior.inside_quiet_given_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"alternative_q_prior.launch_given_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"alternative_q_prior.high_q_given_outside_and_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"alternative_q_prior.high_q_given_launch_and_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"alternative_q_prior.zero_q_given_launch_and_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"alternative_q_prior.high_q_and_inside_given_evidence_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"benchmark_outcomes.posterior_percent in [0, 100]",probability range,192,192,0.0,percentage points,probability range checks
+"benchmark_speed.q_ge_90_percent in [0, 100]",probability range,96,96,0.0,percentage points,probability range checks
+"cook_full_outcomes.posterior_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"decision_dates.posterior_percent in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"eight_shape_occupancy.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"eight_shape_occupancy_independent.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"emergence_prior_bins.prior_percent in [0, 100]",probability range,22,22,0.0,percentage points,probability range checks
+"fixed_headlines.q_ge_90_percent in [0, 100]",probability range,48,48,0.0,percentage points,probability range checks
+"fixed_headlines.q_zero_percent in [0, 100]",probability range,48,48,0.0,percentage points,probability range checks
+"fixed_headlines.inside_percent in [0, 100]",probability range,48,48,0.0,percentage points,probability range checks
+"fixed_headlines.q_ge_90_and_inside_percent in [0, 100]",probability range,48,48,0.0,percentage points,probability range checks
+"fixed_q_intrinsic_joint.posterior_percent in [0, 100]",probability range,2640,2640,0.0,percentage points,probability range checks
+"fixed_q_mu_joint.posterior_percent in [0, 100]",probability range,2688,2688,0.0,percentage points,probability range checks
+"full_headlines.high_q_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"full_headlines.inside_quiet_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"full_headlines.launch_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"full_headlines.high_q_given_outside_and_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"full_headlines.high_q_given_launch_and_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"full_headlines.zero_q_given_launch_and_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"full_headlines.high_q_and_inside_given_evidence_pct in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"hanson_full_outcomes.posterior_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"hanson_q_speed_joint.posterior_percent in [0, 100]",probability range,880,880,0.0,percentage points,probability range checks
+"inside_by_shape.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"intrinsic_only_posterior.p_at_most_0.1_given_q_zero_percent in [0, 100]",probability range,2,2,0.0,percentage points,probability range checks
+"olson_full_outcomes.posterior_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"outcomes.posterior_percent in [0, 100]",probability range,512,512,0.0,percentage points,probability range checks
+"quiet_prior_bins.prior_percent in [0, 100]",probability range,44,44,0.0,percentage points,probability range checks
+"sia_example.posterior_percent in [0, 100]",probability range,3,3,0.0,percentage points,probability range checks
+"simulation_allocation.inside_percent in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"speed_above_half.posterior_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
+"speed_comparison.q_ge_90_percent in [0, 100]",probability range,136,136,0.0,percentage points,probability range checks
+"speed_estimators.q_ge_90_percent_primary in [0, 100]",probability range,96,96,0.0,percentage points,probability range checks
+"speed_estimators.q_ge_90_percent_spatial in [0, 100]",probability range,96,96,0.0,percentage points,probability range checks
+"speed_q_joint.posterior_percent in [0, 100]",probability range,7040,7040,0.0,percentage points,probability range checks
+"ssa_comparison.prior_q_ge_90_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"ssa_comparison.ssa_q_ge_90_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"ssa_comparison.sia_q_ge_90_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"ssa_comparison.ssa_inside_quiet_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+"ssa_comparison.sia_inside_quiet_pct in [0, 100]",probability range,6,6,0.0,percentage points,probability range checks
+inside_by_shape vs component probabilities,table consistency,64,64,0.0,percentage points,cross-table and integration checks
+speed_above_half vs component probabilities,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
+hanson_launch_statistics.expected_K vs geometry,analytic,12,12,2.6336732794618456e-10,relative,analytic and normalization checks
 fixed_q_mu_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
 fixed_q_mu_joint vs q_zero_percent,normalization,24,24,1.4210854715202004e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint vs q_ge_90_percent,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
@@ -6,7 +55,7 @@ fixed_q_intrinsic_joint vs q_zero_percent,normalization,24,24,2.842170943040401e
 fixed_q_mu_joint sums,normalization,24,24,5.684341886080802e-14,percentage points,analytic and normalization checks
 Fixed speed q_ge_90_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
 Fixed speed q_zero_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
-Fixed speed inside_percent,unbinned prior integration,48,48,2.842170943040401e-14,percentage points,cross-table and integration checks
+Fixed speed inside_percent,unbinned prior integration,48,48,4.263256414560601e-14,percentage points,cross-table and integration checks
 Fixed speed q_ge_90_and_inside_percent,unbinned prior integration,48,48,5.684341886080802e-14,percentage points,cross-table and integration checks
 Relative weights of all four paths,unbinned prior integration,24,24,6.661338147750939e-16,relative,cross-table and integration checks
 Benchmark speeds vs primary estimates,table consistency,96,96,0.0,percentage points,cross-table and integration checks
@@ -72,7 +121,11 @@ cook explanations and outcomes,original spatial moments,64,64,4.822254595637787e
 cook archived date export before monotone inversion,original spatial histories,6,6,5.1442072823704166e-11,relative,archive and original-seed comparisons
 cook conditional distributions against historical figures,original spatial histories,42,42,4.269440356807763e-10,relative,archive and original-seed comparisons
 Hanson dispositions and own expansion,original speed nodes,32,32,2.1316282072803006e-14,percentage points,archive and original-seed comparisons
+outcomes sums,normalization,128,128,2.842170943040401e-14,percentage points,analytic and normalization checks
 benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage points,analytic and normalization checks
+hanson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
+olson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
+cook_full_outcomes sums,normalization,16,16,1.4210854715202004e-14,percentage points,analytic and normalization checks
 fixed_q_intrinsic_joint sums,normalization,24,24,4.263256414560601e-14,percentage points,analytic and normalization checks
 hanson_q_speed_joint sums,normalization,8,8,2.842170943040401e-14,percentage points,analytic and normalization checks
 Full posterior high_q_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons

@@ -39,6 +39,10 @@ def covered(u,s,v=.5,order=32):
     return ans/kap
 
 def prepare(mu=100.,theta=.05,smin=0.,v=.5):
+    # The covered volume uses the whole forward ball. An excluded inner
+    # cone with radius fraction below v can intersect that ball.
+    if not (0 <= v <= 1 and 0 <= smin < 1 and (smin == 0 or smin >= v**3)):
+        raise ValueError("Require 0 <= v <= 1 and smin = 0 or v^3 <= smin < 1")
     # Piecewise-constant proposal; exact within-cell likelihood correction.
     ue=np.unique(np.r_[0,np.geomspace(1e-18,1,241),np.linspace(0,1,101)])
     se=np.unique(np.r_[smin,smin+(1-smin)*np.geomspace(1e-10,1,101),np.linspace(smin,1,81)])

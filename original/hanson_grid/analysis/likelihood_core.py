@@ -61,9 +61,15 @@ def dg(k, a, b):
     n = np.asarray(k, dtype=float) + 1.0
     if a == 0.0 and b == 1.0:
         return -1 / n**2
-    tb = np.exp(n * np.log(b)) * np.log(b) if b < 1.0 else np.zeros_like(n)
-    ta = np.exp(n * np.log(a)) * np.log(a) if a > 0.0 else np.zeros_like(n)
-    return (tb - ta - g(k, a, b)) / n
+    if a == 0:
+        return g(k, a, b) * (np.log(b) - 1 / n)
+    # Differentiate log(g) to avoid cancellation in narrow bins near q=1.
+    x = n * np.log1p((b - a) / a)
+    z = np.minimum(x, 700.0)
+    offset = np.where(
+        x < 0.02, -x / 2 + x**2 / 12 - x**4 / 720 + x**6 / 30240, z / np.expm1(z) - 1
+    )
+    return g(k, a, b) * (np.log(b) + offset / n)
 
 
 @cache

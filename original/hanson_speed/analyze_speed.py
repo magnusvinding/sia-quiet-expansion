@@ -72,6 +72,15 @@ def read_history(path, expected):
     return h
 
 
+def positive_count_control(rate):
+    """E[1/(N+1) | N>0] for a Poisson count with the retained mean."""
+    if rate < 0.02:
+        return 0.5 - rate / 12 + rate**3 / 720 - rate**5 / 30240
+    if rate > 700:
+        return 1 / rate
+    return 1 / rate - 1 / np.expm1(rate)
+
+
 def load_nodes():
     outside_jobs = json.loads((ROOT/'outside_jobs.json').read_text(encoding="utf-8"))
     # Match the extra conditional draws requested by run_outside.py.
@@ -94,12 +103,12 @@ def load_nodes():
         ku=ho[:,0]
         mass=max(0.,np.exp(-mu*v**3)-np.exp(-mu))
         if len(ku):
-            # J=0 means no potential event in the observer's past v cone.
-            # The remaining potential count is Poisson(mu*(1-v^3)), so its
-            # inverse-count integral is analytic. Estimate only the small
-            # correction caused by blocked launches in the remaining cone.
-            corrections=1/(ku+1)-1/(ho[:,2]+1)
-            outside=poisson_kernels(np.array([mu]),v)[0,2]+mass*np.mean(corrections)
+            # Given J=0 and K>0, the retained potential count is positive
+            # Poisson with the birth-CDF cut. Keep the full zero-launch
+            # mass and outside probability, but center N on the actual draws.
+            rate = mu * (1 - v**3) * j["cut"]
+            corrections = 1 / (ku + 1) - 1 / (ho[:, 2] + 1)
+            outside = np.exp(-mu) + mass * (positive_count_control(rate) + np.mean(corrections))
             seoutside=mass*np.std(corrections,ddof=1)/np.sqrt(len(ku)) if len(ku)>1 else mass*.5
         else:
             outside=poisson_kernels(np.array([mu]),v)[0,2];seoutside=mass*.5

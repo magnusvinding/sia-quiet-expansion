@@ -136,20 +136,29 @@ def fluctuation_scales() -> tuple[float, float, float]:
     return sigma_today, growth, sigma_E
 
 
+@cache
+def _collapse_quadrature() -> tuple[np.ndarray, np.ndarray]:
+    """Resolve the sharp transition near the threshold when delta_min << sigma."""
+    # With v = (delta - delta_min)/sigma = 12 x^6, the omitted half-normal
+    # tail is below 4e-33. The open quadrature nodes avoid the 0/0 endpoint.
+    nodes, weights = np.polynomial.legendre.leggauss(120)
+    x = (nodes + 1) / 2
+    v = 12 * x**6
+    weights = weights * (36 * x**5 * np.sqrt(2 / np.pi))
+    v.setflags(write=False)
+    weights.setflags(write=False)
+    return v, weights
+
+
 def collapsed_share(delta_min: float | np.ndarray, sigma: float, s: float = SHAPE_S) -> np.ndarray:
     """Martel et al.'s share of matter that collapses: the mean of
     F = s*delta / (delta_min + s*delta) over Gaussian delta >= delta_min."""
-    delta_min = np.atleast_1d(np.asarray(delta_min, dtype=float))
-    v = np.linspace(0.0, 12.0, 2401)  # (delta - delta_min) / sigma
-    out = np.empty(delta_min.shape)
-    for i in range(0, delta_min.size, 1000):
-        tm = delta_min[i : i + 1000, None] / sigma
-        t = tm + v
-        with np.errstate(invalid="ignore", divide="ignore"):
-            f = np.where(t > 0, s * t / (tm + s * t), 1.0)
-        # half-Gaussian over delta > 0, normalised to one there (Martel et al., eqs. 9 and 21)
-        out[i : i + 1000] = np.trapezoid(f * np.exp(-t * t / 2), v, axis=1) * np.sqrt(2 / np.pi)
-    return out
+    v, weights = _collapse_quadrature()
+    threshold = np.atleast_1d(np.asarray(delta_min, dtype=float)) / sigma
+    tm = threshold[..., None]
+    t = tm + v
+    result = (np.exp(-0.5 * t**2) * (s * t / (tm + s * t))) @ weights
+    return np.where(threshold == 0, 1.0, result)
 
 
 def galaxy_share(y: float | np.ndarray) -> np.ndarray:

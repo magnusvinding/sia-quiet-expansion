@@ -1,6 +1,7 @@
 """Regression checks for the probability bounds and the numerical inversions."""
 
 import runpy
+import shutil
 import sys
 import tempfile
 import unittest
@@ -8,13 +9,13 @@ from contextlib import chdir
 from decimal import Decimal, localcontext
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
 
-from analysis import occupancy_bound, rare_bin_bound, rebuild_full
+from analysis import arrival_bound, occupancy_bound, rare_bin_bound, rebuild_full
 from analysis.common import ROOT
 from analysis.fixed import INTERVALS, history_bins, likelihood
 from model import geometry
@@ -52,6 +53,53 @@ class TestForwardSimulation(unittest.TestCase):
 
 
 class TestNumericalMethods(unittest.TestCase):
+    def test_collapse_near_zero_threshold(self):
+        from analysis.cosmological_constant_figure import collapsed_share
+
+        # Independent adaptive integration split at v = delta_min / sigma.
+        d = np.array([0, 1e-12, 1e-6, 1e-3, 0.01, 1, 5])
+        expected = [
+            1,
+            0.9999999999776625,
+            0.9999886857333159,
+            0.9941963286374491,
+            0.960247345982123,
+            0.18823045543898798,
+            2.918138650489988e-7,
+        ]
+        np.testing.assert_allclose(collapsed_share(2 * d, 2), expected, rtol=2e-12, atol=0)
+
+    def test_rare_arrival_bounds(self):
+        single, joint, arrival = arrival_bound.certify()
+        unit = arrival_bound.UNIT
+        self.assertGreater(single * 10**12, 6 * unit)
+        self.assertGreater(joint * 10**12, 28 * unit)
+        self.assertLess(10 * arrival, 94 * unit)
+
+    def test_lens_volume_enclosures(self):
+        from fractions import Fraction
+
+        # Direct single-lens formula, including tangency, containment and no overlap.
+        def volume(a, b, d):
+            if b <= 0 or d >= a + b:
+                return Fraction(0)
+            if d <= abs(a - b):
+                return Fraction(min(a, b) ** 3)
+            return Fraction((a + b - d) ** 2 * (d * d + 2 * d * (a + b) - 3 * (a - b) ** 2), 16 * d)
+
+        radii, fronts, mass = [30, 55, 43, 9, 16], [11, 55, 73, 0, -8], [2, 3, 5, 7, 11]
+        for spacing in (0, 1, 7):
+            lo, hi = (
+                arrival_bound.weighted_volumes(radii, fronts, mass, spacing, upper) for upper in (False, True)
+            )
+            for j, (a, b) in enumerate(zip(lo, hi, strict=True)):
+                exact = sum(
+                    w * volume(x, y, j * spacing) for x, y, w in zip(radii, fronts, mass, strict=True)
+                )
+                self.assertLessEqual(a, exact)
+                self.assertLessEqual(exact, b)
+                self.assertLessEqual(b - a, 1)
+
     def test_low_q_certificate_excludes_old_hanson_cell(self):
         lower, upper, omitted = rare_bin_bound.certify()
         self.assertGreater(lower, 1.5e-38)
@@ -113,8 +161,49 @@ class TestNumericalMethods(unittest.TestCase):
             ):
                 with self.subTest(driver=name, low=low, high=high):
                     np.testing.assert_allclose(result[0], weights, rtol=2e-10, atol=1e-300)
-                    # Near q=1 the analytic derivative subtracts nearly equal terms.
-                    np.testing.assert_allclose(result[1], derivatives, rtol=2e-10, atol=2e-16)
+                    # Even the narrowest bins must resolve derivatives near 1e-15.
+                    np.testing.assert_allclose(result[1], derivatives, rtol=2e-10, atol=1e-300)
+
+    def test_outside_count_control_uses_retained_candidates(self):
+        from scipy.stats import poisson
+
+        from original.hanson_speed import analyze_speed as speed
+
+        for rate in (1e-8, 0.01, 0.1, 2, 80, 1000):
+            counts = np.arange(1, 2001)
+            weights = poisson.pmf(counts, rate)
+            self.assertAlmostEqual(
+                speed.positive_count_control(rate), np.average(1 / (counts + 1), weights=weights), delta=2e-14
+            )
+        # Exaggerate the cut to distinguish truncated from full-count centering.
+        job = dict(v=0.5, y=0.0, mu=1.0, ek=0.99, n=3, cut=0.5)
+        history = np.array([[1.0, 0.0, 1.0], [2.0, 0.0, 2.0], [1.0, 1.0, 1.0]])
+        with patch.object(speed, "JOBS", [job]), patch.object(speed, "read_history", return_value=history):
+            value = speed.load_nodes()[0]["values"][2]
+        expected = np.exp(-1) + (np.exp(-0.125) - np.exp(-1)) * speed.positive_count_control(
+            0.5 * (1 - 0.125)
+        )
+        self.assertAlmostEqual(value, expected)
+
+    def test_first_origin_excludes_overlapping_shell_geometry(self):
+        source = ROOT / "original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for name in ("config.json", "first_origin.py"):
+                shutil.copyfile(source / name, directory / name)
+            grid = "cosmology_grid.npz"
+            shutil.copyfile(
+                ROOT / "original/hanson_tables/inputs/retained_cosmology" / grid, directory / grid
+            )
+            prepare = runpy.run_path(str(directory / "first_origin.py"))["prepare"]
+            for v, smin in ((0.5, 0.4**3), (0.5, 1), (-0.5, 0), (1.01, 0)):
+                with self.assertRaisesRegex(ValueError, "smin"):
+                    prepare(v=v, smin=smin)
+            # Supported full and observer-cone jobs still reach the volume integral.
+            for smin in (0.0, 0.125):
+                with patch.dict(prepare.__globals__, covered=Mock(side_effect=StopIteration)):
+                    with self.assertRaises(StopIteration):
+                        prepare(v=0.5, smin=smin)
 
     def test_exact_occupation_certificate(self):
         self.assertEqual(occupancy_bound.LIMITS, ((400, 5), (1000, 29), (10000, 382)))

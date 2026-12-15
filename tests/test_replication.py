@@ -137,10 +137,60 @@ class ReplicationTests(unittest.TestCase):
 
     def test_included_results_pass(self):
         self.copy_results()
-        self.verify(True)
+        output = self.verify(True)
+        self.assertIn("No numerical check:", output)
+        self.assertIn("front_distance_example", output)
+        self.assertIn("analysis/compare_results.py", output)
         report = read_rows(self.out / "verification.csv")
+        ranges = [r for r in report if r["comparison"] == "probability range"]
+        self.assertEqual(len(ranges), 46)
+        self.assertEqual(sum(int(r["passed"]) for r in ranges), 15405)
         worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
         self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
+
+    def test_verifier_rejects_bad_percentages_partitions_and_launch_counts(self):
+        self.copy_results()
+        prior = dict(mu0_prior="Soft cutoff", q_prior="A")
+        cases = [
+            (
+                "inside_by_shape",
+                "inside_percent",
+                150,
+                dict(shape="olson", **prior),
+                ["inside_by_shape.inside_percent in [0, 100]", "inside_by_shape vs component probabilities"],
+            ),
+            (
+                "speed_above_half",
+                "posterior_percent",
+                -5,
+                dict(shape="cook1", mu0_prior="Log-uniform", q_prior="Uniform"),
+                [
+                    "speed_above_half.posterior_percent in [0, 100]",
+                    "speed_above_half vs component probabilities",
+                ],
+            ),
+            (
+                "outcomes",
+                "posterior_percent",
+                7,
+                dict(shape="hanson", figure="explanations", category="1", **prior),
+                ["outcomes sums", "inside_by_shape vs component probabilities"],
+            ),
+            (
+                "hanson_launch_statistics",
+                "expected_K",
+                3023894.693081204,
+                dict(mu="10000000000.0"),
+                ["hanson_launch_statistics.expected_K vs geometry"],
+            ),
+        ]
+        for table, field, value, keys, checks in cases:
+            with self.subTest(table=table):
+                self.change(table, field, value, **keys)
+                error = self.verify(False)
+                for check in checks:
+                    self.assertIn(check, error)
+                shutil.copyfile(RESULTS / (table + ".csv"), self.out / (table + ".csv"))
 
     def test_weak_high_abundance_bound_fails(self):
         self.copy_results()
