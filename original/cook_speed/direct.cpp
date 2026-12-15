@@ -1,9 +1,9 @@
-#include "spatial.cpp"
+#include "../../model/grid.hpp"
 #include <iomanip>
 
 // Each input row describes a separate speed and emergence level. Keep results
 // from four independent seeds so numerical sampling errors can be assessed.
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     if (argc != 4) return 1;
     std::ifstream config(argv[1]);
     int id = std::stoi(argv[2]), job, reps;
@@ -24,7 +24,11 @@ int main(int argc, char** argv) {
                 out.write(reinterpret_cast<const char*>(&k), sizeof k);
             }
         }
+        out.close();
         return out ? 0 : 4;
     }
+    return 2;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
     return 2;
 }

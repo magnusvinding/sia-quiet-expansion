@@ -5,9 +5,7 @@
 // Spatial full histories with continuous neutral front speed.
 // The retained cell simulator stores its internal clock in comoving Gly
 // travelled, so changing the speed amounts to using s=v*u throughout.
-#define main fixed_speed_driver
-#include "spatial_base.cpp"
-#undef main
+#include "../../model/grid.hpp"
 #include <chrono>
 #include <iostream>
 
@@ -16,8 +14,11 @@ struct Cosmology {
     Cosmology() {
         std::ifstream f("cell_geometry.bin",std::ios::binary|std::ios::ate);
         if(!f)throw std::runtime_error("missing cell geometry");
-        grid.resize(size_t(f.tellg())/sizeof(grid[0]));
+        const std::streamoff bytes=f.tellg();
+        if (bytes<=0 || bytes%sizeof(grid[0])!=0) throw std::runtime_error("Invalid cell_geometry.bin");
+        grid.resize(bytes/sizeof(grid[0]));
         f.seekg(0);f.read(reinterpret_cast<char*>(grid.data()),grid.size()*sizeof(grid[0]));
+        if(!f) throw std::runtime_error("Incomplete cell_geometry.bin");
     }
     double at(double x,int from,int to)const {
         if(x<=grid.front()[from])return grid.front()[to];
@@ -87,8 +88,8 @@ Result run(const Lookup& look,const Cosmology& g,double mu,double v,double m,dou
 #endif
     return result;
 }
-int main(){
-    Lookup look;Cosmology g;
+int main() try {
+    Lookup look(.5, "spatial_inverse.bin");Cosmology g;
     double mu,v,m,median;uint64_t seed;int id;
     while(std::cin>>id>>mu>>v>>m>>median>>seed){
         auto start=std::chrono::steady_clock::now();
@@ -100,4 +101,7 @@ int main(){
 #endif
         std::cout<<"\n"<<std::flush;
     }
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 2;
 }

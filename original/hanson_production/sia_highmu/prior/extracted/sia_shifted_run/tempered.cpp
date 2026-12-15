@@ -12,6 +12,8 @@
 #include <string>
 #include <numeric>
 #include <omp.h>
+
+constexpr double kPi = 3.14159265358979323846;
 struct E {double u,b,x,y,z; int n; double gw;};
 struct State {std::vector<E> e; std::vector<size_t> actual,critical; int K=0,loc=0;double G=0,ga=0;};
 std::vector<double> us,es; double e0,v=.5,smin=0,mu,umin=1e-12,L=-std::log(umin);
@@ -23,7 +25,7 @@ double calcg(const E& e){double rad=std::sqrt(e.x*e.x+e.y*e.y+e.z*e.z)/(e0-e.b);
 double gd(const E&e){return e.gw;}
 bool covers(const E&a,const E&b){if(a.b>=b.b)return false;double rr=v*(b.b-a.b),dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z;return dx*dx+dy*dy+dz*dz<rr*rr;}
 bool local(const E&e){return e.x*e.x+e.y*e.y+e.z*e.z<v*v*(e0-e.b)*(e0-e.b);}
-E draw(RNG&g,bool bias){double u=unif(g);if(bias&&unif(g)<.8)u=std::exp(-L*unif(g));double b=inv(u),w=unif(g);if(bias&&unif(g)<.5)w=std::exp(std::log(1e-9)*unif(g));double r=(e0-b)*std::cbrt(smin+(1-smin)*w);double ct=2*unif(g)-1,ph=2*M_PI*unif(g),st=std::sqrt(1-ct*ct);E e={u,b,r*st*std::cos(ph),r*st*std::sin(ph),r*ct,0,0};e.gw=calcg(e);return e;}
+E draw(RNG&g,bool bias){double u=unif(g);if(bias&&unif(g)<.8)u=std::exp(-L*unif(g));double b=inv(u),w=unif(g);if(bias&&unif(g)<.5)w=std::exp(std::log(1e-9)*unif(g));double r=(e0-b)*std::cbrt(smin+(1-smin)*w);double ct=2*unif(g)-1,ph=2*kPi*unif(g),st=std::sqrt(1-ct*ct);E e={u,b,r*st*std::cos(ph),r*st*std::sin(ph),r*ct,0,0};e.gw=calcg(e);return e;}
 void reindex(State&s){s.actual.clear();s.critical.clear();s.ga=0;s.G=0;for(size_t i=0;i<s.e.size();i++){s.G+=gd(s.e[i]);if(s.e[i].n<=1)s.critical.push_back(i);if(s.e[i].n==0){s.actual.push_back(i);s.ga+=gd(s.e[i]);}}}
 
 State init(RNG&g){State s;std::poisson_distribution<int>d(mu);int N=d(g);s.e.reserve(N+100);std::vector<double>bs(N),xs(N),ys(N),zs(N);for(int i=0;i<N;i++){s.e.push_back(draw(g,false));auto&e=s.e.back();bs[i]=e.b;xs[i]=e.x;ys[i]=e.y;zs[i]=e.z;}for(int i=0;i<N;i++){auto&e=s.e[i];int n=0;double b=e.b,x=e.x,y=e.y,z=e.z,vv=v*v;
@@ -64,11 +66,29 @@ void refresh(State&s,RNG&g,double frac){
 
 int main(int argc,char**argv){
  if(argc<9){std::cerr<<"tempered CDF output mu v smin particles moves seed [threads] [schedule]\n";return 1;}
- std::ifstream cf(argv[1]);double x,y;while(cf>>x>>y){us.push_back(x);es.push_back(y);}e0=es.back();
+ std::ifstream cf(argv[1]);
+ if (!cf) { std::cerr << "Cannot open CDF " << argv[1] << "\n"; return 2; }
+ double x, y;
+ while (cf >> x) {
+     if (!(cf >> y) || !std::isfinite(x) || !std::isfinite(y) ||
+         (!us.empty() && (x <= us.back() || y < es.back()))) {
+         std::cerr << "Invalid birth CDF in " << argv[1] << "\n";
+         return 2;
+     }
+     us.push_back(x);
+     es.push_back(y);
+ }
+ if (!cf.eof() || us.size() < 2 || us.front() != 0 || us.back() != 1) {
+     std::cerr << "Incomplete birth CDF in " << argv[1] << "\n";
+     return 2;
+ }
+ e0 = es.back();
  double totalmu=std::stod(argv[3]);v=std::stod(argv[4]);smin=std::stod(argv[5]);mu=totalmu*(1-smin);int P=std::stoi(argv[6]),moves=std::stoi(argv[7]);uint64_t seed=std::stoull(argv[8]);int threads=argc>9?std::stoi(argv[9]):8;omp_set_num_threads(threads);
  std::vector<double> fixed;if(argc>10){std::ifstream f(argv[10]);while(f>>x)fixed.push_back(x);}
  std::vector<RNG> rng;for(int i=0;i<P;i++)rng.emplace_back(seed+0x9e3779b97f4a7c15ULL*(i+1));RNG resrng(seed^0xDABACAAULL);
- std::vector<State> states(P);double beta=0,logZ=0;int stage=0;std::ofstream out(argv[2]);out<<"beta\tq\tlogS\tmeanK\tmeanN\tP_J\tESS\n";out<<std::setprecision(17);
+ std::vector<State> states(P);double beta=0,logZ=0;int stage=0;std::ofstream out(argv[2]);
+ if (!out) { std::cerr << "Cannot open output " << argv[2] << "\n"; return 2; }
+ out<<"beta\tq\tlogS\tmeanK\tmeanN\tP_J\tESS\n";out<<std::setprecision(17);
  #pragma omp parallel for schedule(dynamic)
  for(int i=0;i<P;i++)states[i]=init(rng[i]);
  auto record=[&](double ess){double mk=0,mn=0,mj=0;for(auto&s:states){mk+=s.K;mn+=s.e.size();mj+=s.loc>0;}out<<beta<<'\t'<<std::exp(-beta)<<'\t'<<logZ-totalmu*smin<<'\t'<<mk/P<<'\t'<<mn/P<<'\t'<<mj/P<<'\t'<<ess<<'\n';out.flush();std::cerr<<"stage "<<stage<<" q="<<std::exp(-beta)<<" logS="<<logZ-totalmu*smin<<" K="<<mk/P<<'\n';};record(P);
@@ -82,4 +102,6 @@ int main(int argc,char**argv){
   if(stage%20==0)check(states[0]);record(ess);if(std::abs(beta-targets[ti])<1e-12&&ti<int(targets.size())-1)ti++;
  }
  check(states[0]);
+ out.close();
+ if (!out) { std::cerr << "Cannot write " << argv[2] << "\n"; return 2; }
 }

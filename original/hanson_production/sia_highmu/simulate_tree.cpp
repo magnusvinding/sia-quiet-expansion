@@ -12,6 +12,8 @@
 #include <vector>
 #include <chrono>
 #include <omp.h>
+
+constexpr double kPi = 3.14159265358979323846;
 struct Event {double s,x[3];};
 struct Node {std::array<double,3> lo,hi; double first=1e100; int left=-1,right=-1; std::vector<int> ids;};
 struct Tree {
@@ -56,7 +58,7 @@ int main(int argc,char**argv){
   for(int i=0;i<N;i++){
    double u=U(gen)*cut;size_t j=std::lower_bound(cdf.begin(),cdf.end(),u)-cdf.begin();j=std::max<size_t>(1,std::min(j,cdf.size()-1));
    double s=etas[j-1]+(etas[j]-etas[j-1])*(u-cdf[j-1])/(cdf[j]-cdf[j-1]);
-   double r=(e0-s)*std::cbrt(U(gen)),z=2*U(gen)-1,phi=2*M_PI*U(gen),w=std::sqrt(std::max(0.,1-z*z));
+   double r=(e0-s)*std::cbrt(U(gen)),z=2*U(gen)-1,phi=2*kPi*U(gen),w=std::sqrt(std::max(0.,1-z*z));
    events.push_back({s,{r*w*std::cos(phi),r*w*std::sin(phi),r*z}});
   }
   std::sort(events.begin(),events.end(),[](const Event&a,const Event&b){return a.s<b.s;});

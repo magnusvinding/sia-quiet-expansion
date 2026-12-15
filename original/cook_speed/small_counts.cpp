@@ -2,12 +2,12 @@
 // An origin is blocked if any earlier candidate can reach it. If that candidate
 // is itself suppressed, its suppressor can also reach the origin by the triangle inequality.
 // A common realization therefore gives exact K at every grid speed.
-#include "spatial.cpp"
+#include "../../model/grid.hpp"
 #include <iomanip>
 
 struct Point { double time, x, y, z, critical2 = 2.; int cut; };
 struct Totals { int n=0; double k=0, k2=0, all=0, low=0; };
-int main(int argc,char** argv){
+int main(int argc,char** argv) try {
     if(argc!=3) return 1;
     const int batch=std::stoi(argv[1]), maxn=208;
     std::ifstream in("speeds.txt");
@@ -59,5 +59,9 @@ int main(int argc,char** argv){
         const auto& z=sums[n*nv+s];
         out<<n<<','<<std::sqrt(speeds2[s])<<','<<z.n<<','<<z.k<<','<<z.k2<<','<<z.all<<','<<z.low<<'\n';
     }
+    out.close();
     return out ? 0 : 3;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 2;
 }

@@ -5,6 +5,7 @@ The fixed temperature schedules in the archive were chosen in independent
 pilot runs; do not adapt them to the production populations when reproducing
 the stated unbiased-estimator lower bounds. Full reproduction is expensive.
 """
+import os
 from pathlib import Path
 import subprocess,sys
 import numpy as np
@@ -39,7 +40,7 @@ def run_ordinary(name, mu, samples, seed):
 def main():
     run([sys.executable,'prepare_cosmology.py']);run([sys.executable,'geometry.py'])
     for src,out in [('simulate.cpp','simulate'),('first_origin.cpp','first_origin'),('tempered_v2.cpp','tempered_v2'),('tempered.cpp','tempered')]:
-        run(['g++','-std=c++17','-O3','-march=native','-fopenmp',src,'-o',out])
+        run([os.environ.get('CXX') or 'c++','-std=c++17','-O3','-fopenmp',src,'-o',out])
     import first_origin as f
     u=np.unique(np.r_[0,np.geomspace(1e-24,1e-5,20001),(1-np.cos(np.linspace(0,np.pi,200001)))/2])
     eta=f.inv(u);eta[0]=f.eta5;eta[-1]=f.eta0

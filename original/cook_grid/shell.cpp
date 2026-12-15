@@ -1,10 +1,8 @@
 // Conditional on an unreached observer, the would-be points lie in the
 // shell v*R < r < R. Use the same exact chronological acceptance test.
-#define main unconditional_driver
-#include "simulate.cpp"
-#undef main
+#include "../../model/grid.hpp"
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     if (argc != 4) return 2;
     Lookup lookup;
     Random rng(std::stoull(argv[1]));
@@ -29,4 +27,9 @@ int main(int argc, char** argv) {
         }
         for (int k=1;k<=n;++k) if(hist[k]) out << n << ',' << k << ',' << hist[k] << ',' << batch << '\n';
     }
+    out.close();
+    return out ? 0 : 2;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 2;
 }
