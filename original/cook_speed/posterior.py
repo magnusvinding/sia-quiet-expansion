@@ -79,13 +79,12 @@ def poisson_kernels(mu):
 @lru_cache(maxsize=1)
 def fixed_sums():
     arrays = []
-    for path in sorted((ROOT / "fixed_runs").glob("batch-*.csv")):
+    for i in range(4):
+        path = ROOT / "fixed_runs" / f"batch-{i}.csv"
         d = pd.read_csv(path).sort_values(["n", "v"])
         arrays.append(
             d[["trials", "sum_k", "sum_all", "sum_low"]].to_numpy().reshape(208, len(speed_nodes()) - 1, 4)
         )
-    if len(arrays) != 4:
-        raise ValueError("Four fixed-count batches are required")
     return np.stack(arrays)
 
 
@@ -158,7 +157,8 @@ class Evaluator:
         low = np.exp(PchipInterpolator(ys, np.log(np.maximum(lows, 1e-300)))(within))
         # By the last simulation node the lower-q mass is below numerical
         # relevance. Check that condition explicitly before truncating it.
-        assert lows[-1] < 1e-100
+        if not (lows[-1] < 1e-100):
+            raise ValueError("The lowest tail probability exceeds the integration cutoff")
         low[d > 0] = 0.0
         ans = np.empty((len(self.y), 2))
         ans[self.lo] = self.pois @ summary

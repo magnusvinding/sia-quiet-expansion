@@ -88,7 +88,8 @@ def main():
         (radiation_time * min_scale**2 / 2, radiation_time * min_scale),
         dense_output=True, method="DOP853", rtol=3e-13, atol=1e-13,
     )
-    assert solution.success, solution.message
+    if not (solution.success):
+        raise ValueError("Cosmological integration failed", solution.message)
     conformal_limit = solution.y[1, -1] + HUBBLE_TIME / (max_scale * sqrt(OMEGA_LAMBDA))
 
     def checked_age(claim_age, reach_speed, legs):
@@ -101,13 +102,16 @@ def main():
 
         end = brentq(distance_difference, start, log(max_scale))
         age = transition_age(claim_age, 1.0, reach_speed, legs)
-        assert isclose(age, solution.sol(end)[0], rel_tol=0, abs_tol=1e-7)
+        if not (isclose(age, solution.sol(end)[0], rel_tol=0, abs_tol=1e-7)):
+            raise ValueError("Transition dates disagree between integration methods")
         return age
 
     # The table labels the first claim age as 5.8 Gyr, using eight Gyr before today.
     example_claims = (age_at_scale(1) - 8, 10.0, 15.0)
     claim_grid = linspace(5.0, 15.0, 201)
-    table = csv.writer(sys.stdout)
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", newline="")
+    table = csv.writer(sys.stdout, lineterminator="\n")
     table.writerow([
         "Quiet expansionists go loud once they have...",
         "Wait after space is fully claimed",
@@ -118,7 +122,8 @@ def main():
 
     for label, reach_speed, legs in CRITERIA:
         waits = [checked_age(age, reach_speed, legs) - age for age in claim_grid]
-        assert all(later > earlier for earlier, later in zip(waits, waits[1:]))
+        if not (all(later > earlier for earlier, later in zip(waits, waits[1:]))):
+            raise ValueError("Transition waits are not increasing")
         transition_dates = [checked_age(age, reach_speed, legs) for age in example_claims]
         table.writerow([label, f"{waits[0]:.1f}–{waits[-1]:.1f}",
                         *(f"{age:.1f}" for age in transition_dates)])

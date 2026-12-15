@@ -3,6 +3,7 @@
 #include "probe.hpp"
 
 // Joint empty-sky and first-arrival sampling for an arbitrary emergence shape.
+namespace sia {
 struct Origin {
     Point point;
     double arrival;
@@ -64,8 +65,8 @@ inline void draw_birth(const Cone &cone, double speed, double quantile, Origin &
 // process has the analytically known likelihood used below as a control.
 struct ConditionalProbe {
     const Cone &cone;
-    RNG gen;
-    vector<Reveal> known;
+    Random gen;
+    std::vector<Reveal> known;
     explicit ConditionalProbe(const Cone &c, uint64_t seed) : cone(c), gen(seed) { known.reserve(64); }
     int correction(double loud, double quiet, double v, const Origin &origin, bool outside) {
         if (loud <= 0. || quiet <= 0.)
@@ -73,11 +74,11 @@ struct ConditionalProbe {
         const Point observer = {0., 0., 0., origin.arrival};
         bool actual = true, independent = true;
         known.clear();
-        for (double f = gen.exp1() / loud; f < 1.; f += gen.exp1() / loud) {
+        for (double f = gen.exponential() / loud; f < 1.; f += gen.exponential() / loud) {
             const double time = cone.global_time(f), lambda = quiet * cone.exposure(time);
             if (lambda > 65.)
                 break;
-            double draw = gen.exp1();
+            double draw = gen.exponential();
             independent = independent && draw <= lambda;
             if (actual) {
                 Point tip = sphere(gen, {0., 0., 0., 0.}, cone.R - time, time);
@@ -101,7 +102,7 @@ struct ConditionalProbe {
                             break;
                         }
                 if (!hit && !in_cone(tip, observer, v)) {
-                    for (; draw <= lambda; draw += gen.exp1()) {
+                    for (; draw <= lambda; draw += gen.exponential()) {
                         const double qt = cone.local_time(time, draw / quiet);
                         const Point p = sphere(gen, tip, v * (time - qt), qt);
                         if (in_cone(p, observer, v))
@@ -128,9 +129,10 @@ struct ConditionalProbe {
     }
 };
 
-inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear_jacobian) {
+inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear_jacobian,
+                       const std::filesystem::path &directory = ".") {
     prepare_binary_stdio();
-    Cone cone;
+    Cone cone(directory);
     Sampler plain(cone, seed);
     ConditionalProbe inner(cone, seed + 111391), outer(cone, seed + 529043);
     std::array<double, 7> inputs;
@@ -176,3 +178,4 @@ inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear
     check_binary_stdio();
     return 0;
 }
+} // namespace sia

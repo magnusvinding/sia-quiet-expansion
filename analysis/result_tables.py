@@ -1,10 +1,22 @@
 """Structural checks for the scientific CSVs, including tables with censored estimates."""
+
 import csv
+import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from common import MAIN, ROOT
+from .common import MAIN, ROOT
+
+# Keep the schema independent of both regenerated and published CSVs.
+COLUMNS = json.loads(Path(__file__).with_name("table_columns.json").read_text(encoding="utf-8"))
+TYPES = {
+    "integer": pd.api.types.is_integer_dtype,
+    "number": lambda dtype: pd.api.types.is_float_dtype(dtype) or pd.api.types.is_integer_dtype(dtype),
+    "boolean": pd.api.types.is_bool_dtype,
+    "text": pd.api.types.is_string_dtype,
+}
 
 # Counts are for the complete published grids. Keys identify a cell independently
 # of row order, including the separate atom and continuous bin starting at q=0.
@@ -67,23 +79,39 @@ for shape in MAIN:
 OPTIONAL = {
     "shape_constants": {"peak_Gyr", "peak_over_today"},
     "hanson_fixed_occupancy": {"ln_outside_probability_or_upper"},
-    "hanson_point_weights": {"log_relative_weight", "relative_weight", "SE", "upper_estimate",
-                             "q_aux", "ESS", "samples"},
+    "hanson_point_weights": {
+        "log_relative_weight",
+        "relative_weight",
+        "SE",
+        "upper_estimate",
+        "q_aux",
+        "ESS",
+        "samples",
+    },
     "olson_point_weights": {"weight", "mc_standard_error", "log_weight", "probability_empty"},
-    "cook_point_weights": {"relative_SIA_weight", "log10_relative_weight", "empty_sky_probability",
-                           "relative_weight_inside", "conditional_quiet_probability", "relative_MC_SE",
-                           "relative_inside_weight_interval_low_using_estimated_W",
-                           "relative_inside_weight_interval_high_using_estimated_W"},
+    "cook_point_weights": {
+        "relative_SIA_weight",
+        "log10_relative_weight",
+        "empty_sky_probability",
+        "relative_weight_inside",
+        "conditional_quiet_probability",
+        "relative_MC_SE",
+        "relative_inside_weight_interval_low_using_estimated_W",
+        "relative_inside_weight_interval_high_using_estimated_W",
+    },
 }
 
 
-def read_table(path):
+def read_table(path: Path) -> pd.DataFrame:
     count, key = LAYOUT[path.stem]
     with path.open(encoding="utf-8", newline="") as handle:
         rows = csv.reader(handle, strict=True)
         header = next(rows, [])
         if not header or not all(header) or len(set(header)) != len(header):
             raise ValueError("missing or duplicate column names")
+        schema = COLUMNS[path.stem]
+        if header != list(schema):
+            raise ValueError(f"column names or order differ. Expected {', '.join(schema)}")
         for line, row in enumerate(rows, 2):
             if len(row) != len(header):
                 raise ValueError(f"wrong number of fields on line {line}")
@@ -96,17 +124,15 @@ def read_table(path):
     missing = table[required].isna().any()
     if missing.any():
         raise ValueError(f"missing values in {', '.join(missing.index[missing])}")
-    # A single bad number can make pandas infer a whole column as strings.
-    labels = set(key.split()) | {"primary_source", "quantity", "unit", "status", "condition",
-                                 "method", "display", "conditional_method", "weight_method",
-                                 "weight_status", "speed_over_c"}
-    for col in table.columns.difference(labels):
-        if not pd.api.types.is_numeric_dtype(table[col]):
-            raise ValueError(f"non-numeric value in {col}")
+    for col, expected in schema.items():
+        if not TYPES[expected](table[col].dtype):
+            raise ValueError(f"expected {expected} values in {col}")
     for col in table.select_dtypes(include="number"):
         values = table[col].to_numpy()
         if path.stem == "cook_point_weights" and col in (
-                "log10_relative_inside_weight_lower_bound", "log10_relative_inside_weight_upper_bound"):
+            "log10_relative_inside_weight_lower_bound",
+            "log10_relative_inside_weight_upper_bound",
+        ):
             # log10(0) is a valid bound for a zero inside weight.
             values = values[~((values == -np.inf) & (table.q.to_numpy() == 0))]
         if np.isinf(values).any():
@@ -115,16 +141,18 @@ def read_table(path):
         se = table["relative_MC_SE"]
         bounds = table["weight_status"] == "bounded below reporting threshold"
         if not (se.isna().equals(bounds) and table["relative_SIA_weight"].isna().equals(bounds)):
-            raise ValueError("the weight and relative_MC_SE must be blank exactly where only bounds are reported")
+            raise ValueError(
+                "the weight and relative_MC_SE must be blank exactly where only bounds are reported"
+            )
         if (se < 0).any() or (se[table["weight_method"] == "exact"] != 0).any():
             raise ValueError("relative_MC_SE must be nonnegative and zero for exact weights")
     return table
 
 
-def check_result_files(out):
+def check_result_files(out: Path) -> dict[str, pd.DataFrame]:
     inventory = ROOT / "analysis" / "scientific_outputs.txt"
     names = inventory.read_text(encoding="utf-8").splitlines()
-    if sorted(names) != sorted(name + ".csv" for name in LAYOUT):
+    if COLUMNS.keys() != LAYOUT.keys() or sorted(names) != sorted(name + ".csv" for name in LAYOUT):
         raise ValueError("The scientific output inventory and table layouts disagree")
     problems = []
     tables = {}

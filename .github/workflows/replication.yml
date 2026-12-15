@@ -33,8 +33,18 @@ jobs:
       - name: Check Python source with Ruff
         if: matrix.python == '3.12'
         run: |
-          python -m pip install ruff==0.17.7
+          python -m pip install -r requirements-dev.txt
           ruff check .
+          ruff format --check analysis model tests reproduce.py
+          clang-format --dry-run --Werror model/*.cpp model/*.hpp
+      - name: Test editable installation outside the checkout
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install --no-deps -e .
+          cd "$RUNNER_TEMP"
+          python -c "from sia_quiet_expansion.model.geometry import stellar_density; print(stellar_density())"
+          cp -R "$GITHUB_WORKSPACE/replication_results" "$RUNNER_TEMP/published"
+          sia-reproduce --verify-only --out "$RUNNER_TEMP/published"
       - name: Test replication, point masses, Appendix B and the cosmological constant
         run: python -m unittest discover -s tests -v
       - name: Reproduce and verify the calculations and all 19 figures
@@ -43,6 +53,16 @@ jobs:
           python tests/check_figures.py reproduced/figures
       - name: Compare with the published tables
         run: python analysis/compare_results.py reproduced
+
+      - name: Compile with warnings and run small simulations under ASan and UBSan
+        if: matrix.python == '3.12'
+        run: bash tests/check_native.sh
+      - name: Cross-check SSA and reproduce all 224 rows
+        if: matrix.python == '3.12'
+        run: |
+          python -O original/ssa/validate.py
+          python -O original/ssa/run.py
+          python tests/check_ssa.py fresh/ssa/results.csv
 
   windows-cache:
     name: Windows replay, sampler streams and cache
@@ -69,6 +89,8 @@ jobs:
           python original/ssa/run.py --shapes hanson --speeds uniform --batches 2 --power 9 --workers 2
           python original/mixed_prior/decision_weights.py --batches 3 --power 9 --workers 2 --out fresh/mixed
           python analysis/rebuild_full.py hanson --simulate --cache fresh/full --batches 8 --power 11 --direct-batches 2 --direct-power 2 --workers 2
+      - name: Verify the redirected Appendix B CSV
+        run: python -m unittest discover -s tests -p test_standalone.py -k appendix_b -v
       - name: Render a surface and check DLL cleanup
         run: python -m unittest discover -s tests -p test_standalone.py -k surface_renderer -v
       - name: Verify the bundled results
@@ -77,6 +99,6 @@ jobs:
         env:
           PYTHONUTF8: "0"
           PYTHONIOENCODING: "cp1252:strict"
-        run: python reproduce.py --out reproduced
+        run: python reproduce.py --out "reproduced/μ₀"
       - name: Compare with the published tables
-        run: python analysis/compare_results.py reproduced
+        run: python analysis/compare_results.py "reproduced/μ₀"

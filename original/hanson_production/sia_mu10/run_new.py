@@ -12,6 +12,9 @@ PRIOR = ROOT.parent / "sia_highmu/prior/extracted/sia_shifted_run"
 
 
 def run():
+    sys.path.insert(0, str(ROOT.parent))
+    from history_files import sample_history, HIGH_SEEDS
+
     compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++") or "c++"
     binary = ROOT / ("simulate_fast.exe" if os.name == "nt" else "simulate_fast")
     threads = sys.argv[1] if len(sys.argv) > 1 else "8"
@@ -29,8 +32,10 @@ def run():
     )
     rows = main()
     for row in rows:
-        for seed in [20261111103, 20261111197]:
-            subprocess.run(
+        for seed in HIGH_SEEDS:
+            target = ROOT / f"production_{row['mu']:g}_{seed}.tsv"
+            sample_history(
+                target, 200,
                 [
                     str(binary),
                     str(PRIOR / "birth_cdf.tsv"),
@@ -40,11 +45,11 @@ def run():
                     "200",
                     str(seed),
                     threads,
-                    str(ROOT / f"production_{row['mu']:g}_{seed}.tsv"),
+                    target,
                     "0",
                     str(row["EK"]),
                 ],
-                check=True,
+                resume=False,
             )
     subprocess.run([sys.executable, str(ROOT / "analyze_tables.py")], check=True)
 

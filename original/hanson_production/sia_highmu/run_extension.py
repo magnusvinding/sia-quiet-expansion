@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parent
 
 
 def run():
+    sys.path.insert(0, str(ROOT.parent))
+    from history_files import sample_history, MIDDLE_SEEDS
+
     compiler = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++") or "c++"
     binary = ROOT / ("simulate_tree.exe" if os.name == "nt" else "simulate_tree")
     rows = prepare()
@@ -29,8 +32,10 @@ def run():
     )
     for mu in [1e5, 1e6, 1e7]:
         row = next(r for r in rows if r["mu"] == mu)
-        for seed in [20261111021, 20261111087]:
-            subprocess.run(
+        for seed in MIDDLE_SEEDS:
+            target = ROOT / f"production_{mu:g}_{seed}.tsv"
+            sample_history(
+                target, 3000,
                 [
                     str(binary),
                     str(ROOT / "prior/extracted/sia_shifted_run/birth_cdf.tsv"),
@@ -40,10 +45,10 @@ def run():
                     "3000",
                     str(seed),
                     threads,
-                    str(ROOT / f"production_{mu:g}_{seed}.tsv"),
+                    target,
                     "0",
                 ],
-                check=True,
+                resume=False,
             )
     subprocess.run([sys.executable, str(ROOT / "analyze_extension.py")], check=True)
 

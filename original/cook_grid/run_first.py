@@ -2,6 +2,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 
+FIRST_JOBS = [(i, b) for b in range(4) for i in range(13, 18)]
+
+
 def run(task):
     i,b=task
     dest=Path(f'runs/first_{i:02d}_{b}.csv')
@@ -12,4 +15,4 @@ def run(task):
 
 if __name__=='__main__':
     with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(run,[(i,b) for b in range(4) for i in range(13,18)]))
+        list(pool.map(run,FIRST_JOBS))

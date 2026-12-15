@@ -1,4 +1,5 @@
 """Small checks for the sample comparison and simulation-only cache guards."""
+
 import argparse
 from contextlib import redirect_stderr
 from io import StringIO
@@ -17,11 +18,11 @@ if __package__:
 else:
     from native_support import compile_driver, require_compiler
 
+from analysis.common import BY_KEY, simulation_cache
+from model.geometry import prepare
+from analysis.spatial import arrays_match, save_sample
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "analysis"))
-from common import BY_KEY, simulation_cache
-from geometry import prepare
-from spatial import arrays_match, save_sample
 
 
 class SpatialReplayTests(unittest.TestCase):
@@ -40,15 +41,15 @@ class SpatialReplayTests(unittest.TestCase):
                 np.testing.assert_array_equal(saved["samples"], np.arange(3))
 
     def test_roundoff_and_substantive_changes(self):
-        ref = np.array([3., 1e-21, 0.])
-        self.assertTrue(arrays_match(ref, np.array([3. + 1e-14, 2e-21, 0.])))
-        self.assertFalse(arrays_match(ref, np.array([3.001, 1e-21, 0.])))
-        self.assertFalse(arrays_match(ref, np.array([3., 1e-21, 1e-8])))
+        ref = np.array([3.0, 1e-21, 0.0])
+        self.assertTrue(arrays_match(ref, np.array([3.0 + 1e-14, 2e-21, 0.0])))
+        self.assertFalse(arrays_match(ref, np.array([3.001, 1e-21, 0.0])))
+        self.assertFalse(arrays_match(ref, np.array([3.0, 1e-21, 1e-8])))
         self.assertFalse(arrays_match(ref, ref.astype("f4")))
         self.assertFalse(arrays_match(ref, ref[None]))
         self.assertFalse(arrays_match(np.array(32), np.array(31)))
         for value in (np.nan, np.inf, -np.inf):
-            bad = np.array([3., value, 0.])
+            bad = np.array([3.0, value, 0.0])
             self.assertFalse(arrays_match(bad, bad))
 
     def test_simulation_requires_separate_cache_before_compilation(self):
@@ -79,15 +80,16 @@ class SpatialReplayTests(unittest.TestCase):
             env = dict(os.environ, CXX=str(Path(tmp) / "missing-compiler"))
             script = ROOT / "original" / "mixed_prior" / "decision_weights.py"
             command = [sys.executable, script, "--out", tmp]
-            run = subprocess.run([*command, "--batches", "2", "--power", "8"], cwd=tmp,
-                                 env=env, capture_output=True, text=True)
+            run = subprocess.run(
+                [*command, "--batches", "2", "--power", "8"], cwd=tmp, env=env, capture_output=True, text=True
+            )
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertIn("CXX", run.stderr)
             subprocess.run([*command, "--from-moments"], cwd=tmp, env=env, check=True)
             self.assertTrue((Path(tmp) / "results.csv").is_file())
 
     def test_repeated_eight_shape_simulations(self):
-        import eight_shapes
+        from analysis import eight_shapes
 
         require_compiler()
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SIA_SHAPE_WORK="unchanged"):
@@ -121,9 +123,11 @@ class SpatialReplayTests(unittest.TestCase):
                 self.assertIn(b"Cannot write", failed.stderr)
 
     def test_spatial_binary_stream_and_zero_quiet_exposure(self):
-        drivers = (("model/spatial.cpp", 12, ["uniform"]),
-                   ("original/mixed_prior/model/spatial.cpp", 14, ["uniform"]),
-                   ("original/full_posterior/full_history.cpp", 12, []))
+        drivers = (
+            ("model/spatial.cpp", 12, ["uniform"]),
+            ("original/mixed_prior/model/spatial.cpp", 14, ["uniform"]),
+            ("original/full_posterior/full_history.cpp", 12, []),
+        )
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             prepare(BY_KEY["hanson"], work)
@@ -137,7 +141,7 @@ class SpatialReplayTests(unittest.TestCase):
                             self.assertNotEqual(bad.returncode, 0)
                             self.assertEqual(bad.stdout, b"")
                             self.assertIn(b"Usage:", bad.stderr)
-                    inputs = np.full((5, 7), .5, dtype="<f8")
+                    inputs = np.full((5, 7), 0.5, dtype="<f8")
                     inputs[:, 0] = 2 / width  # mu = 1
                     inputs[0, 0] = 0  # mu = 0
                     inputs[1, 1] = 0  # v = 0
@@ -146,21 +150,34 @@ class SpatialReplayTests(unittest.TestCase):
                     # Component 5 is copied into output component 2 unchanged.
                     # Include characters subject to Windows text-mode translation.
                     inputs[0, 5] = np.frombuffer(bytes.fromhex("0a0d0a1a0000e03f"), dtype="<f8")[0]
-                    run = subprocess.run([str(exe), "17", *mode], cwd=work, input=inputs.tobytes(),
-                                         stdout=subprocess.PIPE, check=True)
+                    run = subprocess.run(
+                        [str(exe), "17", *mode],
+                        cwd=work,
+                        input=inputs.tobytes(),
+                        stdout=subprocess.PIPE,
+                        check=True,
+                    )
+                    selected = subprocess.run(
+                        [exe, "17", *mode, str(work)],
+                        cwd=work.parent,
+                        input=inputs.tobytes(),
+                        stdout=subprocess.PIPE,
+                        check=True,
+                    )
+                    self.assertEqual(selected.stdout, run.stdout)
                     rows = np.frombuffer(run.stdout, dtype="<f8").reshape(5, 11)
                     self.assertEqual(rows[:, 2].tobytes(), inputs[:, 5].tobytes())
                     self.assertTrue(np.isfinite(rows).all())
                     # Empty-sky, outside and analytic weights coincide. No host exists.
                     np.testing.assert_array_equal(rows[:3, 3], rows[:3, 4])
                     np.testing.assert_array_equal(rows[:3, 3], rows[:3, 10])
-                    np.testing.assert_array_equal(rows[:3, 5:9], 0.)
+                    np.testing.assert_array_equal(rows[:3, 5:9], 0.0)
                     self.assertAlmostEqual(rows[0, 3], width / 10)
                     # For v = 0 and mu = 1 the loud fraction is 1/3 and
                     # the proposal Jacobian contributes width * log(10) * 8/9.
-                    self.assertAlmostEqual(rows[1, 3], width * np.log(10) * (8/9) * np.exp(-1/3))
-                    self.assertEqual(rows[2, 9], 1.)
-                    self.assertGreater(rows[2, 3], 0.)
+                    self.assertAlmostEqual(rows[1, 3], width * np.log(10) * (8 / 9) * np.exp(-1 / 3))
+                    self.assertEqual(rows[2, 9], 1.0)
+                    self.assertGreater(rows[2, 3], 0.0)
 
 
 if __name__ == "__main__":

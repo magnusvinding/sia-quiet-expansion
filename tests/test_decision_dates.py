@@ -1,4 +1,5 @@
 """Safeguards for regenerating the decision-date histories."""
+
 from contextlib import redirect_stdout
 import io
 import math
@@ -17,9 +18,9 @@ if __package__:
 else:
     from native_support import compile_driver
 
+from original.decision_dates import run_simulations as runner
+
 SOURCE = Path(__file__).resolve().parents[1] / "original" / "decision_dates"
-sys.path.insert(0, str(SOURCE))
-import run_simulations as runner
 
 
 class DecisionDateTests(unittest.TestCase):
@@ -43,7 +44,10 @@ class DecisionDateTests(unittest.TestCase):
             jobs.parent.mkdir()
             schedule = (SOURCE / "inputs/jobs.csv").read_text().rstrip()
             for cut in (schedule.rsplit("\n", 1)[0], schedule[:-1]):
-                with self.subTest(last_job=cut.splitlines()[-1]), patch.object(runner.subprocess, "run") as launch:
+                with (
+                    self.subTest(last_job=cut.splitlines()[-1]),
+                    patch.object(runner.subprocess, "run") as launch,
+                ):
                     jobs.write_text(cut)
                     with self.assertRaisesRegex(ValueError, "55 decision-date jobs"):
                         runner.main()
@@ -61,8 +65,11 @@ class DecisionDateTests(unittest.TestCase):
     def test_calculation_preserves_independent_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / "decision_dates"
-            shutil.copytree(SOURCE, work, ignore=shutil.ignore_patterns(
-                "outputs", "__pycache__", "outside_histograms", "radii.bin"))
+            shutil.copytree(
+                SOURCE,
+                work,
+                ignore=shutil.ignore_patterns("outputs", "__pycache__", "outside_histograms", "radii.bin"),
+            )
             reference = work / "quiet-expansion-by-date.csv"
             reference.write_bytes(b"untouched reference")
             subprocess.run([sys.executable, "calculate.py"], cwd=work, check=True, stdout=subprocess.PIPE)
@@ -87,8 +94,11 @@ class DecisionDateTests(unittest.TestCase):
             saved = folder / "0.9-927731.csv"
             saved.write_bytes(b"existing history")
             for row in ("", "2,0,0,2,1\n"):
-                with (self.subTest(row=row), patch.object(runner.subprocess, "run", simulate),
-                      redirect_stdout(io.StringIO())):
+                with (
+                    self.subTest(row=row),
+                    patch.object(runner.subprocess, "run", simulate),
+                    redirect_stdout(io.StringIO()),
+                ):
                     with self.assertRaisesRegex(ValueError, "uniform-29450291"):
                         runner.main()
                     self.assertEqual(list(folder.iterdir()), [saved])
@@ -106,8 +116,12 @@ class DecisionDateTests(unittest.TestCase):
                 with self.subTest(contents=contents):
                     if contents is not None:
                         jobs.write_text(contents)
-                    run = subprocess.run([str(exe), "1.5", "927731", str(target), "0.9", "35"],
-                                         cwd=work, capture_output=True, text=True)
+                    run = subprocess.run(
+                        [str(exe), "1.5", "927731", str(target), "0.9", "35"],
+                        cwd=work,
+                        capture_output=True,
+                        text=True,
+                    )
                     self.assertNotEqual(run.returncode, 0)
                     self.assertIn("inputs/jobs.csv", run.stderr)
                     self.assertEqual(target.read_bytes(), b"existing history")

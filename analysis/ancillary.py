@@ -1,16 +1,17 @@
 """Model curves, unsuppressed planet frequencies, prior odds, and the simulation example."""
 
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.integrate import simpson, quad
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq, minimize_scalar
-from common import BY_KEY, MAIN, PRIORS, Q_PRIORS, RHO, ROOT, SHAPES, cosmology, prior_density, raw
+from .common import BY_KEY, MAIN, PRIORS, Q_PRIORS, RHO, ROOT, SHAPES, cosmology, prior_density, raw
 
 PLANETS_PER_MW = 1.0e11
 
 
-def calculate(output):
+def calculate(output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     a, t, eta = cosmology(65537)
     today = t[-1]
@@ -21,7 +22,7 @@ def calculate(output):
     fronts = [
         (date, speed, speed * radius)
         for speed in (0.25, 0.5, 1.0)
-        for date, radius in zip(dates, light_distance)
+        for date, radius in zip(dates, light_distance, strict=True)
     ]
     pd.DataFrame(fronts, columns=["age_Gyr", "speed_over_c", "comoving_radius_Gly"]).to_csv(
         output / "front_distance_example.csv", index=False
@@ -38,7 +39,7 @@ def calculate(output):
         r = eta[-1] - exp_date(grid)
         S = simpson((4 * np.pi / 3) * rate * r**3, x=grid)
         H = simpson(rate, x=grid)
-        curves.extend(zip([shape] * len(cosmic), cosmic, raw(cosmic, spec) / h_today))
+        curves.extend(zip([shape] * len(cosmic), cosmic, raw(cosmic, spec) / h_today, strict=True))
         peak = None
         if spec.family in ("cook", "olson"):
             peak = minimize_scalar(
@@ -132,16 +133,16 @@ def calculate(output):
     ).to_csv(output / "intrinsic_surface.csv", index=False)
 
 
-def model_diagnostics(output):
+def model_diagnostics(output: Path) -> None:
     """Export the ancillary quantities quoted in the text using the same inputs."""
-    from shapes import EXTRA_WAIT, MAX_LIFETIME, HABIT_ANCHOR, cook_habitability
+    from .common import shapes
 
     archive = ROOT / "original"
     constants = pd.read_csv(output / "shape_constants.csv").set_index("shape")
     today = constants.loc["cook", "today_Gyr"]
     # Cook's rescaled logistic has a midpoint before saturation. Its value there
     # is 0.5 / 0.99, reported as approximately 0.5 in the text.
-    midpoint = brentq(lambda t: cook_habitability(t) - 0.5 / HABIT_ANCHOR, 0, today)
+    midpoint = brentq(lambda t: shapes.cook_habitability(t) - 0.5 / shapes.HABIT_ANCHOR, 0, today)
     rows = [
         ("stellar_mass_density", "common", RHO),
         (
@@ -149,12 +150,12 @@ def model_diagnostics(output):
             "benchmark",
             constants.loc["olson", "mu0_per_A_Gly3_Gyr"] / constants.loc["hanson", "mu0_per_A_Gly3_Gyr"],
         ),
-        ("additional_delay", "cook", EXTRA_WAIT),
-        ("maximum_lifetime", "cook", MAX_LIFETIME),
+        ("additional_delay", "cook", shapes.EXTRA_WAIT),
+        ("maximum_lifetime", "cook", shapes.MAX_LIFETIME),
         ("habitability_reference_midpoint", "cook", midpoint),
-        ("habitability_at_midpoint", "cook", cook_habitability(midpoint)),
-        ("habitability_at_zero", "cook", cook_habitability(0)),
-        ("habitability_today", "cook", cook_habitability(today)),
+        ("habitability_at_midpoint", "cook", shapes.cook_habitability(midpoint)),
+        ("habitability_at_zero", "cook", shapes.cook_habitability(0)),
+        ("habitability_today", "cook", shapes.cook_habitability(today)),
     ]
     with np.load(archive / "hanson_grid/launch_histograms.npz") as h:
         nodes = {k.partition("_half")[0] for k in h.files if k.endswith("_half0")}

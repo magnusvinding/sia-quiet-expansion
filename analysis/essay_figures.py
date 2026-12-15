@@ -160,7 +160,7 @@ def stacked_bars(rows, names, colors, text_colors, path):
         return to_data.transform((box.x1, 0))[0] - to_data.transform((box.x0, 0))[0]
 
     drawn = []
-    for yy, (_, percent) in zip(ypos, rows):
+    for yy, (_, percent) in zip(ypos, rows, strict=True):
         left = 0.0
         beside = []
         labels = [None] * len(percent)
@@ -208,7 +208,7 @@ def stacked_bars(rows, names, colors, text_colors, path):
     ax.grid(False)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    for first, prior in zip((0, 4), PRIORS):
+    for first, prior in zip((0, 4), PRIORS, strict=True):
         ax.text(
             0,
             ypos[first] - 0.62,
@@ -259,9 +259,9 @@ def own_outcomes(outcomes, shape, path):
     )
 
 
-# ---------------------------------------------------------------- medians and 5-95% ranges inside quiet territory
+# Medians and 5–95% ranges inside quiet territory
 
-# Panel titles in drawing order (left column from the top, then the right column), with the table's panel number.
+# Panel titles in drawing order, left column first, with their table numbers.
 PANELS = (
     ("Civilizations at our stage arisen per Milky Way stellar mass to date", 1),
     ("Median launch date in our past light cone (Gyr after Big Bang)", 3),
@@ -301,8 +301,8 @@ def medians(table, path):
         raise ValueError(f"Invalid conditional percentiles for {path.name}")
     fig, axes = plt.subplots(4, 2, figsize=(12, 6.7))
     drawn = {}
-    for ax, (title, panel) in zip(axes.T.ravel(), PANELS):
-        for yy, (prior, color) in enumerate(zip(PRIORS, (BLUE, ORANGE))):
+    for ax, (title, panel) in zip(axes.T.ravel(), PANELS, strict=True):
+        for yy, (prior, color) in enumerate(zip(PRIORS, (BLUE, ORANGE), strict=True)):
             row = table[(table.mu0_prior == prior) & (table.panel == panel)]
             if len(row) != 1:
                 raise ValueError(f"Expected one row for panel {panel}, {prior}")
@@ -432,7 +432,7 @@ def territories(table, path):
     drawn = {}
     row_labels = []
     n = len(SHAPE_ROWS)
-    for ax, (metric, _) in zip(axes.ravel(), METRICS):
+    for ax, (metric, _) in zip(axes.ravel(), METRICS, strict=True):
         pairs = []
         for shape, _, _ in SHAPE_ROWS:
             a, b = (float(medians_by_key[(metric, shape, prior)]) for prior in PRIORS)
@@ -494,7 +494,7 @@ def territories(table, path):
     renderer = fig.canvas.get_renderer()
     x_left = []
     for ax, labels, (_, title) in zip(
-        axes.ravel(), row_labels, METRICS
+        axes.ravel(), row_labels, METRICS, strict=True
     ):  # headings start at the row labels' left edge
         x0 = min(label.get_window_extent(renderer).x0 for label in labels)
         xf = fig.transFigure.inverted().transform((x0, 0))[0]
@@ -562,7 +562,7 @@ def render(results, figdir=None):
     return labels
 
 
-def main():
+def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument(
         "results",

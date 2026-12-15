@@ -1,0 +1,8 @@
+include requirements.txt CITATION.cff
+include analysis/scientific_outputs.txt analysis/table_columns.json
+include model/*.cpp model/*.hpp
+recursive-include data *.npy *.npz *.json *.txt *.csv *.tsv *.zip
+recursive-include original *.py *.c *.cc *.cpp *.hpp *.sh *.csv *.tsv *.json *.npz *.npy *.txt *.zip
+recursive-include reference *.csv *.json *.npz *.txt
+include replication_results/*.csv
+global-exclude *.py[cod]

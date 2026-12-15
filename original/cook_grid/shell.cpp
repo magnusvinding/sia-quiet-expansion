@@ -2,6 +2,15 @@
 // shell v*R < r < R. Use the same exact chronological acceptance test.
 #include "../../model/grid.hpp"
 
+using sia::Random;
+using sia::sq;
+using sia::Lookup;
+using sia::Event;
+using sia::sample_cone;
+using sia::brute_trial;
+using std::vector;
+
+
 int main(int argc, char** argv) try {
     if (argc != 4) return 2;
     Lookup lookup;

@@ -55,7 +55,8 @@ def structural():
         mw_density=172931.3073611864
         mw_controlled=mw_density*claim/density
         civ_per_mw=A*(T0-TMIN)/6/mw_density
-        assert np.isclose(mw_controlled*civ_per_mw,claim*(native+1),rtol=1e-12)
+        if not (np.isclose(mw_controlled*civ_per_mw,claim*(native+1),rtol=1e-12)):
+            raise ValueError("Stellar mass normalization failed")
         row=dict(mu=mu,A=A,expected_K=ek,median_PLC_launch_Gyr=median,actual_launch_density=density,mean_native_per_quiet_territory=native,claimed_fraction=claim,mean_controlled_MW_equivalents=mw_controlled,potential_civs_per_MW=civ_per_mw)
         rows.append(row)
         print(json.dumps(row),flush=True)
@@ -85,7 +86,7 @@ def one_launch(n):
     print(json.dumps(rows,indent=2))
 
 def combine():
-    files=sorted(ROOT.glob('strata_run_*.json'))
+    files=[ROOT / f'strata_run_{seed}.json' for seed in (2026111701, 2026111702)]
     runs=[json.loads(p.read_text()) for p in files]
     total=sum(r['reps'] for r in runs)
     p1rows=json.loads((ROOT/'one_launch_512.json').read_text())['rows']
@@ -102,7 +103,8 @@ def combine():
         targets=np.array([1-claim-np.exp(-mu)-p1[0],claim-p1[1]])
         for j in [0,1]:prob[2:,j]*=targets[j]/prob[2:,j].sum()
         prob[0]=[np.exp(-mu),0];prob[1]=p1
-        assert np.isclose(prob.sum(),1.,atol=1e-12)
+        if not (np.isclose(prob.sum(),1.,atol=1e-12)):
+            raise ValueError("Launch probabilities are not normalized")
         cells=[]
         for q in [0.,.0001,.1,.5,.9,.99,1.]:
             power=q**np.arange(43)

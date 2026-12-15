@@ -72,7 +72,8 @@ def main():
         np.testing.assert_allclose(row['v_bin_probabilities'], old['v_bin_probabilities'], rtol=0, atol=2e-14)
         np.testing.assert_allclose(row['evidence'], old['evidence'], rtol=1e-13)
         np.testing.assert_allclose(row['P_q_positive'], 1-old['P_q_zero'], atol=1e-14)
-        assert .5 < row['P_v_gt_0_5'] < 1 and .5 < row['mean_v'] < 1
+        if not (.5 < row['P_v_gt_0_5'] < 1 and .5 < row['mean_v'] < 1):
+            raise ValueError("Speed posterior outside the expected range")
     # Mixture identity gives an independent algebraic cross-check.
     for row in rows:
         uniform = next(r for r in rows if r['mu0_prior']==row['mu0_prior'] and r['q_prior']=='Uniform')

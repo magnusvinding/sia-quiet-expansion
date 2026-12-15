@@ -5,7 +5,10 @@ import os
 import subprocess
 import tempfile
 
-from inputs.histograms import SEEDS, SPEEDS, read_histogram, read_schedule
+if __package__:
+    from .inputs.histograms import SEEDS, SPEEDS, read_histogram, read_schedule
+else:
+    from inputs.histograms import SEEDS, SPEEDS, read_histogram, read_schedule
 
 ROOT=Path(__file__).resolve().parent
 

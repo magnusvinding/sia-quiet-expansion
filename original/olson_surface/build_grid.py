@@ -96,7 +96,8 @@ def build(simulation, out):
     log_t = np.empty_like(log_s)
     log_t[:, :-1] = np.log(-log_s[:, :-1] / residual[:-1])
     log_t[:, -1] = np.log(mean)
-    assert np.isfinite(log_t).all()
+    if not (np.isfinite(log_t).all()):
+        raise ValueError("Nonfinite log weight")
     out.mkdir(parents=True, exist_ok=True)
     output = out / "continuous_weights.npz"
     np.savez_compressed(output, mu=mu, residual=residual, logS=log_s, logT=log_t, EK=mean)
@@ -114,17 +115,24 @@ def build(simulation, out):
         q = float(row["q"])
         i = np.abs(y - np.log10(level)).argmin()
         j = np.abs(r - (1 - q)).argmin()
-        assert abs(y[i] - np.log10(level)) < 1e-12 and abs(r[j] - (1 - q)) < 1e-12
+        if not (abs(y[i] - np.log10(level)) < 1e-12 and abs(r[j] - (1 - q)) < 1e-12):
+            raise ValueError("Surface node coordinates differ from the original grid")
         if row["weight"]:
             expected = np.log1p(float(row["weight"])) / np.log(10)
             max_log_height_error = max(max_log_height_error, abs(expected - z[i, j]))
         else:
-            assert np.expm1(z[i, j] * np.log(10)) < 0.0001
-    assert len(table) == 530 and len(mu) == 53 and len(r) == 622
-    assert np.isfinite(z).all() and (z >= 0).all()
-    assert max_log_height_error < 1e-9
-    assert np.allclose(z[:, 0], np.logaddexp(0, 1 + np.log(10) * y - 10**y) / np.log(10))
-    assert np.allclose(z[:, -1], np.logaddexp(0, 1 + np.log(10) * y) / np.log(10))
+            if not (np.expm1(z[i, j] * np.log(10)) < 0.0001):
+                raise ValueError("Weight exceeds the reporting threshold")
+    if not (len(table) == 530 and len(mu) == 53 and len(r) == 622):
+        raise ValueError("Incomplete Olson surface")
+    if not (np.isfinite(z).all() and (z >= 0).all()):
+        raise ValueError("Invalid surface heights")
+    if not (max_log_height_error < 1e-9):
+        raise ValueError("Surface heights do not match archived values")
+    if not (np.allclose(z[:, 0], np.logaddexp(0, 1 + np.log(10) * y - 10**y) / np.log(10))):
+        raise ValueError("Invalid all-grabby surface endpoint")
+    if not (np.allclose(z[:, -1], np.logaddexp(0, 1 + np.log(10) * y) / np.log(10))):
+        raise ValueError("Invalid all-quiet surface endpoint")
     print(f"Verified {len(table)} table entries. Maximum log-height error {max_log_height_error:.3g}.")
     print(f"Interpolated surface dimensions {z.shape}.")
 

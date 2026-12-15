@@ -25,12 +25,14 @@ int main(int argc,char**argv){
  std::ifstream fq(pre+"first_quadrature.tsv");while(fq>>xx>>yy){x.push_back(xx);w.push_back(yy);}
  std::ifstream fc(argv[1]);Cell cc;std::vector<Cell> cells;double cum=0;
  while(fc>>cc.ulo>>cc.uhi>>cc.slo>>cc.shi>>cc.prob){cells.push_back(cc);cum+=cc.prob;pc.push_back(cum);}
- for(auto&z:pc)z/=cum;for(auto&c:cells)c.prob/=cum;
+ for(auto&z:pc)z/=cum;
+ for(auto&c:cells)c.prob/=cum;
  if(u.empty()||h.empty()||x.empty()||cells.empty())return 2;
  double e0=e.back();
  auto covered=[&](double b,double r){
   double cut[]={b,(e0+v*b-r)/(1+v),(e0+v*b+r)/(1+v),v<1?(e0-v*b-r)/(1-v):e0,e0};
-  for(double&z:cut)z=std::clamp(z,b,e0);std::sort(cut,cut+5);double ans=0;
+  for(double&z:cut)z=std::clamp(z,b,e0);
+  std::sort(cut,cut+5);double ans=0;
   for(int seg=0;seg<4;seg++){
    double lo=cut[seg],hi=cut[seg+1];
    for(size_t k=0;k<x.size();k++){
@@ -63,7 +65,7 @@ int main(int argc,char**argv){
     if(z.x*z.x+z.y*z.y+(z.z-r)*(z.z-r)<=reach*reach)continue;
     ev.push_back(z);N++;
    }
-   std::sort(ev.begin(),ev.end(),[](const Event&a,const Event&b){return a.b<b.b;});
+   std::sort(ev.begin(),ev.end(),[](const Event&lhs,const Event&rhs){return lhs.b<rhs.b;});
    bool J=r<=v*(e0-b);
    for(auto z:ev){bool blocked=false;for(size_t k=1;k<ac.size();k++){
      auto a=ac[k];double R=v*(z.b-a.b);if(std::pow(z.x-a.x,2)+std::pow(z.y-a.y,2)+std::pow(z.z-a.z,2)<=R*R){blocked=true;break;}}

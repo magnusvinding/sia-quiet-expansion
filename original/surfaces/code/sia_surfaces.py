@@ -36,7 +36,8 @@ def archived_surfaces():
         with np.load(BytesIO(zf.read('results/relative_weight_surface.npz'))) as data:
             mu, q, log_w = (data[k] for k in ('mu','q','log_relative_SIA_weight'))
         means = pd.read_csv(zf.open('results/launch_simulation_checks.csv'))
-        assert np.allclose(mu,means.mu)
+        if not (np.allclose(mu,means.mu)):
+            raise ValueError("Surface abundance coordinates disagree")
         att = (1+np.log(mu[:,None])) - log_w
         res = 1-q
         # Two numerical representations of 10% map to the same residual.

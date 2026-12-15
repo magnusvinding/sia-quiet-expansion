@@ -1,5 +1,6 @@
 """Verify numerical results against archived runs, independent estimators and analytic identities."""
 
+from collections.abc import Callable
 import json
 from math import comb, exp, fsum
 from pathlib import Path
@@ -10,15 +11,15 @@ import pandas as pd
 from scipy.integrate import quad
 from scipy.special import gammainc
 
-from common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
-from essay_examples import calculate as calculate_examples
-from rebuild_full import cache_source, replay
-from result_tables import check_result_files
+from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from .essay_examples import calculate as calculate_examples
+from .rebuild_full import cache_source, replay
+from .result_tables import check_result_files
 
 REF = ROOT / "reference"
 
 
-def clear_reports(out):
+def clear_reports(out: Path) -> None:
     """An interrupted or failed run must never inherit an earlier pass."""
     for name in ("verification_summary.csv", "verification.csv"):
         (out / name).unlink(missing_ok=True)
@@ -26,7 +27,7 @@ def clear_reports(out):
 
 def check_fixed(result, check):
     """Check all four headline columns and the paths without binning in 1-p."""
-    from fixed import likelihood, outside_q_integrals, quadrature
+    from .fixed import likelihood, outside_q_integrals, quadrature
 
     keys = ["shape", "mu0_prior", "q_prior"]
     headlines = result("fixed_headlines").set_index(keys + ["p"])
@@ -290,14 +291,28 @@ def check_extended_histories(estimate, check):
     )
 
 
-def numerical_checks(out):
+PRIOR_NAMES = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff"}
+Result = Callable[[str], pd.DataFrame]
+Check = Callable[..., None]
+
+
+def reference(name: str) -> pd.DataFrame:
+    return pd.read_csv(REF / (name + ".csv"))
+
+
+def pair(left: pd.DataFrame, right: pd.DataFrame, keys: list[str], n: int) -> pd.DataFrame:
+    joint = left.merge(right, on=keys, validate="one_to_one")
+    if len(joint) != n:
+        raise ValueError(f"Joined {len(joint)} rows on {keys}; expected {n}")
+    return joint
+
+
+def numerical_checks(out: Path) -> pd.DataFrame:
+    """Collect all comparisons in the order used in the published verification report."""
     tables = check_result_files(out)
 
     def result(name):
         return tables[name].copy()
-
-    def reference(name):
-        return pd.read_csv(REF / (name + ".csv"))
 
     rows = []
 
@@ -318,18 +333,27 @@ def numerical_checks(out):
             i = int(np.flatnonzero(~good)[0])
             who = list(identifiers)[i] if identifiers is not None else i
             print(
-                f"  {section} [{who}]: calculated {a.flat[i]:g}, reference {b.flat[i]:g}, tolerance {tol.flat[i]:g}"
+                f"  {section} [{who}]: calculated {a.flat[i]:g}, reference {b.flat[i]:g}, "
+                f"tolerance {tol.flat[i]:g}"
             )
-
-    def pair(left, right, keys, n):
-        joint = left.merge(right, on=keys, validate="one_to_one")
-        if len(joint) != n:
-            raise ValueError(f"Joined {len(joint)} rows on {keys}; expected {n}")
-        return joint
 
     check_fixed(result, check)
     check_speeds(result, check)
+    low_rates = json.loads((REF / "hanson_occupancy.json").read_text(encoding="utf-8"))["rows"]
+    check_dates_and_fixed_rates(result, check, low_rates)
+    check_frequencies_and_territories(result, check)
+    check_point_weights(result, check, tables, low_rates)
+    check_speed_tables(result, check)
+    check_percentiles(result, check)
+    check_outcomes(result, check)
+    check_selection(result, check)
+    check_occupancy(result, check)
+    check_independent_estimators(result, check)
+    return verification_report(rows)
 
+
+def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[dict]) -> None:
+    """Compare decision dates and fixed-speed occupation with archived simulations."""
     # Use the numerical exports from the original runs to check the derived tables.
     date_keys = ["date_Gyr", "shape", "mu0_prior", "q_prior", "speed_over_c", "condition"]
     dates = pd.read_csv(ROOT / "original/decision_dates/quiet-expansion-by-date.csv")
@@ -360,7 +384,6 @@ def numerical_checks(out):
             "original histories",
         )
 
-    low_rates = json.loads((REF / "hanson_occupancy.json").read_text(encoding="utf-8"))["rows"]
     archived = pd.DataFrame(
         [(row["mu"], cell["q"], cell["quiet_probability"]) for row in low_rates for cell in row["cells"]],
         columns=["mu", "q", "quiet_probability"],
@@ -393,6 +416,9 @@ def numerical_checks(out):
         "pooled stratified histories",
     )
 
+
+def check_frequencies_and_territories(result: Result, check: Check) -> None:
+    """Check planet counts, prior-B allocations and the eight-shape quantiles."""
     # Unsuppressed frequencies are proportional to abundance at fixed shape.
     planets = result("planet_frequencies")
     expected_grid = pd.MultiIndex.from_product(
@@ -463,6 +489,11 @@ def numerical_checks(out):
         "original seeds",
     )
 
+
+def check_point_weights(
+    result: Result, check: Check, tables: dict[str, pd.DataFrame], low_rates: list[dict]
+) -> None:
+    """Check controls, censored estimates and the worked examples."""
     for sh, grid, measure in (
         ("cook", "cook_grid", "relative_SIA_weight"),
         ("olson", "olson_grid", "weight"),
@@ -541,9 +572,11 @@ def numerical_checks(out):
             "archived numerical plot data",
         )
 
-    priors = {"log_uniform": "Log-uniform", "soft_cutoff": "Soft cutoff"}
+
+def check_speed_tables(result: Result, check: Check) -> None:
+    """Compare speed posteriors and joint bins with the archived runs."""
     f = reference("hanson_speed").rename(columns={"speed_prior_or_fixed_value": "speed"})
-    f.mu0_prior = f.mu0_prior.map(priors)
+    f.mu0_prior = f.mu0_prior.map(PRIOR_NAMES)
     t = pair(f, result("benchmark_speed").query("shape=='hanson'"), ["mu0_prior", "q_prior", "speed"], 32)
     check(
         "Hanson speed table",
@@ -561,7 +594,7 @@ def numerical_checks(out):
     t = pair(f, result("benchmark_speed").query("shape=='cook'"), ["mu0_prior", "q_prior", "speed"], 32)
     check("Cook speed table", t.q_ge_90_percent, t.target, 1e-7, "percentage points", "original histories")
     f = reference("hanson_qv")
-    f.mu0_prior = f.mu0_prior.map(priors)
+    f.mu0_prior = f.mu0_prior.map(PRIOR_NAMES)
     f = f.rename(columns={"q_is_atom": "q_atom"})
     g = result("hanson_q_speed_joint")
     for u in (f, g):
@@ -586,6 +619,9 @@ def numerical_checks(out):
         "original speed nodes",
     )
 
+
+def check_percentiles(result: Result, check: Check) -> None:
+    """Check every conditional percentile against its own posterior run."""
     # Check the export against the *same* run at full precision. The separate
     # simulation comparisons below allow sampling variation. Panels 2 and 3
     # use realized histories, so the first-stage quantiles are only proxies.
@@ -632,6 +668,9 @@ def numerical_checks(out):
             identifiers=[(*key, col) for key in realized_keys for col in columns],
         )
 
+
+def check_outcomes(result: Result, check: Check) -> None:
+    """Compare outcomes with the archived figure data."""
     outcomes = result("benchmark_outcomes")
     for sh in ("olson", "cook"):
         ref = reference(sh + "_full")
@@ -662,7 +701,7 @@ def numerical_checks(out):
             "independent spatial histories" if sh == "olson" else "original spatial histories",
         )
     f = reference("hanson_own_expansion")
-    f.mu0_prior = f.mu0_prior.map(priors)
+    f.mu0_prior = f.mu0_prior.map(PRIOR_NAMES)
     names = [
         "P_intrinsic_inside_quiet",
         "P_prevented_by_quiet",
@@ -697,6 +736,10 @@ def numerical_checks(out):
         )
         if g.posterior_percent.min() < -1e-9:
             raise AssertionError("Negative posterior probability in " + name)
+
+
+def check_selection(result: Result, check: Check) -> None:
+    """Check the mixed prior, the SSA comparison and joint probabilities."""
     f = reference("mixed_prior_and_selection").copy()
     f.q_prior = f.q_prior.replace({"Proposed": "50% at zero, 49% below 0.999, 1% at or above 0.999"})
     f.mu0_prior = f.mu0_prior.replace({"log_uniform": "Log-uniform", "soft_cutoff_7": "Soft cutoff"})
@@ -786,6 +829,12 @@ def numerical_checks(out):
         "percentage points",
         "analytic",
     )
+
+
+def check_occupancy(result: Result, check: Check) -> None:
+    """Check geometry, small-q diagnostics and high-abundance bounds."""
+    fixed = result("hanson_fixed_occupancy")
+    small_q = fixed.loc[fixed.q == 0.0001].set_index("mu")
     shape = result("shape_constants").set_index("shape").loc[["hanson", "olson", "cook"]]
     check(
         "Main shape light-cone integrals",
@@ -800,8 +849,10 @@ def numerical_checks(out):
         raise AssertionError("Rebuild hanson_small_q_checks.csv with the extended histories")
     inside = occ.inside_probability_lower_estimate
     primary = occ.ln_outside_probability_upper_estimate
-    if len(occ) != 21 or not (inside > 0.999).all() or not np.allclose(
-        inside, -np.expm1(primary), rtol=0, atol=1e-15
+    if (
+        len(occ) != 21
+        or not (inside > 0.999).all()
+        or not np.allclose(inside, -np.expm1(primary), rtol=0, atol=1e-15)
     ):
         raise AssertionError("Unexpected low-q occupancy diagnostic")
     # The extrapolations remain diagnostics even where a direct run is available.
@@ -867,6 +918,10 @@ def numerical_checks(out):
     log_upper = bound.ln_outside_probability_upper + bound.absolute_quadrature_change
     if (bound.absolute_quadrature_change < 0).any() or not (log_upper < np.log(1e-9)).all():
         raise AssertionError("High-abundance change-of-measure bound must give P(outside) < 1e-9")
+
+
+def check_independent_estimators(result: Result, check: Check) -> None:
+    """Compare estimates from independent spatial simulations."""
     f = result("eight_shape_occupancy_independent")
     t = pair(f, result("eight_shape_occupancy"), ["shape", "mu0_prior", "q_prior"], 64)
     check(
@@ -891,6 +946,10 @@ def numerical_checks(out):
             "percentage points",
             "independent spatial histories",
         )
+
+
+def verification_report(rows: list) -> pd.DataFrame:
+    """Summarize numerical comparisons by method."""
     report = pd.DataFrame(
         rows,
         columns=["calculation", "comparison", "values_checked", "passed", "max_absolute_difference", "unit"],
@@ -911,7 +970,8 @@ def numerical_checks(out):
     return report
 
 
-def verify(out, spatial_replays=0):
+def verify(out: Path, spatial_replays: int = 0) -> None:
+    """Replace old reports and fail if any scheduled comparison fails."""
     clear_reports(out)
     try:
         report = numerical_checks(out)

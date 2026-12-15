@@ -9,33 +9,16 @@
 #include <iostream>
 #include <string>
 #include <vector>
-using std::vector;
+#include "sampling.hpp"
+#include <filesystem>
 
-struct Random {
-    uint64_t x, y;
-    static uint64_t mix(uint64_t &z) {
-        uint64_t w = (z += 0x9e3779b97f4a7c15ULL);
-        w = (w ^ (w >> 30)) * 0xbf58476d1ce4e5b9ULL;
-        w = (w ^ (w >> 27)) * 0x94d049bb133111ebULL;
-        return w ^ (w >> 31);
-    }
-    explicit Random(uint64_t seed) : x(mix(seed)), y(mix(seed)) {}
-    double uniform() {
-        uint64_t a = x, b = y, out = a + b;
-        b ^= a;
-        x = ((a << 24) | (a >> 40)) ^ b ^ (b << 16);
-        y = (b << 37) | (b >> 27);
-        return ((out >> 12) + 0.5) * 0x1p-52;
-    }
-    double exponential() { return -std::log(uniform()); }
-};
-
+namespace sia {
 struct Lookup {
     static constexpr int bins = 512, length = 71 * bins + 1;
     double R, smax, Gmax;
     double v;
     int nf;
-    vector<double> tab;
+    std::vector<double> tab;
     explicit Lookup(double speed = .5, const std::string &file = "inverse.bin") : v(speed) {
         tab = read_binary(file);
         constexpr size_t offset = 4 + 4 * length;
@@ -72,9 +55,6 @@ struct Lookup {
 struct Event {
     double x, y, z, s;
 };
-inline double sq(double x) {
-    return x * x;
-}
 inline bool covers(const Event &a, const Event &b) {
     double d = b.s - a.s;
     return d >= 0 && sq(a.x - b.x) + sq(a.y - b.y) + sq(a.z - b.z) <= sq(d);
@@ -94,11 +74,11 @@ struct Parameters {
     int id;
     double lg, mu, mean, cut, cell, Fsplit, ssplit, Gsplit, sstop;
 };
-inline vector<Parameters> read_grid() {
-    std::ifstream in("grid.txt"), splits("split.txt");
+inline std::vector<Parameters> read_grid(const std::filesystem::path &inputs = ".") {
+    std::ifstream in(inputs / "grid.txt"), splits(inputs / "split.txt");
     if (!in || !splits)
         throw std::runtime_error("Cannot open grid.txt or split.txt");
-    vector<Parameters> rows;
+    std::vector<Parameters> rows;
     Parameters p{};
     while (in >> p.id) {
         if (!(in >> p.lg >> p.mu >> p.mean >> p.cut >> p.cell))
@@ -126,9 +106,9 @@ struct Accepted {
 struct Domain {
     int n, depth;
     double radius, width;
-    vector<Cell> cells;
-    vector<Node> tree;
-    vector<Accepted> events;
+    std::vector<Cell> cells;
+    std::vector<Node> tree;
+    std::vector<Accepted> events;
     Domain(double r, double spacing) : radius(r) {
         depth = std::clamp((int)std::round(std::log2(2 * r / spacing)), 1, 6);
         n = 1 << depth;
@@ -206,7 +186,7 @@ struct Domain {
         }
     }
 };
-inline int brute_trial(const vector<Event> &ordered, const Lookup &t, vector<Event> &accepted) {
+inline int brute_trial(const std::vector<Event> &ordered, const Lookup &t, std::vector<Event> &accepted) {
     accepted.clear();
     bool J = false;
     for (const Event &e : ordered) {
@@ -230,7 +210,7 @@ struct Simulation {
     Parameters p;
     Random rng;
     Domain domain;
-    vector<Event> tmp, accepted;
+    std::vector<Event> tmp, accepted;
     Simulation(const Lookup &src, Parameters par, uint64_t seed)
         : t(src), p(par), rng(seed), domain(t.R, p.cell) {}
     int fixed(int n) {
@@ -300,12 +280,13 @@ struct Simulation {
 
 // The fixed-speed production runs use the same simulator at v = 0.5.
 inline int run_grid(int argc, char **argv, const std::string &file) {
-    if (argc != 6 || (std::string(argv[1]) != "fixed" && std::string(argv[1]) != "grid")) {
-        std::cerr << "Usage: simulate [grid|fixed] index trials seed output\n";
+    if ((argc != 6 && argc != 7) || (std::string(argv[1]) != "fixed" && std::string(argv[1]) != "grid")) {
+        std::cerr << "Usage: simulate [grid|fixed] index trials seed output [INPUT_DIR]\n";
         return 1;
     }
-    const Lookup lookup(.5, file);
-    const auto grid = read_grid();
+    const std::filesystem::path inputs = argc == 7 ? argv[6] : ".";
+    const Lookup lookup(.5, (inputs / file).string());
+    const auto grid = read_grid(inputs);
     const int id = std::stoi(argv[2]), tries = std::stoi(argv[3]);
     const bool fixed = std::string(argv[1]) == "fixed";
     if (id < 0 || tries < 1 || (!fixed && size_t(id) >= grid.size()))
@@ -315,7 +296,7 @@ inline int run_grid(int argc, char **argv, const std::string &file) {
     if (!std::ofstream(argv[5], std::ios::binary | std::ios::app))
         throw std::runtime_error(std::string("Cannot open output ") + argv[5]);
     Simulation sim(lookup, grid[fixed ? 0 : id], seed);
-    vector<int32_t> res;
+    std::vector<int32_t> res;
     res.reserve(tries);
     for (int i = 0; i < tries; ++i)
         res.push_back(fixed ? sim.fixed(id) : sim.run());
@@ -326,3 +307,4 @@ inline int run_grid(int argc, char **argv, const std::string &file) {
         throw std::runtime_error(std::string("Cannot write ") + argv[5]);
     return 0;
 }
+} // namespace sia

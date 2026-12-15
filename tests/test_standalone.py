@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 import shutil
 
+import numpy as np
 from PIL import Image
 
 if __package__:
@@ -43,15 +44,20 @@ class StandaloneTests(unittest.TestCase):
         stdout = self.invoke("analysis/point_masses.py")
         rows = list(csv.DictReader(io.StringIO(stdout)))
         self.assertEqual([row["mu0_prior"] for row in rows], ["Log-uniform", "Soft cutoff"])
-        for row, expected in zip(rows, [99.59344893659201, 98.69801102826564]):
+        for row, expected in zip(rows, [99.59344893659201, 98.69801102826564], strict=True):
             self.assertAlmostEqual(float(row["prior_either_pct"]), 0.1999)
             self.assertAlmostEqual(float(row["posterior_either_pct"]), expected, places=8)
 
     def test_redirected_speed_reports_use_utf8(self):
         # A Windows pipe can use a legacy code page even when the console
         # displays Unicode. Exercise both scripts without the replay wrapper.
-        env = dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp1252:strict",
-                   OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+        env = dict(
+            os.environ,
+            PYTHONUTF8="0",
+            PYTHONIOENCODING="cp1252:strict",
+            OPENBLAS_NUM_THREADS="1",
+            OMP_NUM_THREADS="1",
+        )
         for folder, script, report in (
             ("hanson_speed", "marginal_speed.py", "summary_table.md"),
             ("cook_speed", "posterior.py", "Cook-speed-posterior.csv"),
@@ -80,7 +86,13 @@ class StandaloneTests(unittest.TestCase):
                     self.assertTrue((ROOT / "original" / path).read_bytes() == expected, path)
 
     def test_appendix_b(self):
-        stdout = self.invoke("original/appendix_b/timing.py")
+        raw = subprocess.check_output(
+            [sys.executable, ROOT / "original/appendix_b/timing.py"],
+            cwd=self.work,
+            env=dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="ascii:strict"),
+        )
+        self.assertNotIn(b"\r", raw)
+        stdout = raw.decode("utf-8")
         header, *rows = csv.reader(io.StringIO(stdout))
         self.assertEqual(len(header), 5)
         self.assertEqual(
@@ -124,10 +136,13 @@ class StandaloneTests(unittest.TestCase):
 
     def test_decision_date_plot_restores_settings_after_error(self):
         import matplotlib.pyplot as plt
-        from plots import decision_dates
+        from analysis.plots import decision_dates
 
         settings = {"axes.spines.top": True, "axes.spines.right": True, "font.size": 13}
-        with plt.rc_context(settings), patch("matplotlib.figure.Figure.savefig", side_effect=OSError("disk full")):
+        with (
+            plt.rc_context(settings),
+            patch("matplotlib.figure.Figure.savefig", side_effect=OSError("disk full")),
+        ):
             before = plt.get_fignums()
             with self.assertRaisesRegex(OSError, "disk full"):
                 decision_dates(ROOT / "replication_results", self.work)
@@ -153,14 +168,32 @@ class StandaloneTests(unittest.TestCase):
         fonts = self.work / "fonts"
         fonts.mkdir()
         shutil.copyfile(Path(get_data_path()) / "fonts/ttf/DejaVuSans.ttf", fonts / "Inter-Regular.otf")
-        with patch.dict(os.environ, XDG_DATA_HOME=str(self.work), INTER_FONT_DIR=str(fonts),
-                        CC=str(self.work / "absent")):
+        with patch.dict(
+            os.environ, XDG_DATA_HOME=str(self.work), INTER_FONT_DIR=str(fonts), CC=str(self.work / "absent")
+        ):
             self.assertGreater(helpers["F"](12).getlength("Test"), 0)
             os.environ["INTER_FONT_DIR"] = str(self.work / "missing")
             with self.assertRaisesRegex(SystemExit, "INTER_FONT_DIR"):
                 helpers["F"](12)
             with self.assertRaisesRegex(SystemExit, "Set CC"):
                 helpers["build"]("qsim")
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is optional")
+    def test_video_concat_in_apostrophe_directory(self):
+        from videos import simcore
+
+        folder = self.work / "O'Brien"
+        folder.mkdir()
+        a, b = folder / "first part.mp4", folder / "reader's copy.mp4"
+        with patch.multiple(simcore, FW=16, FH=16):
+            simcore.encode([np.zeros((16, 16, 3), dtype=np.uint8)], a)
+        shutil.copy(a, b)
+        joined = folder / "joined.mp4"
+        simcore.concat([a, b], joined)
+        frames = subprocess.check_output(
+            ["ffmpeg", "-v", "error", "-i", joined, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+        )
+        self.assertEqual(len(frames), 2 * 16 * 16 * 3)
 
     @unittest.skipUnless(os.name == "posix" and shutil.which(os.getenv("CC") or "cc"), "C compiler required")
     def test_video_libraries(self):
@@ -182,6 +215,18 @@ class StandaloneTests(unittest.TestCase):
             "original/cook_speed/run_fixed.py",
             "original/cook_speed/posterior.py",
             "original/full_posterior/summarize.py",
+            "original/full_posterior/prepare_spatial.py",
+            "original/full_posterior/prepare_speed.py",
+            "original/full_posterior/geometry_tables.py",
+            "original/hanson_grid/analysis/prepare_counts.py",
+            "original/hanson_surface/add_mu_samples.py",
+            "original/hanson_speed/prepare_speed.py",
+            "original/hanson_outcomes/derive_four_outcomes.py",
+            "original/hanson_tables/check_probabilities.py",
+            "original/hanson_tables/compare_q_intrinsic.py",
+            "original/cook_grid/prepare.py",
+            "original/olson_grid/prepare.py",
+            "original/olson_grid/run_all.py",
             "original/hanson_grid/analysis/likelihood_core.py",
             "videos/emergence_rate.py",
             "videos/same_universe.py",

@@ -13,6 +13,7 @@ from scipy.stats import poisson
 from rates import START, L, H, D, U, V, load_rate, raw_cook
 from geometry import quiet_lower, fine_slab_bound, prepare_slices
 from run import tasks
+from run_first import FIRST_JOBS
 
 OUT=Path('results')
 GRID=np.loadtxt('grid.txt')
@@ -29,7 +30,7 @@ def write_table(name, rows):
 
 
 def samples(mode,ix,half):
-    paths=sorted(Path('runs').glob(f'{mode}_{ix:03d}_*.bin'))
+    paths = [Path(f"runs/{mode}_{ix:03d}_{b:02d}.bin") for b in range(8 if mode == "grid" else 2)]
     if half is not None:
         paths=[path for i,path in enumerate(paths) if i%2==half]
     return np.concatenate([np.fromfile(p,dtype=np.int32) for p in paths])
@@ -66,7 +67,8 @@ def hist_fixed(half, single):
             values=powers[:,2:n+1]
             centered=values-(values@freq)[:,None]
             variance[n]+=(pj-p1)**2 * ((centered**2)@freq)/(size-1)
-    assert np.max(np.abs(prob.sum(axis=(1,2))-1))<2e-12
+    if not (np.max(np.abs(prob.sum(axis=(1,2))-1))<2e-12):
+        raise ValueError("Fixed-count probabilities are not normalized")
     return prob,variance
 
 
@@ -94,7 +96,7 @@ def log_pgf(k,mean,q):
 
 def first_source_estimate(index,mu,q):
     import pandas as pd
-    records=pd.concat([pd.read_csv(f) for f in sorted(Path('runs').glob(f'first_{index:02d}_*.csv'))])
+    records = pd.concat([pd.read_csv(f"runs/first_{i:02d}_{b}.csv") for i, b in FIRST_JOBS if i == index])
     if len(records)==0:raise ValueError('Missing first-origin strata')
     p=0.; variance=0.
     for _,g in records.groupby(['time_bin','radius_bin']):
@@ -252,7 +254,8 @@ def integrate(nodes,outside,mask=None):
                         q_hi=0. if b==0 else EDGES[b],posterior_probability=val))
             probs=np.array(probs); mxr,mxc=np.unravel_index(np.argmax(probs),probs.shape)
             phibins=probs[:,4:].sum()
-            assert abs(probs.sum()-1)<1e-9
+            if not (abs(probs.sum()-1)<1e-9):
+                raise ValueError("Posterior bins are not normalized")
             out.append(dict(mu_prior=prior,q_prior=name,prior_continuous_mass=eps,
                 Pr_q_ge_90=qi,Pr_inside_quiet=inside,Pr_q_zero=(1-eps)*za/norm,
                 Pr_no_origin=za/norm,Pr_no_origin_with_positive_q=eps*za/norm,
@@ -332,7 +335,7 @@ def main():
         direct_histories=sum(n for mode,_,n,_,_ in tasks() if mode=='grid'),
         fixed_N_histories=sum(n for mode,_,n,_,_ in tasks() if mode=='fixed'),
         conditional_shell_histories=sum(count_rows(Path(f"runs/shell_{b}.csv"), "histories") for b in (0, 1)),
-        first_origin_histories=sum(count_rows(file, "count") for file in Path("runs").glob("first_*.csv")),
+        first_origin_histories=sum(count_rows(Path(f"runs/first_{i:02d}_{b}.csv"), "count") for i, b in FIRST_JOBS),
         max_abs_single_source_grid_diff=np.max(np.abs(np.diff(source_grid, axis=0))),
         rare_time_truncation_abs_relative_weight_bound=np.e*1e20*np.exp(-75),
         max_low_mu_truncated_Poisson_tail=poisson.sf(208,100))

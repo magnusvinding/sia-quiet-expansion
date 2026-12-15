@@ -53,7 +53,7 @@ int main(int argc,char**argv){
    int j=std::min(int(z),knots-2);
    b.e=ee[j]*(1-(z-j))+ee[j+1]*(z-j);double R=e0-b.e;do{b.x=2*r.u()-1;b.y=2*r.u()-1;b.z=2*r.u()-1;}while(b.x*b.x+b.y*b.y+b.z*b.z>=1);b.x*=R;b.y*=R;b.z*=R;
   }
-  std::sort(a.begin(),a.end(),[](const E&a,const E&b){return a.e<b.e;});actual.clear();bool claimed=false;
+  std::sort(a.begin(),a.end(),[](const E&lhs,const E&rhs){return lhs.e<rhs.e;});actual.clear();bool claimed=false;
   for(const auto&b:a){bool blocked=false;for(const auto&c:actual){double dx=b.x-c.x,dy=b.y-c.y,dz=b.z-c.z,rad=.5*(b.e-c.e);if(dx*dx+dy*dy+dz*dz<=rad*rad){blocked=true;break;}}if(!blocked){actual.push_back(b);double rad=.5*(e0-b.e);if(b.x*b.x+b.y*b.y+b.z*b.z<=rad*rad)claimed=true;}}
   hist[n][2*actual.size()+claimed]++;
  }}

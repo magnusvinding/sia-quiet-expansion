@@ -32,16 +32,14 @@ def main(argv=None):
     parser.add_argument("output", type=Path, nargs="?", help="optional MP4 output path")
     parser.add_argument("--test", action="store_true", help="write one preview PNG without encoding a video")
     args = parser.parse_args(argv)
-    import os
     import time
     import ctypes
-    import subprocess
     import numpy as np
     import cv2
     from scipy.integrate import cumulative_trapezoid
     from PIL import Image, ImageDraw
 
-    from simcore import F, build, prepare_render, SCN, OUT as output_dir
+    from simcore import F, FW, FH, build, prepare_render, SCN, OUT as output_dir, concat, encode
 
     prepare_render(("Regular", "Medium", "SemiBold"))
     WORK = SCN / "signal_waits"
@@ -156,7 +154,8 @@ def main(argv=None):
             em = float(erel(TC - 0.02))
             return float(raster(run(rate), LG + 0.5, 3200, em)[0].max()) <= em
 
-        assert claimed_by_target(A_MAX), "raise A_MAX"
+        if not (claimed_by_target(A_MAX)):
+            raise ValueError("Could not reach the target claim date", "raise A_MAX")
         lo, hi = np.log(1.5e8), np.log(A_MAX)
         for _ in range(13):
             mid = 0.5 * (lo + hi)
@@ -184,7 +183,6 @@ def main(argv=None):
     )
 
     # ================= 3. drawing =================
-    FW, FH, FPS = 1920, 1080, 30
     P, PX_L, PX_R, PY = 760, 40, 1120, 150
     SS = 2
     NP = P * SS
@@ -256,7 +254,8 @@ def main(argv=None):
         return (np.clip(1 - cv2.distanceTransform(1 - e, cv2.DIST_L2, 3) / wg, 0, 1) * st)[..., None]
 
     t1m, t2m, ownm = raster(L3, LG, NP, EMAX)
-    assert ownm.min() >= 0
+    if not (ownm.min() >= 0):
+        raise ValueError("Unclaimed map cell")
     gm = grout(ownm, WG_MAIN, ST_MAIN)
     IMG = {k: np.clip(COL[k][ownm] * (1 - gm) + 255 * gm + 0.5, 0, 255).astype(np.uint8) for k in COL}
     LOUD1 = cv2.resize(IMG["loud"], (P, P), interpolation=cv2.INTER_AREA)
@@ -265,7 +264,8 @@ def main(argv=None):
     del t1m, t2m, gm
     t1a, t2a, owna = raster(L3, HWA, NP, EMAX)
     PIXA = 2 * HWA / NP
-    assert owna.min() >= 0
+    if not (owna.min() >= 0):
+        raise ValueError("Unclaimed map cell")
     ga = grout(owna, 3.0, 1.0)
     BASEA = np.clip(COL["quiet"][owna] * (1 - ga) + 255 * ga + 0.5, 0, 255).astype(np.uint8)
     del t2a, ga
@@ -720,67 +720,14 @@ def main(argv=None):
         Image.fromarray(frame("today", 0)).save(WORK / "signal_waits_test.png")
         return
 
-    ENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"]
     tic = time.time()
     parts = []
     for name, segs in SCENES.items():
         out = WORK / f"scene_{name}.mp4"
-        tmp = WORK / f"scene_{name}.tmp.mp4"
         parts.append(out)
-        enc = subprocess.Popen(
-            [
-                "ffmpeg",
-                "-y",
-                "-loglevel",
-                "error",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "rgb24",
-                "-s",
-                f"{FW}x{FH}",
-                "-r",
-                str(FPS),
-                "-i",
-                "-",
-            ]
-            + ENC
-            + [str(tmp)],
-            stdin=subprocess.PIPE,
-        )
-        for sc, n in segs:
-            for i in range(n):
-                enc.stdin.write(np.ascontiguousarray(frame(sc, i)).tobytes())
-        enc.stdin.close()
-        if enc.wait() != 0:
-            raise RuntimeError(f"FFmpeg failed to encode {out}")
-        os.replace(tmp, out)
+        encode((frame(sc, i) for sc, n in segs for i in range(n)), out)
         print(f"scene {name} done ({time.time() - tic:.0f} s)", flush=True)
-    lst = WORK / "scenes.txt"
-    lst.write_text("".join(f"file '{p}'\n" for p in parts))
-    tmp = OUT.with_name(OUT.stem + ".tmp.mp4")
-    r_ = subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-loglevel",
-            "error",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(lst),
-            "-c",
-            "copy",
-            "-movflags",
-            "+faststart",
-            str(tmp),
-        ],
-        text=True,
-    )
-    r_.check_returncode()
-    os.replace(tmp, OUT)
+    concat(parts, OUT)
     print(f"wrote {OUT}")
 
 

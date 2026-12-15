@@ -54,6 +54,9 @@ def estimate(halves,mu,EK,q):
                 raw_by_seed=[float(np.dot(n,np.exp(np.log(q)*h[:,0]))/n.sum()) for h,n in zip(halves,Ns)])
 
 def main():
+    import sys
+    sys.path.insert(0, str(ROOT.parent))
+    from history_files import production_histories
     geom=json.loads((ROOT/'geometry.json').read_text())
     hist=np.load(PRIOR/'history_summaries.npz')
     rows=[];checks=[]
@@ -62,11 +65,9 @@ def main():
         if mu<=10000:
             halves=[hist[f'base{mu:g}_half{i}'] for i in range(2)]
         else:
-            files=sorted(ROOT.glob(f'production_{mu:g}_*.tsv'))
-            if len(files)!=2:continue
             halves=[]
-            for f in files:
-                a=np.loadtxt(f,skiprows=1);pairs,ct=np.unique(a[:,:2].astype(int),axis=0,return_counts=True)
+            for _,a in production_histories(ROOT, mu):
+                pairs,ct=np.unique(a[:,:2].astype(int),axis=0,return_counts=True)
                 halves.append(np.column_stack([pairs,ct]))
         N=sum(h[:,2].sum() for h in halves)
         meanK=sum(np.dot(h[:,2],h[:,0]) for h in halves)/N

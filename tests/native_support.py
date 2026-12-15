@@ -1,13 +1,10 @@
 """Build the small C++ test drivers with the same compiler as the simulations."""
 
 import os
-from pathlib import Path
 import subprocess
-import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-from common import executable_path, simulation_compiler
+from analysis.common import executable_path, simulation_compiler
 
 
 def require_compiler():

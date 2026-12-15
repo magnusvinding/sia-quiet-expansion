@@ -66,7 +66,7 @@ int main(int argc,char**argv){
    double r=(e0-s)*std::cbrt(U(gen)),z=2*U(gen)-1,phi=2*kPi*U(gen),w=std::sqrt(std::max(0.,1-z*z));
    events.push_back({s,{r*w*std::cos(phi),r*w*std::sin(phi),r*z}});
   }
-  std::sort(events.begin(),events.end(),[](const Event&a,const Event&b){return a.s<b.s;});
+  std::sort(events.begin(),events.end(),[](const Event&lhs,const Event&rhs){return lhs.s<rhs.s;});
   Tree tree(e0-etas.front(),v);bool J=false;
   for(const auto&ev:events){
    bool blocked=tree.blocked(ev);

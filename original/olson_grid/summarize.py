@@ -9,8 +9,7 @@ from rates import load_rate
 
 Q=np.array([0.,.1,.5,.9,.99,.999,.9999,.99999,.999999,1.])
 TINY=1e-4
-out=Path('results');out.mkdir(exist_ok=True)
-grid=np.loadtxt('grid.txt')
+out=Path('results');grid=np.loadtxt('grid.txt')
 t,a,u,h,R,m,F,S,tau=load_rate()
 stored_histograms = {}
 def decode(raw):
@@ -77,9 +76,11 @@ def direct_log_weight(k,mu,kmean,q):
     return 1.+np.log(mu)+base+np.log(ym),y.std(ddof=1)/(np.sqrt(len(k))*ym)
 
 def main():
+    out.mkdir(exist_ok=True)
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--from-histograms',action='store_true',help='use the bundled count histograms in results/')
     args=parser.parse_args()
+    batches = {}
     if args.from_histograms:
         for filename,field,convert in [('launch_histories.csv','mu',float),('fixed_count_histories.csv','potential_N',int)]:
             with (out/filename).open() as fin:
@@ -88,16 +89,17 @@ def main():
                     data={field:level,**{key:int(row[key]) for key in ('actual_K','reached_J','histories')}}
                     stored_histograms.setdefault((field,level),[]).append(data)
     else:
-        from run_all import tasks
-        for mode,i,n,seed,b in tasks:
+        from run_all import jobs
+        for mode,i,n,seed,b in jobs():
             file=Path(f'runs/{mode}_{i:03d}_{b:02d}.bin')
+            batches.setdefault((mode, i), []).append(file)
             if not file.is_file() or file.stat().st_size!=n*4:
                 raise RuntimeError(f'Incomplete simulation batch: {file}')
     pre=conditional_estimates()
     records=[]; stats=[]; hist=[]; spreadsheet=[]; maxcut=0
     for ix,lg,mu,km,*_ in grid:
         i=int(ix)
-        lines,raw=count_histogram(sorted(Path('runs').glob(f'grid_{i:03d}_*.bin')),'mu',float(mu))
+        lines,raw=count_histogram(batches.get(('grid', i), []),'mu',float(mu))
         hist+=lines
         k,j=decode(raw)
         kse=k.std(ddof=1)/np.sqrt(len(k))

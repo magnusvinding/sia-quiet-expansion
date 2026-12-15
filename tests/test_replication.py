@@ -1,4 +1,5 @@
 """Regression tests for the public commands. All changes are made in temporary directories."""
+
 import csv
 import json
 import runpy
@@ -35,8 +36,13 @@ class ReplicationTests(unittest.TestCase):
         self.out = self.work / "results"
 
     def run_script(self, script, *args, succeeds=True):
-        result = subprocess.run([sys.executable, ROOT / script, *args], cwd=self.work,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        result = subprocess.run(
+            [sys.executable, ROOT / script, *args],
+            cwd=self.work,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
         self.assertEqual(result.returncode == 0, succeeds, result.stdout)
         return result.stdout
 
@@ -64,8 +70,12 @@ class ReplicationTests(unittest.TestCase):
         self.copy_results()
         # A diagnostic based on subtracting two large numbers can vary
         # slightly between CPUs. Reordering uniquely keyed rows is harmless.
-        self.change("hanson_high_abundance_occupancy_bound", "absolute_quadrature_change",
-                    "0.0001833736896514", mu="1000000000.0")
+        self.change(
+            "hanson_high_abundance_occupancy_bound",
+            "absolute_quadrature_change",
+            "0.0001833736896514",
+            mu="1000000000.0",
+        )
         path = self.out / "front_distance_example.csv"
         header, *rows = path.read_text(encoding="utf-8").splitlines()
         path.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
@@ -73,7 +83,9 @@ class ReplicationTests(unittest.TestCase):
 
         # Neither the distance nor this tiny empty-sky probability is
         # independently checked by --verify-only.
-        self.change("front_distance_example", "comoving_radius_Gly", "99.0", age_Gyr="4.0", speed_over_c="0.25")
+        self.change(
+            "front_distance_example", "comoving_radius_Gly", "99.0", age_Gyr="4.0", speed_over_c="0.25"
+        )
         self.change("olson_point_weights", "probability_empty", "0.0", mu="562.341325190349", q="0.0")
         error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
         self.assertIn("front_distance_example.csv: comoving_radius_Gly", error)
@@ -89,19 +101,26 @@ class ReplicationTests(unittest.TestCase):
     def test_weak_high_abundance_bound_fails(self):
         self.copy_results()
         # A negative log bound alone permits almost all observers to be outside.
-        self.change("hanson_high_abundance_occupancy_bound", "ln_outside_probability_upper",
-                    "-0.01", mu="50000.0")
+        self.change(
+            "hanson_high_abundance_occupancy_bound", "ln_outside_probability_upper", "-0.01", mu="50000.0"
+        )
         self.assertIn("P(outside) < 1e-9", self.verify(False))
 
     def test_verify_rejects_extrapolation_in_place_of_extended_run(self):
         self.copy_results()
         # Both round to one inside. The log estimate must come from the simulations.
-        self.change("hanson_small_q_checks", "ln_outside_probability_upper_estimate",
-                    "-45.19779362428585", mu="10000", q_min="0.0001")
+        self.change(
+            "hanson_small_q_checks",
+            "ln_outside_probability_upper_estimate",
+            "-45.19779362428585",
+            mu="10000",
+            q_min="0.0001",
+        )
         self.assertIn("Hanson extended outside upper estimate", self.verify(False))
 
     def test_extended_histories_require_both_seeds_and_the_full_schedule(self):
-        pooled = runpy.run_path(str(ROOT / "analysis/rare.py"))["extended_log_normalizer"]
+        from analysis.rare import extended_log_normalizer as pooled
+
         originals = [np.loadtxt(HANSON_RUN / f"fixed10000_{i}.tsv", skiprows=1) for i in range(2)]
         shutil.copytree(ROOT / "data/hanson_small_q", self.out)
         first, second = sorted(self.out.glob("extended10000_*.tsv"))
@@ -123,18 +142,40 @@ class ReplicationTests(unittest.TestCase):
         prior = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="A")
         self.change("fixed_headlines", "q_ge_90_percent", "0", p="1", **prior)
         self.change("full_headlines", "high_q_and_inside_given_evidence_pct", "0", **prior)
-        self.change("benchmark_speed", "q_ge_90_percent", "0",
-                    shape="olson", mu0_prior="Log-uniform", q_prior="A", speed="0.5")
-        self.change("path_weights", "relative_weight", "1",
-                    shape="cook", mu0_prior="Soft cutoff", available_paths="both")
-        self.change("intrinsic_surface", "relative_weight", "2", mu0="10000.0", intrinsic_nonexpansion="0.999")
+        self.change(
+            "benchmark_speed",
+            "q_ge_90_percent",
+            "0",
+            shape="olson",
+            mu0_prior="Log-uniform",
+            q_prior="A",
+            speed="0.5",
+        )
+        self.change(
+            "path_weights",
+            "relative_weight",
+            "1",
+            shape="cook",
+            mu0_prior="Soft cutoff",
+            available_paths="both",
+        )
+        self.change(
+            "intrinsic_surface", "relative_weight", "2", mu0="10000.0", intrinsic_nonexpansion="0.999"
+        )
         self.change("hanson_conditional_full", "median", "100000", mu0_prior="Log-uniform", panel="2")
         self.change("hanson_conditional_full", "median", "6.5", mu0_prior="Soft cutoff", panel="3")
         self.verify(False)
-        failures = {r["calculation"]: int(r["values_checked"]) - int(r["passed"])
-                    for r in read_rows(self.out / "verification.csv")}
-        for section in ("Fixed speed q_ge_90_percent", "Full posterior high_q_and_inside_given_evidence_pct",
-                        "Olson speed 0.5", "Relative weights of all four paths", "Worked example / 3D weight ratio"):
+        failures = {
+            r["calculation"]: int(r["values_checked"]) - int(r["passed"])
+            for r in read_rows(self.out / "verification.csv")
+        }
+        for section in (
+            "Fixed speed q_ge_90_percent",
+            "Full posterior high_q_and_inside_given_evidence_pct",
+            "Olson speed 0.5",
+            "Relative weights of all four paths",
+            "Worked example / 3D weight ratio",
+        ):
             self.assertEqual(failures[section], 1)
         self.assertEqual(failures["hanson realized launch counts and dates"], 2)
 
@@ -142,8 +183,11 @@ class ReplicationTests(unittest.TestCase):
         self.copy_results()
         path = self.out / "path_weights.csv"
         lines = path.read_text().splitlines(keepends=True)
-        for defect, contents in [("truncated", lines[:2]), ("duplicate", lines[:-1] + [lines[1]]),
-                                 ("missing", None)]:
+        for defect, contents in [
+            ("truncated", lines[:2]),
+            ("duplicate", lines[:-1] + [lines[1]]),
+            ("missing", None),
+        ]:
             with self.subTest(defect=defect):
                 for report in ("verification.csv", "verification_summary.csv"):
                     shutil.copyfile(RESULTS / report, self.out / report)
@@ -156,14 +200,17 @@ class ReplicationTests(unittest.TestCase):
 
     def test_cook_fixed_count_uncertainty(self):
         rows = read_rows(RESULTS / "cook_point_weights.csv")
-        fixed = {(float(r["mu"]), float(r["q"])): float(r["relative_MC_SE"]) for r in rows
-                 if r["weight_method"].startswith("fixed-count") and r["relative_SIA_weight"]}
+        fixed = {
+            (float(r["mu"]), float(r["q"])): float(r["relative_MC_SE"])
+            for r in rows
+            if r["weight_method"].startswith("fixed-count") and r["relative_SIA_weight"]
+        }
         self.assertEqual(len(fixed), 131)
         self.assertTrue(all(se > 0 for se in fixed.values()))
         # Independent propagation from the two sets of archived count histograms.
-        self.assertAlmostEqual(fixed[100., .9], .002728932068956098, places=14)
-        self.assertAlmostEqual(fixed[100., .99], .0002114489366084321, places=14)
-        self.assertEqual([(round(mu, 2), q) for (mu, q), se in fixed.items() if se > .1], [(56.23, .5)])
+        self.assertAlmostEqual(fixed[100.0, 0.9], 0.002728932068956098, places=14)
+        self.assertAlmostEqual(fixed[100.0, 0.99], 0.0002114489366084321, places=14)
+        self.assertEqual([(round(mu, 2), q) for (mu, q), se in fixed.items() if se > 0.1], [(56.23, 0.5)])
 
         self.copy_results()
         self.change("cook_point_weights", "relative_MC_SE", "", mu="100.0", q="0.9")
@@ -171,8 +218,11 @@ class ReplicationTests(unittest.TestCase):
 
     def test_archived_generators_keep_bundled_files_separate(self):
         for name in ("hanson_production", "hanson_surface", "olson_grid", "olson_surface", "mixed_prior"):
-            shutil.copytree(ROOT / "original" / name, self.work / name,
-                            ignore=shutil.ignore_patterns("outputs", "__pycache__"))
+            shutil.copytree(
+                ROOT / "original" / name,
+                self.work / name,
+                ignore=shutil.ignore_patterns("outputs", "__pycache__"),
+            )
         cases = [
             ("hanson_surface", "build_data.py", (), "continuous_weights.npz"),
             ("olson_surface", "build_grid.py", (), "continuous_work/continuous_weights.npz"),
@@ -221,7 +271,9 @@ class ReplicationTests(unittest.TestCase):
                         cdf.write_text(contents)
                     run = subprocess.run(
                         [exe, cdf, "out.tsv", "1", ".5", "0", "4", "1", "19", "1"],
-                        cwd=self.work, capture_output=True, timeout=10,
+                        cwd=self.work,
+                        capture_output=True,
+                        timeout=10,
                     )
                     self.assertEqual(run.returncode, 2, run.stderr)
                     self.assertIn(b"CDF", run.stderr)
@@ -233,22 +285,29 @@ class ReplicationTests(unittest.TestCase):
             self.assertEqual(bad.returncode, 2)
             self.assertIn(b"schedule", bad.stderr)
             # A real fixed schedule must survive the input checks.
-            subprocess.run([*command, low / "schedule1000_fixed.txt"], cwd=self.work,
-                           capture_output=True, check=True, timeout=10)
+            subprocess.run(
+                [*command, low / "schedule1000_fixed.txt"],
+                cwd=self.work,
+                capture_output=True,
+                check=True,
+                timeout=10,
+            )
             (self.work / "out.tsv").unlink()
 
     def test_hanson_jobs_preserve_archived_cross_fit_assignments(self):
         shutil.copyfile(HANSON_RUN / "run_all.py", self.work / "run_all.py")
         run_ordinary = runpy.run_path(str(self.work / "run_all.py"))["run_ordinary"]
         # These are the two historical splits that differ from block-index order.
-        for name, mu, samples, seed, boundary in (("base0.1", .1, 1000000, 71110, 49),
-                                                   ("base1000_more", 1000, 100000, 667991, 4)):
+        for name, mu, samples, seed, boundary in (
+            ("base0.1", 0.1, 1000000, 71110, 49),
+            ("base1000_more", 1000, 100000, 667991, 4),
+        ):
             with self.subTest(name=name), patch("subprocess.run"):
                 run_ordinary(name, mu, samples, seed)
                 job = (self.work / (name + ".job")).read_text()
                 order = list(map(int, job.split("block_order")[-1].split()))
                 expected = list(range(samples // 10000))
-                expected[boundary:boundary+2] = [boundary+1, boundary]
+                expected[boundary : boundary + 2] = [boundary + 1, boundary]
                 self.assertEqual(order, expected)
 
     def test_tempered_extension_keeps_original_stages(self):
@@ -299,8 +358,14 @@ class ReplicationTests(unittest.TestCase):
         lookup = self.work / "birth_lookup.txt"
         args = [str(exe), str(lookup), "20", "2026111701", "3"]
         valid = "3 8\n0 2\n1 1\n2 0\n"
-        for contents in (None, "", "3 8\n0 2\n1 1\n", valid.replace("3 8", "3 4"),
-                         valid.replace("1 1", "1 0"), valid + "2 0\n"):
+        for contents in (
+            None,
+            "",
+            "3 8\n0 2\n1 1\n",
+            valid.replace("3 8", "3 4"),
+            valid.replace("1 1", "1 0"),
+            valid + "2 0\n",
+        ):
             with self.subTest(contents=contents):
                 if contents is not None:
                     lookup.write_text(contents)
@@ -315,7 +380,7 @@ class ReplicationTests(unittest.TestCase):
     def test_hanson_history_staging_and_reuse(self):
         run = runpy.run_path(str(ROOT / "original/hanson_speed/history_runner.py"))["run_history"]
         output = self.work / "sample.tsv"
-        args = (output, "simulate_fast", 2, .5, 1, 2, 19, 0, 1)
+        args = (output, "simulate_fast", 2, 0.5, 1, 2, 19, 0, 1)
         partial = b"K\tJ\tN\n1\t1\t2\n"
         complete = partial + b"2\t0\t3\n"
 
@@ -343,8 +408,13 @@ class ReplicationTests(unittest.TestCase):
 
     def test_incomplete_hanson_histories_preserve_saved_results(self):
         source = ROOT / "original/hanson_speed"
-        for name in ("analyze_speed.py", "jobs.json", "outside_jobs.json", "mean_geometry.npz",
-                     "node_results.json"):
+        for name in (
+            "analyze_speed.py",
+            "jobs.json",
+            "outside_jobs.json",
+            "mean_geometry.npz",
+            "node_results.json",
+        ):
             shutil.copyfile(source / name, self.work / name)
         first = json.loads((self.work / "jobs.json").read_text())[0]
         history = self.work / "histories" / f"v{first['v']:.3f}_y{first['y']:.3f}.tsv"
@@ -357,8 +427,10 @@ class ReplicationTests(unittest.TestCase):
                     history.write_text("N\tJ\tK\n1\t0\t1\n")
                 output = self.run_script(self.work / "analyze_speed.py", succeeds=False)
                 self.assertIn(history.name, output)
-                self.assertEqual((self.work / "node_results.json").read_bytes(),
-                                 (source / "node_results.json").read_bytes())
+                self.assertEqual(
+                    (self.work / "node_results.json").read_bytes(),
+                    (source / "node_results.json").read_bytes(),
+                )
                 self.assertFalse((self.work / "integrated_results.json").exists())
 
     def test_cook_requires_explicit_cache_but_default_still_works(self):

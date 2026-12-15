@@ -1,6 +1,11 @@
 #include "../../model/grid.hpp"
 #include <iomanip>
 
+using sia::Parameters;
+using sia::Simulation;
+using sia::Lookup;
+
+
 // Each input row describes a separate speed and emergence level. Keep results
 // from four independent seeds so numerical sampling errors can be assessed.
 int main(int argc, char** argv) try {
