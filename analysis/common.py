@@ -28,6 +28,29 @@ cosmology = geometry.cosmology
 RHO = geometry.RHO
 
 
+@cache
+def _launch_measure(shape: str) -> tuple[float, np.ndarray, np.ndarray]:
+    """Cache the conformal-time integration weights and backward-cone depths."""
+    u, _, _, extent, formation = geometry.formation_grid(BY_KEY[shape], geometry.TIME_POINTS)
+    _, _, mass, volume, duration, exposure = geometry.cell_moments(u, extent, formation)
+    _, _, _, _, depth, weights = geometry.exposure_table(extent, formation, exposure, mass, duration)
+    depth.setflags(write=False)
+    weights.setflags(write=False)
+    return duration / (volume * geometry.stellar_density()), depth, weights
+
+
+def launch_geometry(shape: str, mu: np.ndarray) -> tuple[float, np.ndarray]:
+    """Recover H/(S ρ) and E[K] at half speed from the geometric survival probability."""
+    rate, depth, weights = _launch_measure(shape)
+    # A would-be launch at depth B survives with probability exp(-mu B / 8).
+    # Limit the size of the temporary array for the full abundance quadrature.
+    mean = np.empty_like(mu, dtype=float)
+    for start in range(0, len(mu), 64):
+        block = slice(start, start + 64)
+        mean[block] = mu[block] * (np.exp(-(mu[block, None] / 8) * depth) @ weights)
+    return rate, mean
+
+
 def replay_environment() -> dict[str, str]:
     """Use UTF-8 for archived Python scripts, including redirected output."""
     return {

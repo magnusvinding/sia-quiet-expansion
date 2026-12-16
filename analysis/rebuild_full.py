@@ -29,7 +29,7 @@ from .common import (
     replay_environment,
     simulation_cache,
 )
-from .paths import output_directory
+from .paths import clear_reports, output_directory
 
 ENGINE = ROOT / "original" / "full_posterior"
 DEFAULT_CACHE = ROOT / "data" / "full"
@@ -273,6 +273,7 @@ def export(directory: Path, shape: str, out: Path) -> None:
         for n, qprior in enumerate(QPRIORS):
             for k in range(8):
                 summaries.append([shape, prior, qprior, 1 + k // 4, 1 + k % 4, values[n, k]])
+    clear_reports(out)
     out.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(
         summaries, columns=["shape", "mu0_prior", "q_prior", "figure", "category", "posterior_percent"]

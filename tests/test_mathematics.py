@@ -18,6 +18,7 @@ import pandas as pd
 from analysis import arrival_bound, fixed, occupancy_bound, rare_bin_bound, rebuild_full
 from analysis.common import ROOT
 from analysis.fixed import INTERVALS, history_bins, likelihood
+from analysis.kernel_bounds import bounded_bins
 from model import geometry
 from original.full_posterior.quantile_inversion import (
     fit_quantile,
@@ -186,7 +187,34 @@ class TestNumericalMethods(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Cook"):
                     fixed.cook_kernel()
 
-    def test_interpolated_fixed_speed_likelihood_obeys_both_bounds(self):
+    def test_bin_adjustment_respects_floors_and_feasible_totals(self):
+        # With mean one, the Jensen integral on each quarter is its midpoint / 4.
+        edges = np.linspace(0, 1, 5)
+        raw = np.array([[0.24, 0.19, 0.16, 0.02], [0.03, 0.04, 0.05, 0.06]])
+        result = bounded_bins(raw, np.full(2, 100.0), np.ones(2), edges)
+        floor = np.array([1, 3, 5, 7]) / 32
+        # The third bin reaches its floor before the fourth bin's deficit is covered.
+        np.testing.assert_allclose(result[0, 2:], floor[2:])
+        self.assertAlmostEqual(result[0].sum(), raw[0].sum())
+        self.assertAlmostEqual(result[0, 0] / raw[0, 0], result[0, 1] / raw[0, 1])
+        np.testing.assert_allclose(result[1], floor)
+
+    def test_jensen_between_simulation_nodes(self):
+        # Mean counts from a separate time-domain integration at two former violations.
+        for shape, mu, mean, kernel in (
+            ("olson", 648.0, 396.09779557286544, fixed.olson_kernel),
+            ("cook", 1200.0, 384.6580816117768, fixed.cook_kernel),
+        ):
+            with self.subTest(shape=shape):
+                y = np.log10([mu])
+                raw = kernel()(y)
+                previous = np.clip(raw, fixed.poisson_bins(np.array([mu]), fixed.Q_EDGES), fixed.WIDTH)
+                lower, _ = history_bins(np.array([mean]))
+                bins = likelihood(shape, for_integration=True)(y)
+                self.assertTrue(np.all(bins >= lower * (1 - 1e-9)))
+                np.testing.assert_allclose(bins.sum(), previous.sum(), rtol=1e-13)
+
+    def test_interpolated_fixed_speed_likelihood_obeys_bin_bounds(self):
         y = np.r_[np.linspace(-3, 10, 26001), np.log10([0.18, 0.48]), fixed.quadrature()[0]]
         mu = 10.0 ** y[:, None]
         width = np.diff(fixed.Q_EDGES)

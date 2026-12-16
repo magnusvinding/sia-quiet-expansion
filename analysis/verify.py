@@ -16,7 +16,8 @@ from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, SHAPES, prior_d
 from .essay_examples import calculate as calculate_examples
 from .evidence_checks import check_evidence, check_matched_fractions
 from .joint_bins import Q_BINS, cook_panel
-from .paths import output_directory, report_directory
+from .paths import clear_reports as clear_reports
+from .paths import report_directory
 from .rebuild_full import cache_source, replay
 from .result_tables import check_result_files
 
@@ -25,11 +26,38 @@ Result = Callable[[str], pd.DataFrame]
 Check = Callable[..., None]
 
 
-def clear_reports(out: Path) -> None:
-    """An interrupted or failed run must never inherit an earlier pass."""
-    out = output_directory(out, "verification*.csv")
-    for name in ("verification_summary.csv", "verification.csv"):
-        (out / name).unlink(missing_ok=True)
+def check_archived_bars(shape: str, y: np.ndarray, slabs: np.ndarray, check: Check) -> None:
+    """Reconstruct the historical log-uniform plot without the later Jensen adjustment."""
+    from .fixed import WIDTH, cook_kernel, olson_kernel
+    from .kernel_bounds import poisson_bins
+
+    mu = 10.0**y
+    raw = cook_kernel() if shape == "cook" else olson_kernel()
+    bins = np.clip(raw(y), poisson_bins(mu, Q_EDGES), WIDTH)
+    joint = slabs @ np.column_stack((np.exp(-mu), bins))
+    source = reference(shape + "_fixed_joint").copy()
+    source["q_atom"] = source.q_bin_type == "point mass"
+    source["q_prior"] = source.q_prior.replace(
+        {"Skeptical": "A", "Very skeptical": "B", "Extremely skeptical": "C"}
+    )
+    index = ["q_prior", "non_expansion_lower", "q_atom", "q_lower"]
+    target = source.set_index(index, verify_integrity=True).posterior_percent
+    keys = [(qp, lo, atom, q) for qp in Q_PRIORS for lo in Q_EDGES[:-1] for atom, q, _ in Q_BINS]
+    if len(target) != len(keys):
+        raise ValueError(f"Unexpected number of archived {shape} bars")
+    panels = []
+    for eps in Q_PRIORS.values():
+        weighted = joint * np.r_[1 - eps, np.full(len(WIDTH), eps)]
+        panels.append(100 * weighted / weighted.sum())
+    check(
+        shape + " fixed q and intrinsic bars before Jensen adjustment",
+        np.asarray(panels).ravel(),
+        target.loc[keys],
+        1e-5 if shape == "olson" else 4e-6,
+        "percentage points",
+        "archived numerical plot data",
+        keys,
+    )
 
 
 def check_fixed_cells(
@@ -56,6 +84,8 @@ def check_fixed_cells(
         # probabilities give the allowed prior mass for each interval in u.
         tails = np.vstack([prior_tail(y - np.log10(1 - u), prior) for u in edges] + [np.zeros_like(y)])
         slabs = LN10 * mu * dy * np.maximum(0, -np.diff(tails, axis=0))
+        if prior == "Log-uniform" and shape in ("olson", "cook"):
+            check_archived_bars(shape, y, slabs, check)
     values = np.column_stack((np.exp(-mu), kernels))
     joint = slabs @ values
     evidence = weights @ values
@@ -126,7 +156,8 @@ def check_cook_joint(result: Result, check: Check) -> None:
 
 def check_fixed(result: Result, check: Check) -> None:
     """Check all four headline columns and the paths without binning in 1-p."""
-    from .fixed import likelihood, outside_q_integrals, quadrature
+    from .common import launch_geometry
+    from .fixed import history_bins, likelihood, outside_q_integrals, quadrature
 
     keys = ["shape", "mu0_prior", "q_prior"]
     headlines = result("fixed_headlines").set_index(keys + ["p"])
@@ -155,6 +186,20 @@ def check_fixed(result: Result, check: Check) -> None:
     omitted = {}
     for shape in MAIN:
         bins = likelihood(shape, for_integration=True)(y)
+        # Evaluate the integral of q**E[K] via the history kernel, independently
+        # of the constraint implementation. Check the worst deficit in each bin.
+        mean = launch_geometry(shape, mu)[1]
+        lower, _ = history_bins(mean)
+        shortfall = np.maximum(lower - bins, 0) / np.maximum(lower, np.finfo(float).tiny)
+        check(
+            f"{shape} binwise Jensen bound across all abundance nodes",
+            shortfall.max(axis=0),
+            0,
+            1e-9,
+            "relative shortfall",
+            "analytic",
+            Q_EDGES[1:],
+        )
         outside = outside_q_integrals(shape, y)
         for prior in PRIORS:
             fixed = (y >= -1) * dy * prior_density(y, prior) * mu
@@ -812,29 +857,6 @@ def check_point_weights(result: Result, check: Check, low_rates: list[OccupancyR
         "original histories",
     )
 
-    # These archived plot data predate the direct Cook mixture. Every current
-    # cell is separately reconstructed with relative tolerance 1e-8.
-    for sh, tolerance in (("olson", 0.00001), ("cook", 0.000004)):
-        source = reference(sh + "_fixed_joint").copy()
-        source.q_prior = source.q_prior.replace(
-            {"Skeptical": "A", "Very skeptical": "B", "Extremely skeptical": "C"}
-        )
-        source["q_atom"] = source.q_bin_type == "point mass"
-        source["i"] = source.non_expansion_lower.round(7)
-        part = result("fixed_q_intrinsic_joint").query("shape==@sh and mu0_prior=='Log-uniform'").copy()
-        part["i"] = part.intrinsic_lower.round(7)
-        for g in (part, source):
-            g["q"] = g.q_lower.round(7)
-        t = pair(source, part, ["q_prior", "q_atom", "i", "q"], 440)
-        check(
-            sh + " fixed q and intrinsic joint bars",
-            t.posterior_percent_y,
-            t.posterior_percent_x,
-            tolerance,
-            "percentage points",
-            "archived numerical plot data",
-        )
-
 
 def check_speed_tables(result: Result, check: Check) -> None:
     """Compare speed posteriors and joint bins with the archived runs."""
@@ -1037,6 +1059,19 @@ def check_outcomes(result: Result, check: Check) -> None:
             raise ValueError(f"{name} must have four categories per outcome panel")
         totals = panel.posterior_percent.sum()
         check(name + " sums", totals, 100, 1e-8, "percentage points", "normalization", totals.index)
+        # Inside observers either would not expand or are prevented from doing so.
+        keys = ["shape", "mu0_prior", "q_prior"]
+        cases = table.pivot(index=keys, columns=["figure", "category"], values="posterior_percent")
+        first, second = ("explanations", "own_expansion") if name == "outcomes" else (1, 2)
+        check(
+            name + " inside vs two civilization outcomes",
+            cases[first, 1],
+            cases[second, 1] + cases[second, 2],
+            1e-10,
+            "percentage points",
+            "table consistency",
+            cases.index,
+        )
     for name, grp in (
         ("fixed_q_intrinsic_joint", ["shape", "q_prior", "mu0_prior"]),
         ("hanson_q_speed_joint", ["q_prior", "mu0_prior"]),

@@ -16,9 +16,10 @@ if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/fixed
 
     __spec__ = source_spec(__file__)
 
-from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, prior_density, prior_tail
+from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, launch_geometry, prior_density, prior_tail
 from .joint_bins import UNRESOLVED_FROM, unresolved_mu_bins
-from .paths import output_directory
+from .kernel_bounds import bounded_bins, poisson_bins
+from .paths import clear_reports, output_directory
 
 if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
     from original.grid_batches import OLSON_STRATA, check_olson_strata
@@ -181,13 +182,10 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
     else:
         raise ValueError(f"Unknown benchmark shape {shape!r}. Expected one of {MAIN}.")
 
-    def poisson_bins(mu: np.ndarray) -> np.ndarray:
-        return np.exp(-mu[:, None] * (1 - Q_EDGES[1:])) * (-np.expm1(-mu[:, None] * WIDTH)) / mu[:, None]
-
     # The direct Cook mixture also covers mu below 0.1 when p is integrated out.
     correction = None
     if shape != "cook":
-        correction = (regular(np.array([-1.0]))[0] - poisson_bins(np.array([0.1]))[0]) / 0.1**2
+        correction = (regular(np.array([-1.0]))[0] - poisson_bins(np.array([0.1]), Q_EDGES)[0]) / 0.1**2
 
     def evaluate(y: np.ndarray) -> np.ndarray:
         if correction is None:
@@ -196,11 +194,10 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
             low = y < -1
             result = np.empty((len(y), len(WIDTH)))
             mu = 10.0 ** y[low]
-            result[low] = poisson_bins(mu) + mu[:, None] ** 2 * correction
+            result[low] = poisson_bins(mu, Q_EDGES) + mu[:, None] ** 2 * correction
             result[~low] = regular(y[~low])
-        # For N ~ Poisson(mu), K <= N implies exp(-mu*(1-q)) <= E[q**K] <= 1.
-        # Interpolation can violate either bound, even for the separate all-q fit.
-        np.clip(result, poisson_bins(10.0**y), WIDTH, out=result)
+        mu = 10.0**y
+        result = bounded_bins(result, mu, launch_geometry(shape, mu)[1], Q_EDGES)
         if not for_integration:
             for j, upper in enumerate(Q_EDGES[1:]):
                 if upper in UNRESOLVED_FROM:
@@ -215,7 +212,10 @@ def quadrature() -> tuple[np.ndarray, np.ndarray]:
     # At fixed mu, each 1-p bin introduces two kinks in the prior mass.
     pec = 1 - Q_EDGES[:-1]
     shifted = (np.log10(pec)[:, None] + np.array([-1.0, 10.0])).ravel()
-    knots = np.unique(np.round(np.r_[np.arange(-14, -1, 0.25), hanson.grid_nodes(), shifted, 10.0], 12))
+    # The active bin constraints can change between simulation nodes.
+    # Use four subintervals per high-abundance grid interval for these kinks.
+    fine = np.r_[np.arange(2, 8, 0.0625), np.arange(8, 10, 0.03125)]
+    knots = np.unique(np.round(np.r_[np.arange(-14, -1, 0.25), hanson.grid_nodes(), shifted, fine, 10.0], 12))
     x, w = roots_legendre(32)
     widths = np.diff(knots) / 2
     return ((knots[:-1, None] + widths[:, None] * (1 + x)).ravel(), (widths[:, None] * w).ravel())
@@ -376,6 +376,7 @@ def summarize(output: Path) -> None:
                             100 * (prior_tail(decade, prior) - prior_tail(decade + 1, prior)),
                         )
                     )
+    clear_reports(output)
     output.mkdir(exist_ok=True, parents=True)
     fields = ["shape", "mu0_prior", "q_prior"]
     q_fields = ["q_atom", "q_lower", "q_upper", "posterior_percent"]

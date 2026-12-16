@@ -48,7 +48,7 @@ from .common import (
     simulation_cache,
 )
 from .common import geometry as model_geometry
-from .paths import output_directory
+from .paths import clear_reports, output_directory
 
 FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
 RANGES = ((-9, 11), (-9, 5.2), (-16, 10), (-22, 16))
@@ -296,6 +296,7 @@ def summarize(cache: Path, output: Path) -> None:
                     cdf = np.maximum.accumulate(np.r_[0.0, np.cumsum(h)] / h.sum())
                     q = 10 ** np.interp([0.05, 0.5, 0.95], cdf, np.linspace(lo, hi, BINS + 1))
                     medians.append((shape, prior, name, *q))
+    clear_reports(output)
     output.mkdir(parents=True, exist_ok=True)
     keys = ["shape", "mu0_prior", "q_prior"]
     for name, rows, columns in (
