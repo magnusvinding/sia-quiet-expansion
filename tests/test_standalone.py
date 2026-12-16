@@ -338,10 +338,20 @@ class StandaloneTests(unittest.TestCase):
         )
         self.assertEqual(figure.axes[0].get_ylabel(), "Probability that q ≥ 90%")
         legend = figure.axes[1].get_legend()
-        self.assertEqual([text.get_text() for text in legend.get_texts()], list(labels))
+        self.assertEqual([text.get_text() for text in legend.get_texts()], ["Cook", "Hanson et al.", "Olson"])
+        today = expected.date_Gyr.max()
+        figure.draw_without_rendering()
         for ax, prior in zip(figure.axes, ("Log-uniform", "Soft cutoff"), strict=True):
             self.assertEqual(ax.get_xlabel(), "Cosmic age (Gyr)")
-            self.assertEqual(ax.get_xticks()[0], 5.1)
+            self.assertEqual(ax.get_xlim(), (5, today))
+            np.testing.assert_array_equal(ax.get_xticks(), [*range(5, 14), today])
+            ticks = ax.get_xticklabels()
+            self.assertEqual([tick.get_text() for tick in ticks], [str(i) for i in range(5, 14)] + ["13.79"])
+            # The two final labels should start equally far to the left of their respective ticks.
+            left = [tick.get_window_extent().x0 for tick in ticks[-2:]]
+            spacing = ax.transData.transform((today, 0))[0] - ax.transData.transform((13, 0))[0]
+            self.assertAlmostEqual(left[1] - left[0], spacing, delta=1)
+            self.assertIn("Prior probability", [text.get_text() for text in ax.texts])
             self.assertEqual([line.get_label() for line in ax.lines], list(labels))
             for line in ax.lines:
                 shape = labels[line.get_label()]

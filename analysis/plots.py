@@ -28,11 +28,16 @@ def decision_dates(out: Path, figdir: Path) -> None:
     """Draw the decision-date comparison without changing the caller’s plot settings."""
     import matplotlib.pyplot as plt
     from matplotlib.layout_engine import ConstrainedLayoutEngine
+    from matplotlib.textpath import TextToPath
     from matplotlib.ticker import PercentFormatter
+    from matplotlib.transforms import offset_copy
 
     colors = ("#2869a6", "#c35a22", "#387958")
     names = ("Hanson et al.", "Olson", "Cook")
     dates = pd.read_csv(out / "decision_dates_dense.csv")
+    today = dates.date_Gyr.max()
+    years = range(5, 14)
+    date_label = f"{today:.2f}"
     titles = ("Log-uniform prior over μ₀", "Soft-cutoff prior over μ₀")
     settings = {
         "font.family": "DejaVu Sans",
@@ -71,28 +76,49 @@ def decision_dates(out: Path, figdir: Path) -> None:
                     )
                 ax.set_title(title, pad=9)
                 ax.set_ylim(0, 53)
-                ax.set_xlim(5.1 - 0.11, 13.98)
-                ax.set_xticks(
-                    [5.1, 6, 8, 10, 12, dates.date_Gyr.max()], ["5.1", "6", "8", "10", "12", "13.79"]
-                )
-                ax.set_yticks(range(0, 51, 10))
+                # The axis starts at 5 Gyr. The first estimate stays at 5.1 Gyr.
+                ax.set_xlim(5, today)
+                ax.set_xticks([*years, today], [str(year) for year in years] + [date_label])
+                ticks = range(0, 51, 10)
+                ax.set_yticks(ticks)
                 ax.yaxis.set_major_formatter(PercentFormatter(100, decimals=0))
                 ax.set_xlabel("Cosmic age (Gyr)", labelpad=7)
                 ax.tick_params(direction="out", length=3.4, pad=4, width=0.9)
+                # Center the integer part of the last label on its tick, just like 10 through 13.
+                label = ax.get_xticklabels()[-1]
+                suffix = date_label[date_label.index(".") :]
+                width, _, _ = TextToPath().get_text_width_height_descent(
+                    suffix, label.get_fontproperties(), ismath=False
+                )
+                label.set_transform(offset_copy(label.get_transform(), fig, x=width / 2, units="points"))
                 ax.set_axisbelow(True)
                 ax.grid(axis="y", color="#dfe3e6", linewidth=0.75)
+                # A uniform prior over q gives 10% probability to q ≥ 90%.
+                baseline = ax.get_ygridlines()[ticks.index(10)]
+                baseline.set(color="#94a1ac", linestyle=(0, (4, 3)), linewidth=0.9)
+                ax.text(
+                    0.98,
+                    11.3,
+                    "Prior probability",
+                    transform=ax.get_yaxis_transform(),
+                    ha="right",
+                    va="bottom",
+                    fontsize=10.6,
+                    color="#52616d",
+                )
             axes[0].set_ylabel("Probability that q ≥ 90%", labelpad=8)
+            # Match the order of the rising curves from left to right.
+            hanson, olson, cook = axes[1].lines
             axes[1].legend(
-                loc="lower right",
-                frameon=True,
-                framealpha=1,
-                facecolor="white",
-                edgecolor="none",
-                borderaxespad=0.7,
-                handlelength=2.3,
-                handletextpad=0.7,
-                labelspacing=0.55,
-                fontsize=11.2,
+                handles=[cook, hanson, olson],
+                loc="center",
+                bbox_to_anchor=(0.5, 5),
+                bbox_transform=axes[1].get_yaxis_transform(),
+                ncols=3,
+                frameon=False,
+                handlelength=1.9,
+                handletextpad=0.5,
+                columnspacing=1.7,
             )
             fig.savefig(figdir / "decision_dates.png", dpi=320, facecolor="white")
         finally:
