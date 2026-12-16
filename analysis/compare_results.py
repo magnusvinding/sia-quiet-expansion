@@ -1,4 +1,4 @@
-"""Compare all 51 regenerated scientific tables with the published ones."""
+"""Compare all 52 regenerated scientific tables with the published ones."""
 
 import argparse
 import csv
@@ -31,6 +31,9 @@ def absolute_tolerance(column: str, published: pd.DataFrame) -> float | np.ndarr
         # Two estimates near 100% can differ by only a few millionths of a
         # percentage point. Reusing the same estimate must still give exact zero.
         return np.where(published["separate_estimate"].to_numpy(), 1e-12, 0.0)
+    if column == "batch_SE_pp":
+        # The jackknife centers 36 nearly identical posterior percentages.
+        return 1e-12
     if column.endswith("_diff_pp"):
         return 1e-12
     # A nonzero probability can be far smaller than machine epsilon.

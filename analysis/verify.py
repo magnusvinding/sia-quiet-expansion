@@ -14,7 +14,7 @@ from scipy.special import gammainc
 
 from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, SHAPES, prior_density, prior_tail
 from .essay_examples import calculate as calculate_examples
-from .evidence_checks import check_evidence, check_matched_fractions
+from .evidence_checks import check_evidence, check_front_distances, check_matched_fractions
 from .joint_bins import Q_BINS, cook_panel
 from .paths import clear_reports as clear_reports
 from .paths import report_directory
@@ -658,6 +658,7 @@ def numerical_checks(out: Path) -> pd.DataFrame:
 
     ranged = check_probability_ranges(tables, check)
     check_marginals(result, check)
+    check_front_distances(result, check)
     check_evidence(result, check)
     check_matched_fractions(result, check)
     check_spatial_quantiles(result, check)
@@ -706,6 +707,47 @@ def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[Oc
         1e-8,
         "percentage points",
         "original histories",
+    )
+
+    # The figure evaluates each age with shared draws. Compare every shared point
+    # to the five-date replay, including the unrounded age of the universe.
+    dense = result("decision_dates_dense")
+    keys = ["date_Gyr", "shape", "mu0_prior"]
+    shared = pair(dense, result("decision_dates"), keys, 30).set_index(keys)
+    check(
+        "Dense decision dates vs five-date calculation",
+        shared.posterior_percent_x,
+        shared.posterior_percent_y,
+        1e-6,
+        "percentage points",
+        "table consistency",
+        shared.index,
+    )
+    ages = np.r_[
+        np.arange(510, 700, 2) / 100,
+        np.arange(700, 800, 4) / 100,
+        np.arange(800, 1000, 5) / 100,
+        np.arange(1000, 1380, 10) / 100,
+        selected.date_Gyr.max(),
+    ]
+    expected = pd.MultiIndex.from_product([ages, MAIN, PRIORS], names=keys)
+    if not dense.set_index(keys).index.sort_values().equals(expected.sort_values()):
+        raise ValueError("Unexpected dense decision-date grid")
+    if not (
+        (dense.total_weight > 0)
+        & (dense.batch_SE_pp >= 0)
+        & (dense.cone_ratio_to_today > 0)
+        & (dense.cone_ratio_to_today <= 1)
+    ).all():
+        raise ValueError("Invalid decision-date weight, standard error or light-cone ratio")
+    check(
+        "Dense decision dates vs evidence weights",
+        dense.posterior_percent,
+        100 * dense.high_q_weight / dense.total_weight,
+        1e-9,
+        "percentage points",
+        "table consistency",
+        dense.set_index(keys).index,
     )
 
     cooked = pair(result("cook_fixed_p1"), reference("cook_fixed_p1"), ["mu_prior", "q_prior"], 8)

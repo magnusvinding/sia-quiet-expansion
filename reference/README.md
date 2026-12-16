@@ -18,21 +18,23 @@ The historical exports retain their field names and units. In the mixed-prior ex
 
 ## What the verifier checks
 
-`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 11,179 numerical comparisons by purpose.
+`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 14,452 numerical comparisons by purpose.
 
 | Purpose | Values checked |
 | --- | ---: |
 | Reproduce archived values or runs with the original seeds | 3,529 |
 | Reconstruct individual fixed-speed joint cells | 5,744 |
-| Check consistency across tables or integration methods | 922 |
-| Test analytic bounds, identities and normalization | 728 |
+| Check consistency across tables or integration methods | 2,146 |
+| Test analytic bounds, identities and normalization | 2,777 |
 | Compare independent estimators | 256 |
 
-Verification checks the [columns and data types](../analysis/table_columns.json), row counts and unique keys in all [51 scientific CSVs](../analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
+Verification checks the [columns and data types](../analysis/table_columns.json), row counts and unique keys in all [52 scientific CSVs](../analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
 
-Separately, 15,045 range checks require every reported probability in 46 percentage columns to lie between 0 and 100. A value can pass a range check and still be wrong. The verifier lists tables with only range checks and those with no numerical checks. The [numerical report](../replication_results/verification.csv) includes all 58 values from the [worked examples](../CALCULATIONS.md#worked-examples).
+Separately, 16,239 range checks require every reported probability in 47 percentage columns to lie between 0 and 100. A value can pass a range check and still be wrong. The verifier lists tables with only range checks and those with no numerical checks. The [numerical report](../replication_results/verification.csv) includes all 58 values from the [worked examples](../CALCULATIONS.md#worked-examples).
 
 ### Independent checks and shared inputs
+
+The verifier checks both front speeds from 5 Gyr to the present by integrating 1/a in cosmic time and computing the distances without cosmic expansion. It also checks the six [decision-date curves](../replication_results/decision_dates_dense.csv) against their evidence weights and compares all 30 shared probabilities with the [original calculation](../replication_results/decision_dates.csv) to within 0.000001 percentage points. The simulations share seeds, so this agreement checks reproducibility.
 
 The [evidence checks](../analysis/evidence_checks.py) recompute absolute planetary frequencies and the intrinsic-only posterior by separate integrals. They also [bound the odds boost for quiet expansion](../CALCULATIONS.md#checking-the-odds-boost) from expected launch counts alone. The verifier checks the matched-fraction comparison against the archived quiet weights and a separate integral for intrinsic non-expansion. It tests all 192 conditional territory percentiles against their spatial histograms.
 
@@ -50,4 +52,4 @@ In the [fixed-speed joint table](../replication_results/fixed_q_mu_joint.csv) an
 
 ### Comparing every cell
 
-The separate command `python analysis/compare_results.py reproduced` compares every cell in all 51 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero. In [speed_estimators.csv](../replication_results/speed_estimators.csv), subtracting two nearly equal percentages can amplify relative roundoff. For the difference between separate estimates, the comparison also allows an absolute error of 10⁻¹² percentage points. When both columns use the same estimate, their difference must be exactly zero.
+The separate command `python analysis/compare_results.py reproduced` compares every cell in all 52 tables with the published results. It rejects comparisons against the same directory or files linked to the published copies. GitHub Actions runs this comparison on Linux and Windows. It matches rows by key and allows for floating-point roundoff. Even very small nonzero probabilities must remain nonzero. In [speed_estimators.csv](../replication_results/speed_estimators.csv), subtracting two nearly equal percentages can amplify relative roundoff. For the difference between separate estimates, the comparison also allows an absolute error of 10⁻¹² percentage points. When both columns use the same estimate, their difference must be exactly zero. The same 10⁻¹² percentage point allowance applies to `batch_SE_pp` in the dense date table because the jackknife subtracts nearly identical percentages.

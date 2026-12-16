@@ -5,9 +5,11 @@ from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
+from scipy.integrate import cumulative_simpson
+from scipy.interpolate import PchipInterpolator
 
 from .ancillary import PLANETS_PER_MW
-from .common import MAIN, PRIORS, ROOT, launch_geometry, prior_density, prior_tail
+from .common import MAIN, PRIORS, ROOT, cosmology, launch_geometry, prior_density, prior_tail
 from .fixed import quadrature
 
 Result = Callable[[str], pd.DataFrame]
@@ -24,6 +26,30 @@ def jensen_bounds(y: np.ndarray, dy: np.ndarray, mean: np.ndarray, prior: str) -
     fixed = dy * mu * (y >= -1) * prior_density(y, prior)
     uniform = dy * mu * prior_tail(y, prior)
     return float((fixed @ floor) / (fixed @ atom)), float((uniform @ floor) / (uniform @ atom))
+
+
+def check_front_distances(result: Result, check: Check) -> None:
+    """Integrate 1/a in cosmic time independently of the conformal-time subtraction."""
+    table = result("front_distance_example").sort_values(["speed_over_c", "age_Gyr"])
+    scale, time, _ = cosmology(32769)
+    dates = np.linspace(5.0, time[-1], 1001)
+    if not (
+        np.array_equal(table.speed_over_c, np.repeat([0.5, 1.0], 501))
+        and np.allclose(table.age_Gyr, np.tile(dates[::2], 2), rtol=0, atol=1e-9)
+    ):
+        raise ValueError("Unexpected launch date, speed or age grid in front_distance_example")
+    integrand = 1 / PchipInterpolator(time, scale)(dates)
+    comoving = cumulative_simpson(integrand, x=dates, initial=0)
+    for name, distance in (("comoving_radius_Gly", comoving), ("static_radius_Gly", dates - 5.0)):
+        check(
+            f"front_distance_example.{name} vs cosmic time",
+            table[name],
+            table.speed_over_c * np.tile(distance[::2], 2),
+            1e-8,
+            "Gly",
+            "analytic",
+            table.set_index(["age_Gyr", "speed_over_c"]).index,
+        )
 
 
 def check_evidence(result: Result, check: Check) -> None:
@@ -69,7 +95,7 @@ def check_evidence(result: Result, check: Check) -> None:
     # The export uses Simpson integration in cosmic time. Here the normalization
     # comes from conformal-time cell moments and the stellar-mass conversion.
     planets = result("planet_frequencies").set_index(["shape", "mu0"])
-    grid = pd.MultiIndex.from_product([MAIN, (10.0 ** np.arange(4, 14)).tolist()], names=["shape", "mu0"])
+    grid = pd.MultiIndex.from_product([MAIN, (10.0 ** np.arange(1, 14)).tolist()], names=["shape", "mu0"])
     if not planets.index.sort_values().equals(grid.sort_values()):
         raise ValueError("Missing or repeated shape and abundance in the planet frequencies")
     per_mw = np.array([rates[shape] * m for shape, m in planets.index])

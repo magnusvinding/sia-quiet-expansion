@@ -19,17 +19,18 @@ def calculate(output: Path) -> None:
     a, t, eta = cosmology(65537)
     today = t[-1]
     exp_date = PchipInterpolator(t, eta)
-    # The front-distance illustration has a common launch at cosmic age 4 Gyr.
-    dates = np.linspace(4.0, today, 501)
-    light_distance = exp_date(dates) - exp_date(4.0)
+    # The dashed comparison curves hold the scale factor fixed at one.
+    launch = 5.0
+    dates = np.linspace(launch, today, 501)
+    light_distance = exp_date(dates) - exp_date(launch)
     fronts = [
-        (date, speed, speed * radius)
-        for speed in (0.25, 0.5, 1.0)
+        (date, speed, speed * radius, speed * (date - launch))
+        for speed in (0.5, 1.0)
         for date, radius in zip(dates, light_distance, strict=True)
     ]
-    pd.DataFrame(fronts, columns=["age_Gyr", "speed_over_c", "comoving_radius_Gly"]).to_csv(
-        output / "front_distance_example.csv", index=False
-    )
+    pd.DataFrame(
+        fronts, columns=["age_Gyr", "speed_over_c", "comoving_radius_Gly", "static_radius_Gly"]
+    ).to_csv(output / "front_distance_example.csv", index=False)
     cosmic = np.linspace(0, 30, 1501)
     curves: list[tuple[str, float, float]] = []
     scales = []
@@ -55,7 +56,7 @@ def calculate(output: Path) -> None:
             [shape, today, S, H, None if peak is None else peak.x, None if peak is None else -peak.fun]
         )
         if shape in MAIN:
-            for logm in range(4, 14):
+            for logm in range(1, 14):
                 mu0 = 10.0**logm
                 civ = mu0 * H / (S * RHO)
                 planets.append((shape, mu0, civ, PLANETS_PER_MW / civ, civ / PLANETS_PER_MW))
