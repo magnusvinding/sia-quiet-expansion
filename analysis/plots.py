@@ -13,7 +13,16 @@ def render(out: Path, figdir: Path | None = None) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
-    from . import emergence_figures, essay_figures, hanson_figures, olson_cook_figures, quiet_fraction_priors
+    from . import (
+        emergence_figures,
+        emergence_prior_figure,
+        essay_figures,
+        hanson_figures,
+        hanson_olson_shape_figures,
+        matched_weight_figure,
+        olson_cook_figures,
+        quiet_fraction_priors,
+    )
 
     figdir = figure_directory(out, figdir)
     figdir.mkdir(parents=True, exist_ok=True)
@@ -23,6 +32,9 @@ def render(out: Path, figdir: Path | None = None) -> None:
     decision_dates(out, figdir)
     quiet_fraction_priors.render(figdir)
     emergence_figures.render(out, figdir)
+    hanson_olson_shape_figures.render(figdir)
+    matched_weight_figure.render(out, figdir)
+    emergence_prior_figure.render(out, figdir)
 
 
 def decision_dates(out: Path, figdir: Path) -> None:

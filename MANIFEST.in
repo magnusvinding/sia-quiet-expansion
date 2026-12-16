@@ -3,6 +3,7 @@ include scripts/*.sh scripts/*.py
 recursive-include tests *.py *.cpp *.sh
 recursive-include videos *.py *.c *.sh *.md *.txt *.npz
 include analysis/scientific_outputs.txt analysis/table_columns.json
+include analysis/fonts/*.ttf analysis/fonts/OFL-*.txt
 include model/*.cpp model/*.hpp
 recursive-include data *.npz *.txt *.csv *.tsv *.json
 recursive-include original *.md *.py *.cc *.cpp *.sh *.csv *.tsv *.json *.npz *.npy *.txt *.zip

@@ -9,8 +9,8 @@ description = "Replication code and data for SIA favors quiet expansion"
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{name = "Magnus Vinding"}]
-license = "0BSD AND CC0-1.0"
-license-files = ["LICENSE", "LICENSE-DATA-AND-DOCUMENTATION"]
+license = "0BSD AND CC0-1.0 AND OFL-1.1"
+license-files = ["LICENSE", "LICENSE-DATA-AND-DOCUMENTATION", "analysis/fonts/OFL-*.txt"]
 # Exact, tested environments live in requirements.txt and requirements-ci.txt.
 dependencies = [
     "numpy>=2.3.5",
@@ -46,7 +46,7 @@ sia_quiet_expansion = [
     "reference/*.csv", "reference/*.json", "replication_results/*.csv",
     "replication_results/figures/*.png", "replication_results/figures/*.svg",
 ]
-"sia_quiet_expansion.analysis" = ["scientific_outputs.txt", "table_columns.json"]
+"sia_quiet_expansion.analysis" = ["scientific_outputs.txt", "table_columns.json", "fonts/*.ttf", "fonts/OFL-*.txt"]
 "sia_quiet_expansion.model" = ["*.cpp", "*.hpp"]
 "sia_quiet_expansion.original" = [
     "**/*.py", "**/*.cpp", "**/*.cc", "**/*.hpp", "**/*.sh", "**/*.csv", "**/*.tsv",

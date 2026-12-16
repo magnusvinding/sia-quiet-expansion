@@ -10,11 +10,15 @@ VECTOR = {"emergence_shapes", "quiet_fraction_priors", "soft_cutoff_prior"}
 EXPECTED = {
     "decision_dates",
     "eight_shape_territory_medians",
+    "emergence_priors",
     "hanson_q_intrinsic_soft_cutoff",
     "hanson_q_intrinsic_uniform_q",
     "hanson_q_mu_log_uniform",
     "hanson_q_mu_soft_cutoff",
     "hanson_q_speed",
+    "hanson_shape",
+    "matched_fraction_weights",
+    "olson_and_hanson_shapes",
     *VECTOR,
 } | {
     f"{shape}_{kind}"

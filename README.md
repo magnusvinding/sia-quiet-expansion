@@ -105,7 +105,7 @@ Run `python -m unittest discover -s tests` for the [regression tests](tests/). T
 
 ### Figures
 
-Add `--figures` to draw 22 figures in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`.
+Add `--figures` to draw 26 figures in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`.
 
 Three figures come in both PNG and SVG format.
 
@@ -115,9 +115,17 @@ Three figures come in both PNG and SVG format.
 | Soft-cutoff prior over μ | [PNG](replication_results/figures/soft_cutoff_prior.png) | [SVG](replication_results/figures/soft_cutoff_prior.svg) | [Emergence figures](analysis/emergence_figures.py) |
 | Uniform and declining priors over *q* | [PNG](replication_results/figures/quiet_fraction_priors.png) | [SVG](replication_results/figures/quiet_fraction_priors.svg) | [Quiet-fraction priors](analysis/quiet_fraction_priors.py) |
 
-The other PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
+You can also draw the following four figures directly from the repository root without rerunning the calculations.
 
-To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 22 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
+| Figure | Command |
+| --- | --- |
+| [Hanson et al.’s shape](replication_results/figures/hanson_shape.png) and [Olson’s shape alongside it](replication_results/figures/olson_and_hanson_shapes.png) | `python analysis/hanson_olson_shape_figures.py` |
+| [SIA weights at matched fractions](replication_results/figures/matched_fraction_weights.png) | `python analysis/matched_weight_figure.py` |
+| [Emergence priors and implied frequencies per planet](replication_results/figures/emergence_priors.png) | `python analysis/emergence_prior_figure.py` |
+
+The remaining PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
+
+To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 26 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
 ## How a history becomes a probability
 
@@ -170,3 +178,5 @@ Keep the development version in both metadata files until publication. For a rel
 ## License
 
 Magnus Vinding releases the project code under the [BSD Zero Clause License (0BSD)](LICENSE) and dedicates the project’s data and documentation to the public domain under [CC0 1.0 Universal](LICENSE-DATA-AND-DOCUMENTATION). These terms apply by content type, including inside the archived inputs.
+
+The bundled [Fira Sans](analysis/fonts/OFL-FiraSans.txt) and [Liberation Sans](analysis/fonts/OFL-LiberationSans.txt) fonts have their own SIL Open Font License 1.1.
