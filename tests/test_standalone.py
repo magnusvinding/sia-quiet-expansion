@@ -65,7 +65,24 @@ class StandaloneTests(unittest.TestCase):
         stdout = self.invoke("analysis/point_masses.py")
         rows = list(csv.DictReader(io.StringIO(stdout)))
         self.assertEqual([row["mu0_prior"] for row in rows], ["Log-uniform", "Soft cutoff"])
-        for row, expected in zip(rows, [99.59344892959724, 98.6980106409877], strict=True):
+        from scipy.integrate import quad
+        from scipy.special import ndtr
+
+        # The path table gives continuous evidence relative to the all-grabby case.
+        # Integrate the endpoint and all-grabby weights directly over log10(mu0).
+        paths = pd.read_csv(ROOT / "replication_results/path_weights.csv")
+        both = paths.query("shape == 'hanson' and available_paths == 'both'").set_index("mu0_prior")
+        for row in rows:
+            prior = row["mu0_prior"]
+
+            def density(y, prior=prior):
+                return 1.0 if prior == "Log-uniform" else ndtr(7 - y)
+
+            endpoint = quad(lambda y: 10**y * density(y), -1, 10)[0]
+            grabby = quad(lambda y: 10**y * np.exp(-(10**y)) * density(y), -1, 10)[0]
+            continuous = grabby * both.at[prior, "relative_weight"]
+            either = 1 - (1 - 0.001) ** 2
+            expected = 100 * either * endpoint / (either * endpoint + (1 - either) * continuous)
             self.assertAlmostEqual(float(row["prior_either_pct"]), 0.1999)
             self.assertAlmostEqual(float(row["posterior_either_pct"]), expected, places=8)
 
