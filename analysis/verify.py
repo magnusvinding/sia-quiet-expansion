@@ -599,7 +599,7 @@ def check_speed_cells(result: Result, check: Check) -> None:
 
     keys = ["shape", "mu0_prior", "q_prior", "v_lower", "q_atom", "q_lower"]
     table = result("speed_q_joint").set_index(keys)
-    labels = []
+    labels: list[tuple[str, str, str, float, bool, float]] = []
     estimates, errors, flags = [], [], []
     for shape in SHAPES:
         with sample_archive(ROOT / "data/spatial" / (shape + ".npz"), "spatial") as samples:

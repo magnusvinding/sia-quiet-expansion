@@ -373,8 +373,8 @@ def summarize(cache: Path, output: Path) -> None:
         (
             "speed_q_joint",
             qv,
-            keys
-            + [
+            [
+                *keys,
                 "v_lower",
                 "v_upper",
                 "q_atom",
@@ -405,8 +405,8 @@ if __name__ == "__main__":
             p.error("Batches and workers must be positive.")
         if not 1 <= ns.power <= SOBOL_BITS:
             p.error(f"Power must be between 1 and {SOBOL_BITS}.")
-        cache = simulation_cache(p, ns.cache, (s + ".npz" for s in ns.shapes))
-        simulate(cache, ns.shapes, ns.batches, ns.power, ns.workers)
+        directory = simulation_cache(p, ns.cache, (s + ".npz" for s in ns.shapes))
+        simulate(directory, ns.shapes, ns.batches, ns.power, ns.workers)
     else:
         try:
             ns.out = output_directory(ns.out)
