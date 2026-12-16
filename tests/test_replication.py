@@ -269,6 +269,17 @@ class ReplicationTests(unittest.TestCase):
         self.assertIn("Cook 24-point vs 32-point Pr_q_ge_90", error)
         self.assertNotIn("Cook fixed-p posterior Pr_q_ge_90", error)
 
+    def test_verifier_rejects_a_large_cook_closure_error(self):
+        self.copy_results()
+        self.change(
+            "cook_fixed_p1",
+            "independent_q_bin_closure",
+            "-0.01",
+            mu_prior="Log-uniform",
+            q_prior="Uniform",
+        )
+        self.assertIn("Cook high-q bins vs unbinned complement", self.verify(False))
+
     def test_tiny_resolved_cell_cannot_be_zeroed(self):
         self.copy_results()
         self.change(

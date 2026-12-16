@@ -151,6 +151,17 @@ def check_cook_joint(result: Result, check: Check) -> None:
     current = headlines[(headlines["shape"] == "cook") & (headlines.p == "1")]
     standalone = result("cook_fixed_p1").rename(columns={"mu_prior": "mu0_prior"})
     summary = pair(current, standalone, ["mu0_prior", "q_prior"], 8).set_index(["mu0_prior", "q_prior"])
+    # Both quadratures use the same bin constraints. The separate integrals
+    # over all q and q < 0.9 bypass those constraints and the bin fractions.
+    check(
+        "Cook high-q bins vs unbinned complement",
+        100 * summary.independent_q_bin_closure,
+        0,
+        1e-8,
+        "percentage points",
+        "unbinned prior integration",
+        summary.index,
+    )
     # The unreached term also uses different shell estimators in the two paths.
     for field, column, tolerance in (
         ("q_ge_90_percent", "Pr_q_ge_90", 1e-8),
@@ -223,14 +234,24 @@ def check_fixed(result: Result, check: Check) -> None:
             1 - (-np.expm1(-mu[:, None])) * mid,
             1 - mean[:, None] * mid + (mu[:, None] ** 2 / 2) * second,
         )
+        averages = bins / np.diff(Q_EDGES)
         check(
             f"{shape} binwise upper bound across all abundance nodes",
-            np.maximum(bins / np.diff(Q_EDGES) - upper, 0).max(axis=0),
+            np.maximum(averages - upper, 0).max(axis=0),
             0,
             3e-14,
             "absolute probability excess",
             "analytic",
             Q_EDGES[1:],
+        )
+        check(
+            f"{shape} nondecreasing bin averages across all abundance nodes",
+            np.maximum(-np.diff(averages, axis=1), 0).max(axis=0),
+            0,
+            3e-14,
+            "absolute probability decrease",
+            "analytic",
+            Q_EDGES[1:-1],
         )
         outside = outside_q_integrals(shape, y)
         for prior in PRIORS:

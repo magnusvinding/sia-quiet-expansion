@@ -15,7 +15,7 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 
-from analysis import arrival_bound, fixed, occupancy_bound, rare_bin_bound, rebuild_full
+from analysis import archived, arrival_bound, fixed, occupancy_bound, rare_bin_bound, rebuild_full
 from analysis.common import ROOT
 from analysis.fixed import INTERVALS, history_bins, likelihood
 from analysis.kernel_bounds import bounded_bins
@@ -192,6 +192,32 @@ class TestNumericalMethods(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Cook"):
                     fixed.cook_kernel()
 
+    def test_cook_closure_detects_mass_moved_across_the_high_q_threshold(self):
+        def move_mass(*args):
+            bins = bounded_bins(*args)
+            # Move 1% of the high-q weight below 0.9 without changing any row total.
+            bins[:, 2] += 0.01 * bins[:, 3:].sum(axis=1)
+            bins[:, 3:] *= 0.99
+            return bins
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = archived.stage(Path(tmp), "cook_grid", unpack=True)
+            with chdir(folder), patch.object(sys, "path", [str(folder), *sys.path]), patch.dict(sys.modules):
+                driver = runpy.run_path(str(folder / "analyze.py"))
+                integrate = driver["integrate"]
+                inputs = driver["posterior_nodes"]()
+                baseline, _ = integrate(*inputs)
+                with patch.dict(integrate.__globals__, bounded_bins=move_mass):
+                    changed, _ = integrate(*inputs)
+        self.assertEqual(len(baseline), 8)
+        for before, after in zip(baseline, changed, strict=True):
+            with self.subTest(prior=before["mu_prior"], q_prior=before["q_prior"]):
+                self.assertLess(abs(before["independent_q_bin_closure"]), 1e-10)
+                shift = -0.01 * before["Pr_q_ge_90"]
+                self.assertAlmostEqual(after["Pr_q_ge_90"] - before["Pr_q_ge_90"], shift, places=13)
+                difference = after["independent_q_bin_closure"] - before["independent_q_bin_closure"]
+                self.assertAlmostEqual(difference, shift, places=13)
+
     def test_bin_adjustment_respects_floors_and_feasible_totals(self):
         # At mean two the Jensen integral of q**2 gives these four floors.
         edges = np.linspace(0, 1, 5)
@@ -214,6 +240,23 @@ class TestNumericalMethods(unittest.TestCase):
         self.assertAlmostEqual(result[2].sum(), raw[2].sum())
         np.testing.assert_allclose(result[3], upper)
 
+    def test_bin_total_is_taken_before_poisson_and_width_clipping(self):
+        edges = np.linspace(0, 1, 5)
+        raw = np.array([[0, 0.15, 0.18, 0.16], [0.03, 0.04, 0.05, 0.27]])
+        mu = np.array([2.0, 100.0])
+        bins = bounded_bins(raw, mu, np.array([1.5, 2.0]), edges)
+        self.assertGreater(bins[0, 0], 0)
+        self.assertLess(bins[1, 3], 0.25)
+        np.testing.assert_allclose(bins.sum(axis=1), raw.sum(axis=1), rtol=2e-15)
+
+    def test_pooling_uses_bin_widths_and_preserves_the_integral(self):
+        # A reversal between unequal-width bins inside their individual bounds.
+        edges = np.array([0.0, 0.2, 0.5, 1.0])
+        raw = np.array([[0.08, 0.04, 0.6]]) * np.diff(edges)
+        bins = bounded_bins(raw, np.array([100.0]), np.array([4.0]), edges)
+        np.testing.assert_allclose(bins[0] / np.diff(edges), [0.056, 0.056, 0.6], rtol=2e-15)
+        self.assertAlmostEqual(bins.sum(), raw.sum())
+
     def test_hanson_off_grid_high_q_and_transition(self):
         # Independent time-domain integration gives E[K]=6.2628849244 at mu=6.5.
         # The linear and quadratic Taylor bounds bracket the mean over this bin.
@@ -234,14 +277,13 @@ class TestNumericalMethods(unittest.TestCase):
             with self.subTest(shape=shape):
                 y = np.log10([mu])
                 raw = kernel()(y)
-                previous = np.clip(raw, fixed.poisson_bins(np.array([mu]), fixed.Q_EDGES), fixed.WIDTH)
                 lower, _ = history_bins(np.array([mean]))
                 bins = likelihood(shape, for_integration=True)(y)
                 self.assertTrue(np.all(bins >= lower * (1 - 1e-9)))
-                np.testing.assert_allclose(bins.sum(), previous.sum(), rtol=1e-13)
+                np.testing.assert_allclose(bins.sum(), raw.sum(), rtol=1e-13)
 
     def test_interpolated_fixed_speed_likelihood_obeys_bin_bounds(self):
-        y = np.r_[np.linspace(-3, 10, 26001), np.log10([0.18, 0.48]), fixed.quadrature()[0]]
+        y = np.r_[np.linspace(-3, 10, 26001), np.log10([0.18, 0.48, 91000]), fixed.quadrature()[0]]
         mu = 10.0 ** y[:, None]
         width = np.diff(fixed.Q_EDGES)
         poisson = np.exp(-mu * (1 - fixed.Q_EDGES[1:])) * (-np.expm1(-mu * width)) / mu
@@ -251,6 +293,8 @@ class TestNumericalMethods(unittest.TestCase):
                 self.assertTrue(np.all(bins <= width))
                 self.assertTrue(np.all(bins >= np.minimum(poisson, width)))
                 self.assertTrue(np.all(bins.sum(axis=1) >= -np.expm1(-mu[:, 0]) / mu[:, 0] - 1e-14))
+                # Cook's last two averages used to decrease by about 0.00009 near mu=91,000.
+                self.assertTrue(np.all(np.diff(bins / width, axis=1) >= -1e-14))
 
     def test_fixed_table_hides_floor_sensitive_cells(self):
         from analysis.result_tables import read_table

@@ -65,8 +65,9 @@ class EssayExamplesTests(unittest.TestCase):
         h = hanson_examples(RESULTS)
         self.assertAlmostEqual(h.empty_probability, 0.04861290978654, places=12)
         self.assertAlmostEqual(h.weight_ratio, 6610.22356894, places=7)
-        self.assertAlmostEqual(h.odds_multipliers["Log-uniform"], 3478.53731800, places=7)
-        self.assertAlmostEqual(h.odds_multipliers["Soft cutoff"], 192.28723000, places=7)
+        # Cross-checked by integrating the original total on a 1/32-decade grid.
+        self.assertAlmostEqual(h.odds_multipliers["Log-uniform"], 3478.53731724, places=7)
+        self.assertAlmostEqual(h.odds_multipliers["Soft cutoff"], 192.28722929, places=7)
 
     def test_expansion_and_conditional_occupation(self):
         rows = {(prior, q, shape): values for prior, q, shape, *values in expansion_outcomes(RESULTS)}
