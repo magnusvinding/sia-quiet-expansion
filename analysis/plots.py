@@ -9,11 +9,11 @@ from .paths import figure_directory
 
 
 def render(out: Path, figdir: Path | None = None) -> None:
-    """Render the 19 replay figures from a validated result directory."""
+    """Render the replay figures from a validated result directory."""
     import matplotlib
 
     matplotlib.use("Agg")
-    from . import essay_figures, hanson_figures, olson_cook_figures
+    from . import essay_figures, hanson_figures, olson_cook_figures, quiet_fraction_priors
 
     figdir = figure_directory(out, figdir)
     figdir.mkdir(parents=True, exist_ok=True)
@@ -21,6 +21,7 @@ def render(out: Path, figdir: Path | None = None) -> None:
     olson_cook_figures.render(out, figdir)
     essay_figures.render(out, figdir)
     decision_dates(out, figdir)
+    quiet_fraction_priors.render(figdir)
 
 
 def decision_dates(out: Path, figdir: Path) -> None:

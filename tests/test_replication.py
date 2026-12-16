@@ -306,8 +306,8 @@ class ReplicationTests(unittest.TestCase):
         self.assertIn("analysis/compare_results.py", output)
         report = read_rows(self.out / "verification.csv")
         ranges = [r for r in report if r["comparison"] == "probability range"]
-        self.assertEqual(len(ranges), 47)
-        self.assertEqual(sum(int(r["passed"]) for r in ranges), 16239)
+        self.assertEqual(len(ranges), 50)
+        self.assertEqual(sum(int(r["passed"]) for r in ranges), 16275)
         cells = [r for r in report if r["comparison"] == "joint cell integration"]
         self.assertEqual(sum(int(r["passed"]) for r in cells), 5744)
         for label, count in (

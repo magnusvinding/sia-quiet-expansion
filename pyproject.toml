@@ -44,6 +44,7 @@ sia_quiet_expansion = [
     "CITATION.cff", "SHA256SUMS", "videos/*.npz",
     "data/**/*.npz", "data/**/*.tsv", "data/**/*.txt", "data/**/*.csv", "data/**/*.json",
     "reference/*.csv", "reference/*.json", "replication_results/*.csv",
+    "replication_results/figures/*.png", "replication_results/figures/*.svg",
 ]
 "sia_quiet_expansion.analysis" = ["scientific_outputs.txt", "table_columns.json"]
 "sia_quiet_expansion.model" = ["*.cpp", "*.hpp"]

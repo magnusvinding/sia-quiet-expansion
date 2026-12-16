@@ -38,7 +38,7 @@ def main() -> None:
         "--figures",
         action="store_true",
         help="also draw the Hanson, Olson and Cook joint posteriors, full SIA posterior figures, "
-        "decision dates and eight-shape comparison",
+        "decision dates, quiet-fraction priors and eight-shape comparison",
     )
     cli.add_argument(
         "--resimulate-spatial",
@@ -92,7 +92,7 @@ def main() -> None:
                 ("Hanson launch and occupancy tables", lambda: archived.hanson_tables(work, out)),
                 ("Olson and Cook launch grids", lambda: archived.point_grids(work, out)),
                 (
-                    "Decision dates, alternative quiet prior and SSA comparison",
+                    "Decision dates, alternative quiet priors and SSA comparison",
                     lambda: archived.newer_tables(work, out),
                 ),
                 ("Speed tables and marginal probabilities", lambda: archived.speeds(work, out)),

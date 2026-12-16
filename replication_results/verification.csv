@@ -11,6 +11,9 @@ calculation,comparison,values_checked,passed,max_absolute_difference,unit,catego
 "cook_full_outcomes.posterior_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
 "decision_dates.posterior_percent in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
 "decision_dates_dense.posterior_percent in [0, 100]",probability range,1194,1194,0.0,percentage points,probability range checks
+"declining_q_prior.prior_q_ge_90_pct in [0, 100]",probability range,12,12,0.0,percentage points,probability range checks
+"declining_q_prior.posterior_q_ge_90_pct in [0, 100]",probability range,12,12,0.0,percentage points,probability range checks
+"declining_q_prior.posterior_inside_pct in [0, 100]",probability range,12,12,0.0,percentage points,probability range checks
 "eight_shape_occupancy.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
 "eight_shape_occupancy_independent.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
 "emergence_prior_bins.prior_percent in [0, 100]",probability range,22,22,0.0,percentage points,probability range checks
@@ -248,6 +251,11 @@ Alternative prior high_q_given_outside_and_evidence_pct,original mixed-prior mom
 Alternative prior high_q_given_launch_and_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
 Alternative prior zero_q_given_launch_and_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons
 Alternative prior high_q_and_inside_given_evidence_pct,original mixed-prior moments,6,6,1.4210854715202004e-14,percentage points,archive and original-seed comparisons
+Declining prior comparison prior_q_ge_90_pct,original per-draw estimates,12,12,0.0,percentage points,archive and original-seed comparisons
+Declining prior comparison posterior_q_ge_90_pct,original per-draw estimates,12,12,3.721282837432227e-09,percentage points,archive and original-seed comparisons
+Declining prior comparison posterior_inside_pct,original per-draw estimates,12,12,4.156291311119276e-09,percentage points,archive and original-seed comparisons
+Declining prior comparison se_q_ge_90_pp,original per-draw estimates,12,12,4.556598154348279e-12,percentage points,archive and original-seed comparisons
+Declining prior comparison se_inside_pp,original per-draw estimates,12,12,3.50700024576156e-12,percentage points,archive and original-seed comparisons
 Same-date SSA q_ge_0.9,original SSA simulation,6,6,1.1102230246251565e-16,percentage points,archive and original-seed comparisons
 Same-date SSA inside_quiet,original SSA simulation,6,6,0.0,percentage points,archive and original-seed comparisons
 SIA in the SSA comparison high_q_given_evidence_pct,original mixed-prior moments,6,6,0.0,percentage points,archive and original-seed comparisons

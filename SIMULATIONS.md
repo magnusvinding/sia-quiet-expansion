@@ -198,6 +198,18 @@ python original/mixed_prior/decision_weights.py --batches 96 --power 15 --worker
 
 The command writes the new estimates to `original/mixed_prior/outputs/results.csv` and saves `batch_moments.npz` alongside them. The bundled inputs stay unchanged. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file. The jackknife standard errors require at least two batches per shape.
 
+### Declining prior over q
+
+The [comparison](replication_results/declining_q_prior.csv) uses the same 96 scrambled Sobol batches of 2¹⁵ draws per shape as the uniform prior. The [declining density](CALCULATIONS.md#declining-prior-over-q) varies within each q interval, so the sampler applies it to individual draws and saves separate batch sums. The two columns starting with `se_` give jackknife standard errors in percentage points across batches.
+
+Run `python reproduce.py --figures` to regenerate the comparison and the [prior figure](replication_results/figures/quiet_fraction_priors.png) in PNG and SVG formats. This uses the bundled [declining-prior moments](original/mixed_prior/declining_moments.npz), including with `--resimulate-spatial`. To regenerate these moments with a C++17 compiler, run the following command.
+
+```sh
+python original/mixed_prior/decision_weights.py --declining --batches 96 --power 15 --workers 4
+```
+
+This writes `declining_results.csv` and `declining_moments.npz` under `original/mixed_prior/outputs/`. Use `--declining --from-moments` to replay the bundled file or `--declining --from-moments PATH` to replay a new one.
+
 ## Extending the Hanson runs to small q
 
 The [two runs at μ = 10,000](data/hanson_small_q/) use the same seeds (8249671 and 8544844), 64 particles, 750 moves per stage and v = 0.5 as the original runs. The [sampler](original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run/tempered.cpp) follows the [original schedule](original/hanson_production/sia_highmu/prior/extracted/sia_shifted_run/schedule10000_fixed.txt) through q = 0.01 and then takes 48 equal steps in −ln q to reach q = 0.0001. The extra steps were fixed before running either simulation.

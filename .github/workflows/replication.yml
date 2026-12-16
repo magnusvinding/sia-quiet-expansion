@@ -59,7 +59,7 @@ jobs:
           git -C "$GITHUB_WORKSPACE" diff --exit-code -- replication_results
       - name: Test replication, point masses, Appendix B and the cosmological constant
         run: python -X warn_default_encoding -W error::EncodingWarning -m unittest discover -s tests -v
-      - name: Reproduce and verify the calculations and all 19 figures
+      - name: Reproduce and verify the calculations and all figures
         run: |
           python reproduce.py --out reproduced --figures
           python tests/check_figures.py reproduced/figures

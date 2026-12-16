@@ -1349,6 +1349,26 @@ def check_selection(result: Result, check: Check) -> None:
             "percentage points",
             "original mixed-prior moments",
         )
+    # The original sensitivity run summed matching, outside and high-q weights
+    # directly on each draw. The replay uses the three saved q bins instead.
+    declining = pair(
+        result("declining_q_prior"), reference("declining_q_prior"), ["shape", "mu0_prior", "q_prior"], 12
+    )
+    for column in (
+        "prior_q_ge_90_pct",
+        "posterior_q_ge_90_pct",
+        "posterior_inside_pct",
+        "se_q_ge_90_pp",
+        "se_inside_pp",
+    ):
+        check(
+            "Declining prior comparison " + column,
+            declining[column + "_x"],
+            declining[column + "_y"],
+            1e-8,
+            "percentage points",
+            "original per-draw estimates",
+        )
     comparison = result("ssa_comparison")
     if len(comparison) != 6:
         raise ValueError("Expected the six SSA comparison rows from the essay")

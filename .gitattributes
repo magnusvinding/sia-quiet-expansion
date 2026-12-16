@@ -3,3 +3,6 @@
 *.npz binary
 *.zip binary
 SHA256SUMS text eol=lf
+
+# Preserve the generated vector figure and keep its drawing commands out of source diffs.
+replication_results/figures/*.svg text eol=lf -diff linguist-generated=true
