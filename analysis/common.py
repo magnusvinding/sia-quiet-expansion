@@ -1,11 +1,14 @@
 """Shared units, emergence priors, bin definitions and simulation configuration."""
 
+import hashlib
 import os
 import shutil
 import subprocess
+import zipfile
 from argparse import ArgumentParser
 from collections.abc import Callable, Iterable
 from functools import cache
+from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,6 +29,22 @@ BY_KEY = shapes.BY_KEY
 raw = shapes.raw
 cosmology = geometry.cosmology
 RHO = geometry.RHO
+
+
+def matches_manifest(payload: bytes, relative_path: str) -> bool:
+    """Match both the file's contents and its expected role in the replay."""
+    entries = (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    return f"{hashlib.sha256(payload).hexdigest()}  {relative_path}" in entries
+
+
+def history_archive(directory: Path) -> zipfile.ZipFile:
+    """Open the exact bytes checked against the manifest, including in staged copies."""
+    path = directory / "histories.zip"
+    relative_path = f"original/{directory.name}/{path.name}"
+    payload = path.read_bytes()
+    if not matches_manifest(payload, relative_path):
+        raise ValueError(f"{relative_path} does not match SHA256SUMS")
+    return zipfile.ZipFile(BytesIO(payload))
 
 
 @cache

@@ -6,7 +6,6 @@ The saved outputs are sufficient statistics summed within random scrambles.
 """
 
 import argparse
-import hashlib
 import os
 import shutil
 import subprocess
@@ -44,6 +43,7 @@ from .common import (
     compile_sampler,
     exact_evidence,
     executable_path,
+    matches_manifest,
     prior_tail,
     simulation_cache,
 )
@@ -78,20 +78,31 @@ def batch(
         stdout=subprocess.PIPE,
         check=True,
     )
-    mu, v, u0, empty, outside, inside, birth, arrival, distance, loud, ref = (
-        np.frombuffer(run.stdout, dtype="<f8").reshape(len(samples), 11).T
-    )
-    if not np.isfinite([mu, v, empty, outside, inside, distance, loud]).all():
+    rows = np.frombuffer(run.stdout, dtype="<f8").reshape(len(samples), 11)
+    if not np.isfinite(rows).all():
         raise ValueError("Nonfinite spatial estimate")
+    mu, v, u0, empty, outside, inside, birth, arrival, distance, loud, ref = rows.T
+    # Native endpoint probes are valid, but the log coordinates and conditional
+    # territory estimates below require positive abundance and speed.
+    if (mu <= 0).any() or (v <= 0).any():
+        raise ValueError("Spatial integration requires positive abundance and speed")
+    if (v > 1).any() or (loud < 0).any() or (loud > 1).any() or (u0 < 0).any() or (u0 > 1).any():
+        raise ValueError("Spatial speed, loud fraction and prior quantile must lie in [0, 1]")
     logmu = np.log10(mu)
-    logz = logmu + 3 * np.log10(v)
-    z = mu * v**3
-    surviving = np.exp(np.interp(logz, geometry["logz"], geometry["logD"]))
-    enclosed = np.exp(np.interp(logz, geometry["logz"], geometry["logC"]))
-    mass = RHO * geometry["S"] * (-np.expm1(-z)) / (mu * surviving)
-    # Bin q = 1 - loud. Values on interior edges go into the higher-q bin.
-    qbin = np.searchsorted(Q_EDGES[1:-1], 1 - loud, side="right")
-    vbin = np.minimum((10 * v).astype(int), 9)
+    if mode == "uniform":
+        # Bin q = 1 - loud. Values on interior edges go into the higher-q bin.
+        qbin = np.searchsorted(Q_EDGES[1:-1], 1 - loud, side="right")
+        vbin = np.minimum((10 * v).astype(int), 9)
+        logz = logmu + 3 * np.log10(v)
+        z = mu * v**3
+        surviving = np.exp(np.interp(logz, geometry["logz"], geometry["logD"]))
+        enclosed = np.exp(np.interp(logz, geometry["logz"], geometry["logC"]))
+        if any(
+            not (np.isfinite(measure).all() and (measure > 0).all())
+            for measure in (surviving, enclosed, geometry["S"], geometry["H"])
+        ):
+            raise ValueError("Invalid spatial exposure measures")
+        mass = RHO * geometry["S"] * (-np.expm1(-z)) / (mu * surviving)
     vsq, moments, quantiles = [], [], []
     for prior in PRIORS:
         tail = prior_tail(logmu, prior)
@@ -119,9 +130,11 @@ def batch(
             )
             hist = []
             for i, (value, (lo, hi)) in enumerate(zip(values, RANGES, strict=True)):
+                weights = w * (inside if i == 1 else empty - outside)
+                if not (np.isfinite(value).all() and np.isfinite(weights).all()):
+                    raise ValueError(f"Nonfinite spatial histogram input for {FIELDS[i]}")
                 coordinate = np.log10(np.maximum(value, 1e-40))
                 bins = np.clip(((coordinate - lo) / (hi - lo) * BINS).astype(int), 0, BINS - 1)
-                weights = w * (inside if i == 1 else empty - outside)
                 hist.append(np.bincount(bins, weights=weights, minlength=BINS))
             quantiles.append(hist)
     return np.array(moments), np.array(vsq), np.array(quantiles)
@@ -147,8 +160,7 @@ def sample_archive(path: Path, family: str) -> Iterator[np.lib.npyio.NpzFile]:
         else:
             # The bundled archives predate the shape label. Compare the exact
             # bytes that we read, including for archives in a copied cache.
-            hashes = (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
-            if f"{hashlib.sha256(payload).hexdigest()}  data/{identity}.npz" not in hashes:
+            if not matches_manifest(payload, f"data/{identity}.npz"):
                 raise ValueError(f"{path.name}: unverified {identity} sample. Regenerate with --simulate.")
         yield archive
 

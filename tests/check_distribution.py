@@ -40,7 +40,15 @@ def check_distribution(directory: Path) -> None:
             )
             and not p.endswith((".md", ".gitignore"))
         }
-        require_files(inputs, {p.removeprefix("sia_quiet_expansion/") for p in archive.namelist()}, wheel)
+        # The package root maps to the checkout. Catch omitted top-level
+        # modules and new subpackages even outside the known input trees.
+        inputs.update(
+            p for p in tracked if p.endswith(".py") and not p.startswith(("scripts/", "tests/", "videos/"))
+        )
+        prefix = "sia_quiet_expansion/"
+        require_files(
+            inputs, {p.removeprefix(prefix) for p in archive.namelist() if p.startswith(prefix)}, wheel
+        )
         manifest = archive.read("sia_quiet_expansion/SHA256SUMS")
         if manifest != (ROOT / "SHA256SUMS").read_bytes():
             raise ValueError("The packaged binary manifest differs from the checked-out copy")

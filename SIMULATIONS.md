@@ -252,7 +252,9 @@ The [Cook analyzer](original/cook_grid/analyze.py) stores the conditional q-bin 
 
 The batch runner creates `runs/` on a fresh checkout and checks the records above before reusing a batch. To regenerate all of them, start with the separate checkout above before extracting any archived histories.
 
-If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay automatically unpacks the compressed histories in a temporary directory. For a new realization to become the input to that replay, replace `histories.zip` in your working copy with a ZIP containing your new `runs/` directory and retain its matching posterior kernels.
+If you want to replay the original Cook grids directly, use `python -m zipfile -e histories.zip .` followed by `python analyze.py` and `python surface.py` in that directory. The repository-level replay verifies the Cook grid and speed history ZIPs against [SHA256SUMS](SHA256SUMS) before using them. It unpacks the verified bytes in a temporary directory.
+
+For a new grid realization, work in a separate checkout. Replace `original/cook_grid/histories.zip` with a ZIP containing your new `runs/` directory and retain its matching posterior kernels. Update the SHA-256 entries for the files you deliberately regenerated in that checkout. To obtain the new hashes from the repository root, run `sha256sum original/cook_grid/histories.zip original/cook_grid/results/posterior_kernels.npz` on Linux or use `shasum -a 256` on macOS. For an unexpected mismatch, restore the original inputs and manifest from the same commit.
 
 ### Cook point-weight uncertainty
 

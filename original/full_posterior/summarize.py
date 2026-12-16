@@ -115,6 +115,8 @@ units = [
 
 
 def histogram(x, w, i):
+    if not (np.isfinite(x).all() and np.isfinite(w).all()):
+        raise ValueError(f"Nonfinite histogram input for {labels[i]}")
     lo, hi, log = histogram_specs()[i]
     if log:
         x = np.log10(np.maximum(1.0e-35, x))
@@ -135,7 +137,12 @@ def quantile(hist, i, p=P05):
 def batch(path):
     G = geometry()
     T0, S, H = parameters()
-    mu, v, r0, U, O, I, birth, arrival, distance, r, ref = np.fromfile(path, dtype="<f8").reshape(-1, 11).T
+    rows = np.fromfile(path, dtype="<f8").reshape(-1, 11)
+    if not np.isfinite(rows).all():
+        raise ValueError(f"Nonfinite spatial estimate in {path}")
+    mu, v, r0, U, O, I, birth, arrival, distance, r, ref = rows.T
+    if (mu <= 0).any() or (v <= 0).any():
+        raise ValueError("Spatial integration requires positive abundance and speed")
     z = mu * v**3
     lz = np.log10(z)
     fr = np.exp(np.interp(lz, G["gz"], np.log(G["f"])))

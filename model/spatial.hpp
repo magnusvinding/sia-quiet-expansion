@@ -34,6 +34,8 @@ inline Origin first_origin(const Cone &cone, double exposure) {
     const double arrival = exposure_inverse(cone, exposure);
     return {{0., 0., 0., 0.}, arrival};
 }
+// The second moment is one third of the derivative of Cone::partial
+// with respect to the tip time, at fixed lower grid index i.
 inline double partial2(const Cone &cone, int i, double tip) {
     const double d = tip - i / cone.scale;
     const double *g = cone.I + 4 * i;
@@ -60,81 +62,15 @@ inline void draw_birth(const Cone &cone, double speed, double quantile, Origin &
     out.point = {speed * (tip - birth), 0., 0., birth};
 }
 
-// Conditional on the observer's revealed empty backward cone plus, for an
-// inside observer, its first source on the boundary. The paired independent
-// process has the analytically known likelihood used below as a control.
-struct ConditionalProbe {
-    const Cone &cone;
-    Random gen;
-    std::vector<Reveal> known;
-    explicit ConditionalProbe(const Cone &c, uint64_t seed) : cone(c), gen(seed) { known.reserve(64); }
-    int correction(double loud, double quiet, double v, const Origin &origin, bool outside) {
-        if (loud <= 0. || quiet <= 0.)
-            return 0;
-        const Point observer = {0., 0., 0., origin.arrival};
-        bool actual = true, independent = true;
-        known.clear();
-        for (double f = gen.exponential() / loud; f < 1.; f += gen.exponential() / loud) {
-            const double time = cone.global_time(f), lambda = quiet * cone.exposure(time);
-            if (lambda > 65.)
-                break;
-            double draw = gen.exponential();
-            independent = independent && draw <= lambda;
-            if (actual) {
-                Point tip = sphere(gen, {0., 0., 0., 0.}, cone.R - time, time);
-                if (outside) {
-                    // Conditional on no candidate of either type being able to
-                    // reach the observer, the remainder occupy a spherical shell.
-                    const double d = std::sqrt(sq(tip.x) + sq(tip.y) + sq(tip.z));
-                    if (d > 0.) {
-                        const double rf = d / (cone.R - time), v3 = v * v * v;
-                        const double fcor = std::cbrt(v3 + (1 - v3) * rf * rf * rf) / rf;
-                        tip.x *= fcor;
-                        tip.y *= fcor;
-                        tip.z *= fcor;
-                    }
-                }
-                bool hit = !outside && in_cone(origin.point, tip, v);
-                if (!hit)
-                    for (const auto &old : known)
-                        if (in_cone(old.point, tip, v)) {
-                            hit = true;
-                            break;
-                        }
-                if (!hit && !in_cone(tip, observer, v)) {
-                    for (; draw <= lambda; draw += gen.exponential()) {
-                        const double qt = cone.local_time(time, draw / quiet);
-                        const Point p = sphere(gen, tip, v * (time - qt), qt);
-                        if (in_cone(p, observer, v))
-                            continue;
-                        bool seen = false;
-                        for (const auto &old : known)
-                            if (qt <= old.stop && in_cone(p, old.tip, v)) {
-                                seen = true;
-                                break;
-                            }
-                        if (!seen) {
-                            known.push_back({tip, qt, p});
-                            hit = true;
-                            break;
-                        }
-                    }
-                }
-                actual = hit;
-            }
-            if (!actual && !independent)
-                break;
-        }
-        return int(actual) - int(independent);
-    }
-};
-
-inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear_jacobian,
+inline int run_spatial(uint64_t seed, bool fixed, double log_span,
                        const std::filesystem::path &directory = ".") {
     prepare_binary_stdio();
     Cone cone(directory);
     Sampler plain(cone, seed);
-    ConditionalProbe inner(cone, seed + 111391), outer(cone, seed + 529043);
+    Sampler inner(cone, seed + 111391), outer(cone, seed + 529043);
+    // dmu/du = log_span / 10 on the linear segment. Divide once to preserve
+    // the original rounded weights (12 * 0.1 differs from 1.2 by one ulp).
+    const double linear_jacobian = log_span / inverse_mu_split;
     std::array<double, 7> inputs;
     while (std::cin.read(reinterpret_cast<char *>(inputs.data()), sizeof(inputs))) {
         // All seven Sobol coordinates are in the unit interval, even when a
@@ -143,7 +79,7 @@ inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear
             if (!(u >= 0. && u <= 1.))
                 throw std::invalid_argument("Spatial sampler needs finite coordinates in [0, 1]");
         const double y = log_span * inputs[0] - 2.;
-        const double mu = y < -1. ? .1 * (y + 2) : std::pow(10., y);
+        const double mu = y < -1. ? mu_split * (y + 2) : std::pow(10., y);
         const double jac = y < -1. ? linear_jacobian : log_span * std::log(10.) * mu;
         const double v = fixed ? 0.5 : inputs[1], v3 = v * v * v, z = mu * v3;
         const double m = z == 0. ? mu : cone.mean(mu, v);
@@ -166,13 +102,14 @@ inline int run_spatial(uint64_t seed, bool fixed, double log_span, double linear
             const double exposure = inputs[3] == 1. ? 1. : -std::log1p(-claim * inputs[3]) / quiet;
             host = first_origin(cone, exposure);
             draw_birth(cone, v, inputs[4], host);
-            host_est = claim * (ref + inner.correction(r * mu, quiet, v, host, false));
+            const Observation inside{{0., 0., 0., host.arrival}, host.point};
+            host_est = claim * (ref + inner.coupled_correction(r * mu, quiet, v, inside));
             outside = 0.;
             if (z < 65) {
-                Origin empty = {{0., 0., 0., 0.}, cone.R};
+                const Observation empty{{0., 0., 0., cone.R}, std::nullopt};
                 const double shell = r * mu * (1. - v3);
                 const double ref_shell = std::exp(-r * (1. - v3) * cone.mean(mu, v * std::cbrt(q)));
-                outside = std::exp(-z) * (ref_shell + outer.correction(shell, quiet, v, empty, true));
+                outside = std::exp(-z) * (ref_shell + outer.coupled_correction(shell, quiet, v, empty));
             }
         }
         const std::array<double, 11> data = {

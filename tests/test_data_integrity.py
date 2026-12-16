@@ -1,6 +1,7 @@
 """Destructive test cases use temporary files only."""
 
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -441,9 +442,33 @@ class DataIntegrityTests(unittest.TestCase):
         (source / "runs/first_13_0_backup.csv").write_text("old", encoding="utf-8")
         with zipfile.ZipFile(source / "histories.zip", "w") as archive:
             archive.writestr("runs/first_13_0.csv", "new")
-        with patch.object(archived, "ORIGINAL", source.parent):
+        digest = hashlib.sha256((source / "histories.zip").read_bytes()).hexdigest()
+        (self.work / "SHA256SUMS").write_text(
+            f"{digest}  original/cook_grid/histories.zip\n", encoding="utf-8"
+        )
+        with patch.object(archived, "ORIGINAL", source.parent), patch.object(common, "ROOT", self.work):
             staged = archived.stage(self.work, "cook_grid", unpack=True)
         self.assertEqual([p.name for p in (staged / "runs").iterdir()], ["first_13_0.csv"])
+
+    def test_cook_history_hash_is_checked_before_reading_or_extracting(self):
+        original = self.work / "original"
+        original.mkdir()
+        shutil.copyfile(ROOT / "original/grid_batches.py", original / "grid_batches.py")
+        for name in ("cook_grid", "cook_speed"):
+            source = original / name
+            source.mkdir()
+            # A different valid ZIP would pass the archive's own CRC checks.
+            with zipfile.ZipFile(source / "histories.zip", "w") as archive:
+                archive.writestr("runs/unexpected.csv", "replaced")
+            with (
+                self.subTest(name=name),
+                patch.object(archived, "ORIGINAL", original),
+                self.assertRaisesRegex(ValueError, f"{name}/histories.zip.*SHA256SUMS"),
+            ):
+                archived.stage(self.work, name, unpack=True)
+            self.assertFalse((self.work / name / "runs").exists())
+        with patch.object(fixed, "ROOT", self.work), self.assertRaisesRegex(ValueError, "SHA256SUMS"):
+            fixed.outside_q_integrals("cook", np.array([0.0]))
 
     def test_interrupted_hanson_jobs_resume_only_complete_histories(self):
         path = self.work / "history.tsv"
