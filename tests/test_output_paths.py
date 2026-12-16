@@ -8,6 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+if __spec__ is not None and __spec__.parent:
+    from .native_support import missing_prerequisite
+else:
+    from native_support import missing_prerequisite
+
 from analysis.paths import figure_directory, output_directory
 from analysis.verify import clear_reports, verify
 
@@ -22,7 +27,8 @@ class OutputTests(unittest.TestCase):
         cls.work = Path(tmp.name)
         cls.project = cls.work / "project"
         cls.project.mkdir()
-        shutil.copyfile(ROOT / "reproduce.py", cls.project / "reproduce.py")
+        for name in ("reproduce.py", "SHA256SUMS"):
+            shutil.copyfile(ROOT / name, cls.project / name)
         for name in ("model", "analysis", "original", "data", "reference", "replication_results"):
             shutil.copytree(
                 ROOT / name,
@@ -139,7 +145,7 @@ class OutputTests(unittest.TestCase):
             alias.symlink_to(self.published, target_is_directory=True)
             (destination / "figures").symlink_to(self.published, target_is_directory=True)
         except OSError as error:
-            self.skipTest(f"Cannot create symlinks: {error}")
+            missing_prerequisite(f"Cannot create symlinks: {error}")
         self.assertIn("separate output", self.run_cli("--out", alias))
         self.assertIn(
             "separate output", self.run_cli("--verify-only", "--report-dir", destination, "--figures")

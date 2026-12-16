@@ -5,14 +5,13 @@ import shutil
 import stat
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 import pandas as pd
 
-from .common import MAIN, Q_PRIORS, ROOT, exact_evidence, replay_environment
+from .common import MAIN, Q_PRIORS, ROOT, exact_evidence, history_archive, replay_environment
 from .rare import checks as small_q_checks
 from .rare import high_abundance
 
@@ -57,7 +56,7 @@ def stage(work: Path, name: str, unpack: bool = False) -> Path:
     if name == "cook_grid":
         shutil.copyfile(ROOT / "analysis/kernel_bounds.py", target / "kernel_bounds.py")
     if unpack:
-        with zipfile.ZipFile(target / "histories.zip") as archive:
+        with history_archive(target) as archive:
             archive.extractall(target)
     return target
 

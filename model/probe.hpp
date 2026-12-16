@@ -14,6 +14,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -115,13 +116,37 @@ struct Cone {
     }
 };
 
+// A conditioned observer has an empty backward cone up to tip. An inside
+// observer also has a known first source on the boundary of that cone.
+struct Observation {
+    Point tip;
+    std::optional<Point> source;
+};
+
+// Given an outside observer, draw loud candidates only from the shell
+// outside the part of the light cone that could have reached the observer.
+inline void restrict_to_shell(Point &tip, double radius, double speed) {
+    const double d = std::sqrt(sq(tip.x) + sq(tip.y) + sq(tip.z));
+    if (d > 0.) {
+        const double rf = d / radius, v3 = speed * speed * speed;
+        const double factor = std::cbrt(v3 + (1 - v3) * rf * rf * rf) / rf;
+        tip.x *= factor;
+        tip.y *= factor;
+        tip.z *= factor;
+    }
+}
+
 struct Sampler {
     const Cone &table;
     Random gen;
     std::vector<Reveal> known;
     Sampler(const Cone &t, uint64_t seed) : table(t), gen(seed) { known.reserve(150); }
     int correction(double mu, double speed, double r) {
-        const double loud = mu * r, quiet = mu * (1 - r) * speed * speed * speed;
+        return coupled_correction(mu * r, mu * (1 - r) * speed * speed * speed, speed, std::nullopt);
+    }
+    // Keep the independent control and the actual process on the same
+    // stream of draws, including after the actual process has failed.
+    int coupled_correction(double loud, double quiet, double speed, const std::optional<Observation> &obs) {
         if (loud <= 0. || quiet <= 0.)
             return 0;
         bool actual = true, indep = true;
@@ -131,22 +156,26 @@ struct Sampler {
             if (lambda > 65.)
                 break;
             double draw = gen.exponential();
-            bool ind_hit = draw <= lambda;
-            indep = indep && ind_hit;
+            indep = indep && draw <= lambda;
             if (actual) {
                 Point tip = sphere(gen, {0., 0., 0., 0.}, table.R - time, time);
-                bool hit = false;
-                for (const auto &old : known)
-                    if (in_cone(old.point, tip, speed)) {
-                        hit = true;
-                        break;
-                    }
-                if (!hit) {
+                if (obs && !obs->source)
+                    restrict_to_shell(tip, table.R - time, speed);
+                bool hit = obs && obs->source && in_cone(*obs->source, tip, speed);
+                if (!hit)
+                    for (const auto &old : known)
+                        if (in_cone(old.point, tip, speed)) {
+                            hit = true;
+                            break;
+                        }
+                if (!hit && !(obs && in_cone(tip, obs->tip, speed))) {
                     // Generate an independent Poisson process inside the new
                     // cone. Keep only points in its previously unexamined part.
                     for (; draw <= lambda; draw += gen.exponential()) {
                         double qt = table.local_time(time, draw / quiet);
                         auto pt = sphere(gen, tip, speed * (time - qt), qt);
+                        if (obs && in_cone(pt, obs->tip, speed))
+                            continue;
                         bool seen = false;
                         for (const auto &old : known) {
                             if (qt <= old.stop && in_cone(pt, old.tip, speed)) {
@@ -174,6 +203,10 @@ inline double gaussian_primitive(double z) {
     return .5 * z * std::erfc(-z / std::sqrt(2.)) + std::exp(-.5 * z * z) / std::sqrt(2 * pi);
 }
 
+// Below mu = 0.1, the proposal is linear over one unit of the log coordinate.
+inline constexpr double inverse_mu_split = 10.;
+inline constexpr double mu_split = 1. / inverse_mu_split;
+
 inline int run_probe(int argc, char **argv) try {
     if (argc != 5 && argc != 6) {
         std::cerr << "Usage: " << argv[0] << " BATCH PER_CELL LO_ARM HI_ARM [INPUT_DIR]\n";
@@ -197,8 +230,8 @@ inline int run_probe(int argc, char **argv) try {
                 double v = arm == 0 ? .1 : arm == 1 ? .5 : arm == 2 ? .9 : (arm - 3 + run.gen.uniform()) / 4;
                 double mu, jac;
                 if (j < 0) {
-                    mu = .1 * run.gen.uniform();
-                    jac = .1;
+                    mu = mu_split * run.gen.uniform();
+                    jac = mu_split;
                 } else {
                     mu = std::pow(10., -1. + .5 * (j + run.gen.uniform()));
                     jac = .5 * std::log(10.) * mu;

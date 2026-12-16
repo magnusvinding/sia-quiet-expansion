@@ -72,10 +72,14 @@ def spatial(key, mode, idx, power, *, work=WORK):
     data = np.frombuffer(r.stdout,dtype='<f8').reshape(2**power,cols)
     if not np.isfinite(data).all():
         raise ArithmeticError(f"Nonfinite {mode} sample for {key} in scramble {idx}.")
+    if (data[:,0] <= 0).any() or (mode == "uniform" and (data[:,1] <= 0).any()):
+        raise ValueError("Spatial integration requires positive abundance and speed")
     return data.T
 
 
 def hist(values,weights,metric):
+    if not (np.isfinite(values).all() and np.isfinite(weights).all()):
+        raise ValueError(f"Nonfinite histogram input for {FIELDS[metric]}")
     lo,hi = RANGES[metric]
     y = np.log10(np.maximum(1e-40,values))
     n = np.clip(np.floor((y-lo)*BINS/(hi-lo)).astype(int),0,BINS-1)

@@ -15,18 +15,68 @@ from unittest.mock import patch
 import numpy as np
 
 if __spec__ is not None and __spec__.parent:
-    from .native_support import compile_driver, require_compiler
+    from .native_support import compile_driver, missing_prerequisite, require_compiler
 else:
-    from native_support import compile_driver, require_compiler
+    from native_support import compile_driver, missing_prerequisite, require_compiler
 
 from analysis.common import BY_KEY, MAIN, SHAPES, simulation_cache
-from analysis.spatial import arrays_match, replay_main, save_sample, summarize
+from analysis.spatial import arrays_match, batch, replay_main, save_sample, summarize
 from model.geometry import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class SpatialReplayTests(unittest.TestCase):
+    def test_invalid_spatial_draws_fail_before_binning(self):
+        rows = np.full((2, 11), 0.5, dtype="<f8")
+        geometry = {
+            "logz": np.array([-18.0, 10.0]),
+            "logC": np.zeros(2),
+            "logD": np.zeros(2),
+            "S": np.array(1.0),
+            "H": np.array(1.0),
+        }
+
+        def integrate(data, **overrides):
+            with patch("analysis.spatial.subprocess.run") as run:
+                run.return_value.stdout = data.tobytes()
+                return batch(ROOT, "hanson", "uniform", 4400, 1, geometry | overrides)
+
+        with np.errstate(divide="raise", invalid="raise"):
+            integrate(rows)
+            for col in range(rows.shape[1]):
+                bad = rows.copy()
+                bad[0, col] = np.nan
+                with self.subTest(column=col), self.assertRaisesRegex(ValueError, "Nonfinite"):
+                    integrate(bad)
+            for col in (0, 1):
+                bad = rows.copy()
+                bad[0, col] = 0.0
+                with self.subTest(column=col), self.assertRaisesRegex(ValueError, "positive"):
+                    integrate(bad)
+            for col in (1, 2, 9):
+                bad = rows.copy()
+                bad[0, col] = 1.1
+                with self.subTest(column=col), self.assertRaisesRegex(ValueError, "must lie"):
+                    integrate(bad)
+            for field in ("logD", "logC", "S", "H"):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Invalid|Nonfinite"):
+                    integrate(rows, **{field: np.full_like(geometry[field], np.nan)})
+            for field in ("logD", "logC"):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Invalid"):
+                    integrate(rows, **{field: np.full(2, -np.inf)})
+            with np.errstate(over="ignore"), self.assertRaisesRegex(ValueError, "stellar_mass_MW"):
+                integrate(rows, S=np.array(np.finfo(float).max))
+
+    def test_historical_histograms_reject_nonfinite_inputs(self):
+        from original.eight_shapes.estimate import hist
+        from original.full_posterior.summarize import histogram
+
+        for compute in (hist, histogram):
+            for x, w in ((np.nan, 0), (np.inf, 1), (1, np.nan)):
+                with self.subTest(compute=compute, x=x, w=w), self.assertRaisesRegex(ValueError, "Nonfinite"):
+                    compute(np.array([x]), np.array([w]), 0)
+
     def test_archive_replacement_and_failed_write_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "shape.npz"
@@ -157,7 +207,7 @@ class SpatialReplayTests(unittest.TestCase):
                 (cache / "hanson.npz").symlink_to(ROOT / "data" / "spatial" / "hanson.npz")
                 (cache / "cook").symlink_to(ROOT / "original" / "full_posterior", target_is_directory=True)
             except OSError as error:
-                self.skipTest(f"Cannot create symlinks: {error}")
+                missing_prerequisite(f"Cannot create symlinks: {error}")
             parser = argparse.ArgumentParser()
             for target in ("hanson.npz", "cook/summary.npz"):
                 with self.subTest(target=target), self.assertRaises(SystemExit), redirect_stderr(StringIO()):
@@ -276,7 +326,7 @@ class SpatialReplayTests(unittest.TestCase):
                     np.testing.assert_array_equal(rows[:3, 3], rows[:3, 4])
                     np.testing.assert_array_equal(rows[:3, 3], rows[:3, 10])
                     np.testing.assert_array_equal(rows[:3, 5:9], 0.0)
-                    self.assertAlmostEqual(rows[0, 3], width / 10)
+                    self.assertEqual(rows[0, 3], width / 10)
                     # For v = 0 and mu = 1 the loud fraction is 1/3 and
                     # the proposal Jacobian contributes width * log(10) * 8/9.
                     self.assertAlmostEqual(rows[1, 3], width * np.log(10) * (8 / 9) * np.exp(-1 / 3))

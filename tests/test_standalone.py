@@ -21,12 +21,17 @@ import pandas as pd
 from PIL import Image
 
 if __spec__ is not None and __spec__.parent:
-    from .native_support import require_compiler
+    from .native_support import missing_prerequisite, require_compiler
 else:
-    from native_support import require_compiler
+    from native_support import missing_prerequisite, require_compiler
 
 ROOT = Path(__file__).resolve().parents[1]
 VIDEO_CC = os.getenv("CC") or ("gcc" if os.name == "nt" else "cc")
+
+
+def require_video_compiler():
+    if not shutil.which(VIDEO_CC):
+        missing_prerequisite(f"Video tests require a C compiler ({VIDEO_CC})")
 
 
 def load_pyplot():
@@ -368,8 +373,8 @@ class StandaloneTests(unittest.TestCase):
                     self.assertIn("usage:", self.invoke(script, status=2))
         self.assertIn("usage:", self.invoke("videos/emergence_rate.py", "sweep", "1", status=2))
 
-    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
     def test_video_library_lifetime(self):
+        require_video_compiler()
         build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
         library = build("qsim")
         binary = Path(library._name)
@@ -382,8 +387,8 @@ class StandaloneTests(unittest.TestCase):
         gc.collect()
         self.assertFalse(binary.parent.exists())
 
-    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
     def test_video_library_box2d_inputs(self):
+        require_video_compiler()
         from videos.simcore import bp, build, dp, ip
 
         draw = build("box2d").box2d
@@ -408,8 +413,8 @@ class StandaloneTests(unittest.TestCase):
         self.assertEqual(sample(1, 1, 1), 1)
         self.assertEqual(status.value, 1)
 
-    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
     def test_video_library_raster_validation(self):
+        require_video_compiler()
         from videos.simcore import build
 
         i, d, p = ctypes.c_int, ctypes.c_double, ctypes.c_void_p
@@ -503,8 +508,8 @@ class StandaloneTests(unittest.TestCase):
         )
         self.assertEqual(len(frames), 2 * 16 * 16 * 3)
 
-    @unittest.skipUnless(shutil.which(VIDEO_CC), "C compiler required")
     def test_video_library_symbols(self):
+        require_video_compiler()
         build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
         for source, function in (
             ("box2d", "box2d"),
@@ -515,8 +520,9 @@ class StandaloneTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertTrue(callable(getattr(build(source), function)))
 
-    @unittest.skipUnless(os.name == "posix" and shutil.which(os.getenv("CC") or "cc"), "C compiler required")
+    @unittest.skipUnless(os.name == "posix", "POSIX threading test")
     def test_video_cone_seeds_are_independent_across_threads(self):
+        require_video_compiler()
         from videos.simcore import build, dp, ip
 
         draw = build("conemc").cone_mc

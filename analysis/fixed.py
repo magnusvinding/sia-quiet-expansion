@@ -16,7 +16,18 @@ if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/fixed
 
     __spec__ = source_spec(__file__)
 
-from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, launch_geometry, prior_density, prior_tail
+from .common import (
+    LN10,
+    MAIN,
+    PRIORS,
+    Q_EDGES,
+    Q_PRIORS,
+    ROOT,
+    history_archive,
+    launch_geometry,
+    prior_density,
+    prior_tail,
+)
 from .joint_bins import UNRESOLVED_FROM, unresolved_mu_bins
 from .kernel_bounds import bounded_bins, poisson_bins
 from .paths import clear_reports, output_directory
@@ -232,10 +243,8 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
     grid = []
     conditional = []
     if shape == "cook":
-        import zipfile
-
         shells = []
-        with zipfile.ZipFile(ROOT / "original/cook_grid/histories.zip") as archive:
+        with history_archive(ROOT / "original/cook_grid") as archive:
             for i in (0, 1):
                 with archive.open(f"runs/shell_{i}.csv") as stream:
                     shells.append(pd.read_csv(stream))

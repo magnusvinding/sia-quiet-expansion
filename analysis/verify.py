@@ -49,11 +49,14 @@ def check_archived_bars(shape: str, y: np.ndarray, slabs: np.ndarray, check: Che
     for eps in Q_PRIORS.values():
         weighted = joint * np.r_[1 - eps, np.full(len(WIDTH), eps)]
         panels.append(100 * weighted / weighted.sum())
+    # The frozen plots used earlier interpolation. Across 440 bars per shape,
+    # maximum reconstruction gaps are 2.11e-6 (Olson) and 3.83e-6 (Cook)
+    # percentage points. Use the same rounded-up bound for both archives.
     check(
         shape + " fixed q and intrinsic bars before Jensen adjustment",
         np.asarray(panels).ravel(),
         target.loc[keys],
-        1e-5 if shape == "olson" else 4e-6,
+        4e-6,
         "percentage points",
         "archived numerical plot data",
         keys,
@@ -549,14 +552,14 @@ def check_marginals(result: Result, check: Check) -> None:
 
 def check_spatial_quantiles(result: Result, check: Check) -> None:
     """Evaluate the archived spatial CDFs at the reported conditional territory quantiles."""
-    from .spatial import BINS, FIELDS, RANGES
+    from .spatial import BINS, FIELDS, RANGES, sample_archive
 
     table = result("conditional_territories").set_index(["shape", "mu0_prior", "metric"])
     targets = ("p05", "median", "p95")
     levels = []
     labels: list[tuple[str, str, str, str]] = []
     for shape in SHAPES:
-        with np.load(ROOT / "data/spatial" / (shape + ".npz")) as samples:
+        with sample_archive(ROOT / "data/spatial" / (shape + ".npz"), "spatial") as samples:
             histograms = samples["hist"]
         for prior, panel in zip(PRIORS, histograms, strict=True):
             for name, (lo, hi), hist in zip(FIELDS, RANGES, panel, strict=True):
