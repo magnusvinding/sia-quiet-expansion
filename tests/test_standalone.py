@@ -312,7 +312,7 @@ class StandaloneTests(unittest.TestCase):
         from analysis.plots import decision_dates
 
         load_pyplot()
-        source = ROOT / "replication_results/decision_dates.csv"
+        source = ROOT / "replication_results/decision_dates_dense.csv"
         # Reverse the input to check that each plotted line follows cosmic time.
         header, *rows = source.read_text(encoding="utf-8").splitlines()
         (self.work / source.name).write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
@@ -323,17 +323,21 @@ class StandaloneTests(unittest.TestCase):
         save.assert_called_once()
         figure, path = save.call_args.args
         self.assertEqual(path.name, "decision_dates.png")
-        self.assertEqual([ax.get_title() for ax in figure.axes], ["Log-uniform", "Soft cutoff"])
+        self.assertEqual(
+            [ax.get_title() for ax in figure.axes], ["Log-uniform prior over μ₀", "Soft-cutoff prior over μ₀"]
+        )
         self.assertEqual(figure.axes[0].get_ylabel(), "Probability that q ≥ 90%")
         legend = figure.axes[1].get_legend()
         self.assertEqual([text.get_text() for text in legend.get_texts()], list(labels))
-        for ax in figure.axes:
+        for ax, prior in zip(figure.axes, ("Log-uniform", "Soft cutoff"), strict=True):
             self.assertEqual(ax.get_xlabel(), "Cosmic age (Gyr)")
+            self.assertEqual(ax.get_xticks()[0], 5.1)
             self.assertEqual([line.get_label() for line in ax.lines], list(labels))
             for line in ax.lines:
                 shape = labels[line.get_label()]
-                group = expected[(expected["shape"] == shape) & (expected.mu0_prior == ax.get_title())]
-                self.assertEqual(len(group), 5)
+                group = expected[(expected["shape"] == shape) & (expected.mu0_prior == prior)]
+                self.assertEqual(len(group), 199)
+                self.assertEqual(line.get_marker(), "None")
                 np.testing.assert_array_equal(line.get_xdata(), group.date_Gyr)
                 np.testing.assert_array_equal(line.get_ydata(), group.posterior_percent)
 

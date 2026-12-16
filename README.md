@@ -38,9 +38,9 @@ python reproduce.py
 python analysis/compare_results.py reproduced
 ```
 
-The default run requires only Python and the listed packages. It writes 51 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
+The default run requires only Python and the listed packages. It writes 52 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
 
-On a Linux test machine the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. Both runs used less than 500 MiB of RAM and 70 MiB of temporary and output space. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
+On a Linux test machine the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. These measurements preceded the 199-date figure. Allow another 12 MiB of working space for its simulation inputs. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
 
 To use the package outside the checkout, run `python -m pip install .` from the repository root, or `python -m pip install -e .` for an editable installation. Both allow newer dependencies. For the exact reference environment, install `requirements.txt` first as above, then run `python -m pip install --no-deps .`. The installed `sia-reproduce` command accepts the same options as `python reproduce.py`. You can also import modules such as `sia_quiet_expansion.model.geometry`.
 
@@ -88,17 +88,17 @@ The replay treats [replication_results/](replication_results/) as read-only. It 
 | `python reproduce.py --verify-only --out reproduced` | Your replay | `reproduced/` |
 | `python reproduce.py --verify-only --out fresh --report-dir checks` | Tables in `fresh/` | `checks/` |
 
-Verification checks the [structure](analysis/table_columns.json) of all [51 result tables](analysis/scientific_outputs.txt) and tests selected numerical results, including the headline probabilities. See [what the verifier checks](reference/README.md#what-the-verifier-checks) for coverage, tolerances and how to interpret blank cells.
+Verification checks the [structure](analysis/table_columns.json) of all [52 result tables](analysis/scientific_outputs.txt) and tests selected numerical results, including the headline probabilities. See [what the verifier checks](reference/README.md#what-the-verifier-checks) for coverage, tolerances and how to interpret blank cells.
 
 To compare **every cell** with the published results, run `python analysis/compare_results.py reproduced`. This separate check matches rows by key and allows for floating-point roundoff. It rejects comparisons against the published directory itself or files linked to it.
 
 Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption. The standalone table writers in `analysis/` clear both verification reports in the output directory before replacing tables. Reports saved elsewhere with `--report-dir` remain snapshots of the earlier run. Rerun verification after changing the tables.
 
-Run `python -m unittest discover -s tests` for the [regression tests](tests/). They use temporary directories. Local runs can skip tests when compilers, OpenMP or symlinks are unavailable. [GitHub Actions](.github/workflows/replication.yml) requires those prerequisites for the corresponding tests. It checks Python 3.12 and 3.13 on Linux, runs the replay on Windows, and compares all 51 tables with the published results on both platforms.
+Run `python -m unittest discover -s tests` for the [regression tests](tests/). They use temporary directories. Local runs can skip tests when compilers, OpenMP or symlinks are unavailable. [GitHub Actions](.github/workflows/replication.yml) requires those prerequisites for the corresponding tests. It checks Python 3.12 and 3.13 on Linux, runs the replay on Windows, and compares all 52 tables with the published results on both platforms.
 
 ### Figures
 
-Add `--figures` to draw the 19 PNGs in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the decision-date curve. The ten full posterior figures include the eight-shape comparison with numerical labels.
+Add `--figures` to draw the 19 PNGs in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
 
 To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 19 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
@@ -138,7 +138,7 @@ clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 
 For dependency updates, review the runtime pins in [requirements.in](requirements.in) and the development pins in [requirements-dev.txt](requirements-dev.txt). With `uv` installed, run [`python scripts/refresh_dependencies.py`](scripts/refresh_dependencies.py) to synchronize the package lower bounds in [pyproject.toml](pyproject.toml), the runtime lockfile [requirements.txt](requirements.txt) and the combined hashes in [requirements-ci.txt](requirements-ci.txt). The script keeps compatible existing pins and stages both compilations before replacing any files. Review the diff and run the checks above before merging.
 
-On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 51 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
+On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 52 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 

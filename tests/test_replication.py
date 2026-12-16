@@ -98,16 +98,53 @@ class ReplicationTests(unittest.TestCase):
             q_prior="Uniform",
             speed="0.1",
         )
-        # Neither the distance nor this tiny empty-sky probability is
-        # independently checked by --verify-only.
+        # Check the distance and a tiny nonzero empty-sky probability.
         self.change(
-            "front_distance_example", "comoving_radius_Gly", "99.0", age_Gyr="4.0", speed_over_c="0.25"
+            "front_distance_example", "comoving_radius_Gly", "99.0", age_Gyr="5.0", speed_over_c="0.5"
         )
         self.change("olson_point_weights", "probability_empty", "0.0", mu="562.341325190349", q="0.0")
         error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
         self.assertIn("front_distance_example.csv: comoving_radius_Gly", error)
         self.assertIn("olson_point_weights.csv: probability_empty", error)
         self.assertIn("speed_estimators.csv: difference_percentage_points at shape=olson", error)
+
+    def test_verifier_detects_wrong_front_and_decision_date_values(self):
+        self.copy_results()
+        for column in ("comoving_radius_Gly", "static_radius_Gly"):
+            self.change("front_distance_example", column, "0.5", age_Gyr="5.0", speed_over_c="1.0")
+        # A wrong shared posterior should fail even if the weights imply it.
+        shared = dict(shape="cook", mu0_prior="Log-uniform", date_Gyr="6.0")
+        for column, value in (
+            ("posterior_percent", "40.0"),
+            ("high_q_weight", "0.04"),
+            ("total_weight", "0.1"),
+        ):
+            self.change("decision_dates_dense", column, value, **shared)
+        # A wrong weight between the original dates should also be detected.
+        self.change(
+            "decision_dates_dense",
+            "high_q_weight",
+            "0.0",
+            shape="hanson",
+            mu0_prior="Soft cutoff",
+            date_Gyr="5.12",
+        )
+        self.verify(False)
+        report = read_rows(self.out / "verification.csv")
+        failures = {
+            r["calculation"]: int(r["values_checked"]) - int(r["passed"])
+            for r in report
+            if r["values_checked"] != r["passed"]
+        }
+        self.assertEqual(
+            failures,
+            {
+                "front_distance_example.comoving_radius_Gly vs cosmic time": 1,
+                "front_distance_example.static_radius_Gly vs cosmic time": 1,
+                "Dense decision dates vs five-date calculation": 1,
+                "Dense decision dates vs evidence weights": 1,
+            },
+        )
 
     def test_shifted_q_boundary_fails_both_checks(self):
         self.copy_results()
@@ -230,12 +267,12 @@ class ReplicationTests(unittest.TestCase):
         example.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
         output = self.verify(True)
         self.assertIn("No numerical check:", output)
-        self.assertIn("front_distance_example", output)
+        self.assertNotIn("front_distance_example", output)
         self.assertIn("analysis/compare_results.py", output)
         report = read_rows(self.out / "verification.csv")
         ranges = [r for r in report if r["comparison"] == "probability range"]
-        self.assertEqual(len(ranges), 46)
-        self.assertEqual(sum(int(r["passed"]) for r in ranges), 15045)
+        self.assertEqual(len(ranges), 47)
+        self.assertEqual(sum(int(r["passed"]) for r in ranges), 16239)
         cells = [r for r in report if r["comparison"] == "joint cell integration"]
         self.assertEqual(sum(int(r["passed"]) for r in cells), 5744)
         for label, count in (("inside vs two civilization outcomes", 112), ("binwise Jensen bound", 30)):
@@ -307,9 +344,9 @@ class ReplicationTests(unittest.TestCase):
             failures,
             {
                 "intrinsic_only_posterior via launch abundance": 2,
-                "planet_frequencies.civs_per_MW vs geometry": 30,
-                "planet_frequencies.civs_per_planet vs geometry": 30,
-                "planet_frequencies.planets_per_civilization vs geometry": 30,
+                "planet_frequencies.civs_per_MW vs geometry": 39,
+                "planet_frequencies.civs_per_planet vs geometry": 39,
+                "planet_frequencies.planets_per_civilization vs geometry": 39,
                 "matched_fraction_weights.quiet_weight": 1,
                 "matched_fraction_weights.ratio": 1,
                 "conditional_territories percentiles vs spatial histograms": 48,

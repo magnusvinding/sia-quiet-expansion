@@ -23,7 +23,7 @@ These sample runs used Linux on an AMD EPYC 9V45, Python 3.12, the pinned depend
 | Cook fixed-speed grid, `run.py` | 64 s | 255 MiB | 15 MiB |
 | Olson fixed-speed grid, `run_all.py` | 121 s | 157 MiB | 28 MiB |
 
-Each replay left about 1.8 MiB of tables. The grid rows cover all 53 abundance values and the fixed-count samples with eight workers, starting with empty run directories. They exclude lookup preparation, compilation and the separate follow-up calculations below. Timings depend on CPU availability and the number of workers.
+These timings predate the dense decision-date calculation. Its three compressed files add about 11.3 MiB to the temporary copy. The full set of tables now occupies about 2 MiB. The grid rows cover all 53 abundance values and the fixed-count samples with eight workers, starting with empty run directories. They exclude lookup preparation, compilation and the separate follow-up calculations below. Timings depend on CPU availability and the number of workers.
 
 The Hanson production sequence is longer. Its initial ordinary and first-origin simulations alone took about two minutes and produced over 670 MiB of histories. Summarizing those histories used about 275 MiB of RAM. Allow additional time and space for the tempered runs, high-abundance extensions and supplementary grid. For the full posterior, each raw draw contains 11 eight-byte values. This amounts to 88 MiB per Hanson or Olson run and 1,408 MiB for Cook at the budgets below, before intermediate files. Allow several GiB of free space for those jobs.
 
@@ -119,6 +119,35 @@ The [Cook validation script](original/full_posterior/replicate.sh) writes its re
   cp -R original/full_posterior/. "$work/"
   bash "$work/replicate.sh" retained
   echo "$work/Cook-full-SIA-posterior.csv"
+)
+```
+
+## Decision dates at 199 cosmic ages
+
+Run `python reproduce.py --figures` to produce `reproduced/figures/decision_dates.png`. The two panels show the SIA posterior probability that *q* ≥ 90% given empty skies and a successful independent launch. We use independent uniform priors over *q*, *p* and *v*. The likelihood includes the probability *p* of launching. The prior over μ₀ refers to today's past light cone in both panels. At each earlier age we rescale its mean by the ratio of that cone's exposure to today's for the same emergence shape.
+
+The six curves connect [1,194 calculated values](replication_results/decision_dates_dense.csv) with straight segments. From 5.1 Gyr the spacing is 20 Myr to 7 Gyr, 40 Myr to 8 Gyr, 50 Myr to 10 Gyr and 100 Myr to 13.7 Gyr. The last point uses the calculated present age of 13.79069 Gyr. The [five-date calculation](replication_results/decision_dates.csv) checks the values at 5.5, 6, 8 and 10 Gyr and today.
+
+The [sampler](original/decision_dates/dense/histories.cpp) conditions on the launch site being unreached. With *n* candidates the probability of this event at speed *v* is (1 − *v*³)ⁿ. Given this event and uniform *v*, the distribution of *v*³ is Beta(1/3, *n* + 1). The sampler draws the candidates in the remaining shell. For *K* successful launches, the integrals of *q*ᴷ over all *q* and below 0.9 are $1/(K+1)$ and $0.9^{K+1}/(K+1)$, respectively.
+
+Each [shape archive](original/decision_dates/dense/) contains the dates, exposure ratios, counts, batch sizes, two simulation correction sums per batch and the [abundance quadrature](original/decision_dates/dense/weights.py) integrated against the cubic interpolation terms. The [replay](original/decision_dates/dense/replay.py) checks the schedule and fits the corrections in log(1 + *n*) for the full sample and each of 36 batch deletions. The analytic tail replaces the simulated correction gradually from *n* = 4,800 to 9,600. Multiplying `high_q_weight / total_weight` by 100 recovers `posterior_percent`. The jackknife error `batch_SE_pp` measures sampling uncertainty in percentage points. The dates and shapes share random draws, so their errors are correlated. This estimate excludes interpolation, tail and model uncertainty.
+
+To regenerate the archives from scratch, use a fresh working copy on little-endian Linux with GNU C++17 and OpenMP. These commands start in the repository root and leave the bundled archives intact. The simulation uses the original three seeds and 49 count strata, for 4,136,100 histories per shape and date. The [preparation step](original/decision_dates/dense/prepare.py) checks the compressed quadrature against direct evaluation at every age. The resulting CSV is in the printed working directory under `outputs/`.
+
+```sh
+(
+  set -e
+  mkdir -p fresh
+  work=$(mktemp -d fresh/dense_dates.XXXXXX)
+  cp -R original/decision_dates/. "$work/"
+  cd "$work"
+  pwd
+  cd dense
+  python cones.py
+  g++ -O3 -std=c++17 -march=native -ffp-contract=off -fopenmp histories.cpp -o histories
+  OMP_NUM_THREADS=6 ./histories ../inputs/jobs.csv cache/batches.bin 12
+  python prepare.py
+  python replay.py
 )
 ```
 

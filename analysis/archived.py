@@ -11,7 +11,15 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 
-from .common import MAIN, Q_PRIORS, ROOT, exact_evidence, history_archive, replay_environment
+from .common import (
+    MAIN,
+    Q_PRIORS,
+    ROOT,
+    exact_evidence,
+    history_archive,
+    matches_manifest,
+    replay_environment,
+)
 from .rare import checks as small_q_checks
 from .rare import high_abundance
 
@@ -256,6 +264,14 @@ def newer_tables(work: Path, out: Path) -> None:
     ].copy()
     paper["shape"] = paper["shape"].map(SHAPE_NAMES)
     write(paper, out, "decision_dates")
+    for shape in MAIN:
+        archive = dated / "dense" / f"{shape}.npz"
+        relative = f"original/decision_dates/dense/{archive.name}"
+        if not matches_manifest(archive.read_bytes(), relative):
+            raise ValueError(f"{relative} does not match SHA256SUMS")
+    invoke(dated, "dense/replay.py")
+    dense = "decision_dates_dense.csv"
+    shutil.copyfile(dated / "outputs" / dense, out / dense)
     mixed = stage(work, "mixed_prior")
     invoke(mixed, "decision_weights.py", "--from-moments")
     f = pd.read_csv(mixed / "outputs" / "results.csv")

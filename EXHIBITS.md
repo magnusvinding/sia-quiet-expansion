@@ -36,7 +36,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Amplitude and emergence shape | Conceptual illustration | Definition of r(t) = A h(t). |
-| Distance reached after a common launch | Analytic calculation | [front_distance_example.csv](replication_results/front_distance_example.csv) |
+| Distance reached from 5 Gyr at 0.5*c* and *c* | Solid curves use `comoving_radius_Gly`. Dashed curves use `static_radius_Gly` for the same speeds without cosmic expansion. | [front_distance_example.csv](replication_results/front_distance_example.csv) |
 | Two launches in one observer’s cone | Worked example | The diagram specifies K = 2 and J = 1. |
 
 ## The probability that we are in quiet-expansionist territory
@@ -182,7 +182,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Unsuppressed emergence per planet | Analytic calculation with shape-specific rates | [planet_frequencies.csv](replication_results/planet_frequencies.csv) |
+| Unsuppressed emergence per planet | Shape-specific rates at every power of ten from μ₀ = 10 through 10¹³ | [planet_frequencies.csv](replication_results/planet_frequencies.csv) |
 | Alternative prior with 1% above q = 99.9% | Recovered mixed-prior integration from original moments | [alternative_q_prior.csv](replication_results/alternative_q_prior.csv) |
 
 ## What changes under SSA?
@@ -207,7 +207,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Choice of expansion strategy | Conceptual illustration | Decision setting for an independently expanding civilization. |
-| High-q posterior at five cosmic ages | Recovered decision-date histograms and abundance integration | [decision_dates.csv](replication_results/decision_dates.csv) |
+| Probability that *q* ≥ 90% given empty skies and an independent launch | [199 cosmic ages](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) from 5.1 Gyr to today, with uniform priors over *q*, *p* and *v*. Run `python reproduce.py --figures` for `figures/decision_dates.png`. | [All six curves](replication_results/decision_dates_dense.csv) and [five-date check](replication_results/decision_dates.csv) |
 
 ## Appendix A: What if most observers like us are simulated?
 

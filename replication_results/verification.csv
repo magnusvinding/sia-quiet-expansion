@@ -10,6 +10,7 @@ calculation,comparison,values_checked,passed,max_absolute_difference,unit,catego
 "benchmark_speed.q_ge_90_percent in [0, 100]",probability range,96,96,0.0,percentage points,probability range checks
 "cook_full_outcomes.posterior_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
 "decision_dates.posterior_percent in [0, 100]",probability range,30,30,0.0,percentage points,probability range checks
+"decision_dates_dense.posterior_percent in [0, 100]",probability range,1194,1194,0.0,percentage points,probability range checks
 "eight_shape_occupancy.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
 "eight_shape_occupancy_independent.inside_percent in [0, 100]",probability range,64,64,0.0,percentage points,probability range checks
 "emergence_prior_bins.prior_percent in [0, 100]",probability range,22,22,0.0,percentage points,probability range checks
@@ -49,6 +50,8 @@ speed_q_joint sums to 100,normalization,64,64,8.526512829121202e-14,percentage p
 speed_q_joint vs uniform-speed high-q probability,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
 inside_by_shape vs component probabilities,table consistency,64,64,0.0,percentage points,cross-table and integration checks
 speed_above_half vs component probabilities,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
+front_distance_example.comoving_radius_Gly vs cosmic time,analytic,1002,1002,3.9328007517269725e-10,Gly,analytic and normalization checks
+front_distance_example.static_radius_Gly vs cosmic time,analytic,1002,1002,1.7682388886441913e-10,Gly,analytic and normalization checks
 hanson_launch_statistics.expected_K vs geometry,analytic,12,12,2.6336732794618456e-10,relative,analytic and normalization checks
 Quiet odds vs Jensen lower bound / hanson / Log-uniform / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
 Quiet odds vs Jensen lower bound / hanson / Log-uniform / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
@@ -62,9 +65,9 @@ Quiet odds vs Jensen lower bound / cook / Log-uniform / p=1,analytic,1,1,0.0,odd
 Quiet odds vs Jensen lower bound / cook / Log-uniform / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
 Quiet odds vs Jensen lower bound / cook / Soft cutoff / p=1,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
 Quiet odds vs Jensen lower bound / cook / Soft cutoff / p=uniform,analytic,1,1,0.0,odds multiplier,analytic and normalization checks
-planet_frequencies.civs_per_MW vs geometry,analytic,30,30,1.097533175453691e-11,relative,analytic and normalization checks
-planet_frequencies.civs_per_planet vs geometry,analytic,30,30,1.0931033855854366e-11,relative,analytic and normalization checks
-planet_frequencies.planets_per_civilization vs geometry,analytic,30,30,1.0931033855854366e-11,relative,analytic and normalization checks
+planet_frequencies.civs_per_MW vs geometry,analytic,39,39,1.097533175453691e-11,relative,analytic and normalization checks
+planet_frequencies.civs_per_planet vs geometry,analytic,39,39,1.0931033855854366e-11,relative,analytic and normalization checks
+planet_frequencies.planets_per_civilization vs geometry,analytic,39,39,1.0931033855854366e-11,relative,analytic and normalization checks
 intrinsic_only_posterior via launch abundance,unbinned prior integration,2,2,1.5631940186722204e-13,percentage points,cross-table and integration checks
 matched_fraction_weights.intrinsic_weight,unbinned prior integration,10,10,1.9984014443252818e-15,relative,cross-table and integration checks
 matched_fraction_weights.quiet_weight,original histories,10,10,2.220446049250313e-16,relative,archive and original-seed comparisons
@@ -149,12 +152,14 @@ Olson speed 0.5,table consistency,8,8,0.0,percentage points,cross-table and inte
 Olson speed 0.9,table consistency,8,8,0.0,percentage points,cross-table and integration checks
 Olson speed uniform,table consistency,8,8,0.0,percentage points,cross-table and integration checks
 Decision-date posterior from original histograms,original histories,30,30,0.0,percentage points,archive and original-seed comparisons
+Dense decision dates vs five-date calculation,table consistency,30,30,6.367179530286649e-07,percentage points,cross-table and integration checks
+Dense decision dates vs evidence weights,table consistency,1194,1194,7.634781695742276e-12,percentage points,cross-table and integration checks
 Cook fixed-p posterior Pr_q_ge_90,archived pre-bound integration,8,8,2.7360906962314857e-07,probability,archive and original-seed comparisons
 Cook fixed-p posterior Pr_inside_quiet,archived pre-bound integration,8,8,9.813103518663269e-08,probability,archive and original-seed comparisons
 Hanson stratified quiet occupation,original histories,18,18,8.326672684688674e-17,probability,archive and original-seed comparisons
 Hanson quiet occupation at q = 0.01%,pooled stratified histories,3,3,2.01574867908505e-15,percentage points,archive and original-seed comparisons
-Inverse scaling of planets per civilization with abundance,analytic,30,30,3.3306690738754696e-16,ratio,analytic and normalization checks
-Reciprocal planet frequencies,analytic,30,30,2.220446049250313e-16,ratio,analytic and normalization checks
+Inverse scaling of planets per civilization with abundance,analytic,39,39,2.220446049250313e-16,ratio,analytic and normalization checks
+Reciprocal planet frequencies,analytic,39,39,2.220446049250313e-16,ratio,analytic and normalization checks
 Simulated observer allocation and equivalent mixture prior,analytic,6,6,1.4210854715202004e-14,percentage points,analytic and normalization checks
 Eight-shape original unrounded quantiles,original seeds,192,192,9.015010959956271e-14,relative,archive and original-seed comparisons
 cook positive point weights,original histories,400,400,0.0,relative,archive and original-seed comparisons
