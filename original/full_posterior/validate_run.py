@@ -124,12 +124,21 @@ def main():
                 epsabs=1e-14,
             )[0]
             maxdiff = max(maxdiff, abs(val - out))
+    # Fresh validation runs have the same sampling schedule as the summarizer.
+    schedule = ROOT / "draws/schedule.json"
+    full_prior_samples = None  # Older retained summaries do not record the draw power.
+    if schedule.exists():
+        plan = json.loads(schedule.read_text(encoding="utf-8"))
+        power = plan.get("power")
+        if type(power) is not int or not 1 <= power <= 52 or len(plan["batches"]) != len(sims):
+            raise ValueError("Full-posterior summary and sampling schedule disagree")
+        full_prior_samples = len(sims) * 2**power
     rc = fixed_cells()
     # The two estimators use different conditional Poisson constructions.
     d = sims[:, :, 4] - (sims[:, :, 0] - sims[:, :, 2])
     dse = d.std(axis=0, ddof=1) / np.sqrt(len(d))
     res = dict(
-        full_prior_samples=int(len(sims) * 2**17),
+        full_prior_samples=full_prior_samples,
         independent_scrambles=len(sims),
         max_outcome_row_sum_discrepancy_pp=float(
             max(abs(post[:, :, :4].sum(axis=2) - 100).max(), abs(post[:, :, 4:8].sum(axis=2) - 100).max())
@@ -157,7 +166,7 @@ def main():
     )
     if not (maxdiff < 1.0e-12
         and res["max_outcome_row_sum_discrepancy_pp"] < 1e-10
-        and max(abs(a["z_score"]) for a in rc) < 6):
+        and all(a["z_score"] is not None and abs(a["z_score"]) < 6 for a in rc)):
         raise ValueError("Posterior normalization or fixed-cell cross-check failed")
 
 

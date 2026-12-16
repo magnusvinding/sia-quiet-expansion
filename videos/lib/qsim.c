@@ -6,7 +6,8 @@
  * reached its site */
 int simulate(int n, const double *x, const double *y, const double *e, const float *u, double thr, double v,
              double half, double g, unsigned char *act) {
-    if (!(g > 0) || !isfinite(g) || !(v > 0 && v <= 1) || n < 0 || !isfinite(thr))
+    if (!(g > 0) || !isfinite(g) || !(v > 0 && v <= 1) || n < 0 || !isfinite(thr) ||
+        (n > 0 && (!x || !y || !e || !u || !act)))
         return -1;
     const double cells = ceil(2 * half / g);
     if (!(cells >= 1 && cells < INT_MAX))
@@ -23,24 +24,32 @@ int simulate(int n, const double *x, const double *y, const double *e, const flo
     }
     for (size_t i = 0; i < (size_t)G * G; i++)
         head[i] = -1;
+    double earliest = 0.0, previous = 0.0;
     for (int i = 0; i < n; i++) {
         act[i] = 0;
+        if (!isfinite(u[i])) {
+            free(head);
+            free(next);
+            return -1;
+        }
         if (u[i] >= thr)
             continue;
-        if (!isfinite(x[i]) || !isfinite(y[i]) || !isfinite(e[i])) {
+        if (!isfinite(x[i]) || !isfinite(y[i]) || !isfinite(e[i]) || (cnt && e[i] < previous)) {
             free(head);
             free(next);
             return -1;
         }
         int gx = (int)fmin(G - 1, fmax(0., (x[i] + half) / g));
         int gy = (int)fmin(G - 1, fmax(0., (y[i] + half) / g));
+        if (!cnt)
+            earliest = e[i];
+        previous = e[i];
+        const double radius = fmin(G, ceil(v * (e[i] - earliest) / g));
+        const int ax = (int)fmax(0., gx - radius), bx = (int)fmin(G - 1, gx + radius);
+        const int ay = (int)fmax(0., gy - radius), by = (int)fmin(G - 1, gy + radius);
         int blocked = 0;
-        for (int a = gx - 1; a <= gx + 1 && !blocked; a++) {
-            if (a < 0 || a >= G)
-                continue;
-            for (int b = gy - 1; b <= gy + 1 && !blocked; b++) {
-                if (b < 0 || b >= G)
-                    continue;
+        for (int a = ax; a <= bx && !blocked; a++) {
+            for (int b = ay; b <= by && !blocked; b++) {
                 for (int j = head[(size_t)a * G + b]; j >= 0; j = next[j]) {
                     double dx = x[i] - x[j], dy = y[i] - y[j];
                     if (e[j] + sqrt(dx * dx + dy * dy) / v <= e[i]) {
@@ -64,7 +73,7 @@ int simulate(int n, const double *x, const double *y, const double *e, const flo
 /* arrival time of the first and second territory at every pixel of a window, and the first one's index */
 int raster(int nl, const double *x, const double *y, const double *e, double v, double emax, double x0,
             double y0, double pix, int n, float *t1, float *t2, int *own) {
-    if (nl < 0 || !(v > 0 && v <= 1) || !(pix > 0) || !isfinite(pix) || !isfinite(emax) ||
+    if (!t1 || !t2 || !own || (nl > 0 && (!x || !y || !e)) || nl < 0 || !(v > 0 && v <= 1) || !(pix > 0) || !isfinite(pix) || !isfinite(emax) ||
         !isfinite(x0) || !isfinite(y0) || n <= 0 || (size_t)n > SIZE_MAX / n / sizeof(*t1) ||
         (size_t)n > SIZE_MAX / n / sizeof(*own))
         return -1;

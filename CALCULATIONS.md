@@ -116,6 +116,8 @@ $$
 
 The first two terms use $K=N$. For larger counts, the calculation retains the separate one-launch contribution and the reached and unreached strata. The omitted Poisson probability is largest at μ = 100, where it is about 1.4 × 10⁻²¹. Using the fixed counts removes interpolation in μ over this range. Sampling uncertainty in the conditional probabilities remains. The change from the bounded interpolator moved every Cook headline by less than 0.00017 percentage points.
 
+For Hanson’s shape the calculation pools the two archived fixed-count runs, each with a million histories at each count up to 42. It mixes these counts directly through μ = 10, where the omitted Poisson probability is below 10⁻¹⁴. The interpolator above 10 joins the measured mixture at 10 and regains its original values at the next simulation node. Olson uses its fixed-count runs through μ = 100.
+
 Above μ = 100 the Cook calculation uses the original grid interpolator. For each shape the calculation first limits the bin integrals to the interval given by the Poisson bound and the bin width. A second lower bound follows from the convexity of $q^K$ in $K$ at fixed positive $q$. With $m=E[K]$ from the [geometric survival integral](analysis/common.py), Jensen’s inequality gives
 
 $$
@@ -123,7 +125,13 @@ $$
 = \frac{b^{m+1}-a^{m+1}}{m+1}.
 $$
 
-At each abundance the [calculation](analysis/kernel_bounds.py) raises any deficient bin to the larger lower bound. To preserve the previous total, it reduces the other bins by a common percentage, stopping each at its own lower bound. If the total is too small to meet every bound, each bin takes its lower bound. Above μ = 100 both abundance integrations divide each grid interval into four parts to resolve changes in which bounds apply. These constraints cannot recover missing rare histories.
+Two upper bounds also constrain high quiet fractions. Write $s=1-q$. The first candidate always launches, so $K=0$ exactly when $N=0$. Taylor’s inequality for $(1-s)^K$ gives the second bound, using $K(K-1)\le N(N-1)$ and $E[N(N-1)]=\mu^2$.
+
+$$
+E[q^K] \le \min\left(1-(1-e^{-\mu})s,\quad 1-E[K]s+\tfrac12\mu^2 s^2\right).
+$$
+
+The [calculation](analysis/kernel_bounds.py) integrates each bound over the bin. It adjusts the bin estimates proportionally within their individual bounds, preserving their independently estimated total whenever feasible. An infeasible total takes the nearest feasible value. Above μ = 100 both abundance integrations divide each grid interval into four parts to resolve changes in which bounds apply. These constraints cannot recover missing rare histories.
 
 Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The Hanson q–μ figures mark them with × to distinguish them from zeros. The same conservative reporting limits apply across shapes and priors.
 
@@ -138,7 +146,7 @@ The log interpolation of bin fractions uses a positive floor of 10⁻³⁰⁰. F
 
 The [tests](tests/test_mathematics.py) check the bin constraints, vary the interpolation floor and use a separate Poisson recurrence on both sides of the switch at μ = 100. The [verifier](analysis/verify.py) evaluates the Jensen bound using the launch-count integral for each bin, allowing a relative shortfall of 10⁻⁹ for roundoff. It reconstructs each reported fixed-speed cell using the unbinned evidence for normalization. The Cook 24-point and 32-point integrations share the underlying simulations. Their reported joint cells must agree within relative tolerance 2 × 10⁻⁶. For p = 1 the allowed differences are 10⁻⁸ percentage points for the high-q and zero-q probabilities and 10⁻⁶ percentage points for occupancy, which uses different shell estimates.
 
-The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) use the earlier interpolation. To check the historical q and intrinsic non-expansion plots, the verifier reconstructs the bars before applying the Jensen adjustment. Across 440 bars per shape, the largest [reconstruction differences](replication_results/verification.csv) are about 2.11 × 10⁻⁶ percentage points for [Olson](reference/olson_fixed_joint.csv) and 3.83 × 10⁻⁶ for Cook. Rounding the larger difference up gives a common tolerance of 4 × 10⁻⁶ percentage points. This measures agreement with the archived bars and says nothing about the sampling error of either estimate. The Cook summary tolerance is 10⁻⁷ in probability, except for the soft-cutoff high-q comparison, which allows 3 × 10⁻⁷.
+The frozen [Cook summary](reference/cook_fixed_p1.csv) and [plot data](reference/cook_fixed_joint.csv) use the earlier interpolation. To check the historical q and intrinsic non-expansion plots, the verifier reconstructs the bars before applying the bin constraints. Across 440 bars per shape, the largest [reconstruction differences](replication_results/verification.csv) are about 2.11 × 10⁻⁶ percentage points for [Olson](reference/olson_fixed_joint.csv) and 3.83 × 10⁻⁶ for Cook. Rounding the larger difference up gives a common tolerance of 4 × 10⁻⁶ percentage points. This measures agreement with the archived bars and says nothing about the sampling error of either estimate. The Cook summary tolerance is 10⁻⁷ in probability, except for the soft-cutoff high-q comparison, which allows 3 × 10⁻⁷.
 
 ### Checking the odds boost
 

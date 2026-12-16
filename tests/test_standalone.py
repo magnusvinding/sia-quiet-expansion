@@ -373,6 +373,57 @@ class StandaloneTests(unittest.TestCase):
                     self.assertIn("usage:", self.invoke(script, status=2))
         self.assertIn("usage:", self.invoke("videos/emergence_rate.py", "sweep", "1", status=2))
 
+    def test_figure_imports_and_failures_preserve_interactive_figures(self):
+        script = """
+import matplotlib
+matplotlib.use('svg')
+import matplotlib.pyplot as plt
+sentinel = plt.figure()
+from analysis import essay_figures, olson_cook_figures
+assert matplotlib.get_backend().lower() == 'svg'
+from pathlib import Path
+from unittest.mock import patch
+import pandas as pd
+with patch('matplotlib.figure.Figure.savefig', side_effect=OSError('disk full')):
+    try:
+        table = pd.read_csv('replication_results/benchmark_outcomes.csv')
+        essay_figures.explanations(table, 'hanson', Path('unused.png'))
+    except OSError:
+        pass
+    else:
+        raise RuntimeError('Expected the save to fail')
+assert plt.get_fignums() == [sentinel.number]
+"""
+        subprocess.run([sys.executable, "-c", script], cwd=ROOT, check=True)
+
+    def test_video_library_checks_expansion_beyond_adjacent_cells(self):
+        require_video_compiler()
+        from videos.simcore import bp, build, dp, fp
+
+        real, integer = ctypes.c_double, ctypes.c_int
+        simulate = build("qsim").simulate
+        simulate.argtypes = [integer, dp, dp, dp, fp, real, real, real, real, bp]
+        x, y = (real * 3)(0, 3, 5), (real * 3)(0, 0, 0)
+        times, selected, status = (real * 3)(0, 4, 6), (ctypes.c_float * 3)(0, 0, 0), (ctypes.c_ubyte * 3)()
+        self.assertEqual(simulate(3, x, y, times, selected, 1, 1, 10, 1, status), 1)
+        self.assertEqual(list(status), [1, 0, 0])
+        times[2] = 2
+        self.assertEqual(simulate(3, x, y, times, selected, 1, 1, 10, 1, status), -1)
+
+    def test_simulation_clis_reject_invalid_power_and_archived_ssa_outputs(self):
+        for script, flags in (
+            ("analysis/spatial.py", ("--simulate", "--cache", str(self.work / "cache"))),
+            ("original/mixed_prior/decision_weights.py", ("--out", str(self.work / "mixed"))),
+        ):
+            error = self.invoke(script, *flags, "--power", "53", status=2)
+            self.assertIn("between 1 and 52", error)
+        for driver, output in (("run.py", "results.csv"), ("validate.py", "validation.json")):
+            path = ROOT / "original/ssa" / output
+            before = path.read_bytes()
+            error = self.invoke("original/ssa/" + driver, "--output", str(path), status=2)
+            self.assertIn("outside bundled sources", error)
+            self.assertEqual(path.read_bytes(), before)
+
     def test_video_library_lifetime(self):
         require_video_compiler()
         build = runpy.run_path(str(ROOT / "videos/simcore.py"))["build"]
@@ -507,6 +558,24 @@ class StandaloneTests(unittest.TestCase):
             ["ffmpeg", "-v", "error", "-i", joined, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         )
         self.assertEqual(len(frames), 2 * 16 * 16 * 3)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg needed")
+    def test_video_encoder_keeps_previous_file_on_frame_failure(self):
+        from videos import simcore
+
+        def frames():
+            yield np.zeros((16, 16, 3), dtype=np.uint8)
+            raise ValueError("frame generation failed")
+
+        target = self.work / "scene.mp4"
+        target.write_bytes(b"previous")
+        with (
+            patch.multiple(simcore, FW=16, FH=16),
+            self.assertRaisesRegex(ValueError, "frame generation failed"),
+        ):
+            simcore.encode(frames(), target)
+        self.assertEqual(target.read_bytes(), b"previous")
+        self.assertEqual(list(self.work.iterdir()), [target])
 
     def test_video_library_symbols(self):
         require_video_compiler()

@@ -203,6 +203,24 @@ def check_fixed(result: Result, check: Check) -> None:
             "analytic",
             Q_EDGES[1:],
         )
+        # Simpson's rule is exact for both of these polynomials in s=1-q.
+        # Compare average likelihoods so that narrow bins get the same precision.
+        left, right = 1 - Q_EDGES[:-1], 1 - Q_EDGES[1:]
+        mid = (left + right) / 2
+        second = (left**2 + 4 * mid**2 + right**2) / 6
+        upper = np.minimum(
+            1 - (-np.expm1(-mu[:, None])) * mid,
+            1 - mean[:, None] * mid + (mu[:, None] ** 2 / 2) * second,
+        )
+        check(
+            f"{shape} binwise upper bound across all abundance nodes",
+            np.maximum(bins / np.diff(Q_EDGES) - upper, 0).max(axis=0),
+            0,
+            3e-14,
+            "absolute probability excess",
+            "analytic",
+            Q_EDGES[1:],
+        )
         outside = outside_q_integrals(shape, y)
         for prior in PRIORS:
             fixed = (y >= -1) * dy * prior_density(y, prior) * mu
@@ -532,6 +550,20 @@ def check_marginals(result: Result, check: Check) -> None:
     outcomes = result("outcomes")
     inside = outcomes.loc[(outcomes.figure == "explanations") & (outcomes.category == 1)]
     joint = result("speed_q_joint")
+    totals = joint.groupby(keys).posterior_percent.sum()
+    check("speed_q_joint sums to 100", totals, 100, 1e-10, "percentage points", "normalization", totals.index)
+    high = joint.loc[joint.q_lower >= 0.9].groupby(keys).posterior_percent.sum().rename("total")
+    uniform = result("speed_comparison").query("speed == 'uniform'")
+    q_marginal = pair(uniform, high.reset_index(), keys, 64).set_index(keys)
+    check(
+        "speed_q_joint vs uniform-speed high-q probability",
+        q_marginal.total,
+        q_marginal.q_ge_90_percent,
+        1e-10,
+        "percentage points",
+        "table consistency",
+        q_marginal.index,
+    )
     fast = joint.loc[joint.v_lower >= 0.5].groupby(keys)["posterior_percent"].sum().reset_index()
     for name, expected, col in (
         ("inside_by_shape", inside, "inside_percent"),
@@ -866,13 +898,59 @@ def check_speed_tables(result: Result, check: Check) -> None:
     f = reference("hanson_speed").rename(columns={"speed_prior_or_fixed_value": "speed"})
     f.mu0_prior = f.mu0_prior.map(PRIOR_NAMES)
     t = pair(f, result("benchmark_speed").query("shape=='hanson'"), ["mu0_prior", "q_prior", "speed"], 32)
+    current = t.loc[t.speed != "0.5"]
     check(
         "Hanson speed table",
-        t.q_ge_90_percent_y,
-        t.q_ge_90_percent_x,
+        current.q_ge_90_percent_y,
+        current.q_ge_90_percent_x,
         0.0002,
         "percentage points",
         "archived numerical table",
+    )
+    # The archived half-speed comparison used its own full-q and high-q grid integrals.
+    # Replay those integrals at their original tolerance after switching to fixed-count histories.
+    from .fixed import hanson, quadrature
+    from .kernel_bounds import poisson_bins
+
+    y, dy = quadrature()
+    mu = 10.0**y
+    grid = hanson.Integrands()
+    use = y >= -1
+    integrals = np.empty((len(mu), 2))
+    integrals[use] = grid(y[use])[:, 10:12]
+
+    def baseline(abundance: np.ndarray) -> np.ndarray:
+        bins = poisson_bins(abundance, Q_EDGES)
+        return np.column_stack((bins.sum(axis=1), bins[:, 3:].sum(axis=1)))
+
+    correction = grid(np.array([-1.0]))[:, 10:12] - baseline(np.array([0.1]))
+    integrals[~use] = baseline(mu[~use]) + (mu[~use, None] / 0.1) ** 2 * correction
+    half = t.loc[t.speed == "0.5"].set_index(["mu0_prior", "q_prior"])
+    for prior in PRIORS:
+        weights = dy * mu * prior_tail(y, prior)
+        total, high = weights @ integrals
+        atom = weights @ np.exp(-mu)
+        restored = [100 * eps * high / (eps * total + (1 - eps) * atom) for eps in Q_PRIORS.values()]
+        check(
+            "Hanson archived half-speed integration, " + prior,
+            restored,
+            half.loc[prior].loc[list(Q_PRIORS), "q_ge_90_percent_x"],
+            0.0002,
+            "percentage points",
+            "archived numerical table",
+            Q_PRIORS,
+        )
+    fitted = (
+        result("fixed_headlines").query("shape == 'hanson' and p == 'uniform'").set_index(half.index.names)
+    )
+    check(
+        "Hanson half-speed table vs fixed-count integration",
+        half.q_ge_90_percent_y,
+        fitted.loc[half.index, "q_ge_90_percent"],
+        1e-10,
+        "percentage points",
+        "table consistency",
+        half.index,
     )
     f = reference("cook_speed").melt(
         id_vars=["Prior over μ₀", "Prior over q"], var_name="speed", value_name="target"
@@ -1175,9 +1253,12 @@ def check_selection(result: Result, check: Check) -> None:
         & (joint >= 0)
     ).all():
         raise ValueError("Invalid high-q and quiet-territory joint probability")
+    example = result("sia_example").set_index("hypothesis", verify_integrity=True)
+    if set(example.index) != {"A", "B", "C"}:
+        raise ValueError("Expected hypotheses A, B and C in sia_example")
     check(
         "Introductory SIA example",
-        result("sia_example").posterior_percent,
+        example.loc[["A", "B", "C"], "posterior_percent"],
         [62.5, 25.0, 12.5],
         1e-9,
         "percentage points",

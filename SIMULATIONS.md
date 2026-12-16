@@ -300,6 +300,8 @@ In fresh runs some jobs truncate the candidate birth CDF at a fraction $c$ very 
 
 The Olson 0.1c and 0.9c columns come from the independent spatial sampler. The 0.5c column comes from the dedicated [fixed-speed integration](replication_results/fixed_headlines.csv) and the uniform-speed column from the [full integration](replication_results/full_headlines.csv). The [estimator comparison](replication_results/speed_estimators.csv) identifies the source of each cell and flags which estimates use separate draws.
 
+The Cook shell sampler stages each output before replacement. The standalone and combined analyses validate both shell halves separately, including the batch identifiers, distinct count pairs and the scheduled number of histories at every potential count from 2 through 208.
+
 The Olson fixed-count mixture uses analytic terms for N = 0 and 1 and simulations for every N from 2 through 207. Both the standalone histogram reader and the fixed-speed analysis require [the scheduled history count](original/grid_batches.py) in each stratum before combining weights.
 
 ## Hanson joint posteriors

@@ -7,6 +7,7 @@
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace sia {
@@ -55,6 +56,11 @@ class SampleOutput {
     void write(std::int32_t value) {
         require_open();
         if (std::fwrite(&value, sizeof(value), 1, stream) != 1)
+            throw std::runtime_error("Cannot write output " + path_text(target));
+    }
+    void write_text(std::string_view value) {
+        require_open();
+        if (std::fwrite(value.data(), 1, value.size(), stream) != value.size())
             throw std::runtime_error("Cannot write output " + path_text(target));
     }
     void write_history(const std::vector<int> &counts, const std::vector<int> &reached,

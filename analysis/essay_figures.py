@@ -15,14 +15,13 @@ import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib import font_manager
 from matplotlib.axes import Axes
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter, NullFormatter
@@ -151,6 +150,13 @@ def outcome_rows(outcomes: pd.DataFrame, shape: str, figure: int) -> list[tuple[
     return rows
 
 
+def raster_figure(width: float, height: float) -> Figure:
+    """Measure labels on the same raster canvas used for PNG output."""
+    fig = Figure(figsize=(width, height))
+    FigureCanvasAgg(fig)
+    return fig
+
+
 def stacked_bars(
     rows: list[tuple[str, np.ndarray]],
     names: tuple[str, ...],
@@ -161,7 +167,8 @@ def stacked_bars(
     """Horizontal 100% bars in two groups of four. Each segment's percentage is printed inside it
     where the text fits, and otherwise in a key to the right of the bar, in segment order.
     Returns the labels as drawn, four per row."""
-    fig, ax = plt.subplots(figsize=(11, 4.9))
+    fig = raster_figure(11, 4.9)
+    ax = fig.subplots()
     fig.subplots_adjust(left=0.077, right=0.79, top=0.862, bottom=0.135)
     ypos = []
     y = 0.0
@@ -253,7 +260,6 @@ def stacked_bars(
         borderaxespad=0,
     )
     fig.savefig(path, dpi=200)
-    plt.close(fig)
     return drawn
 
 
@@ -319,7 +325,8 @@ def medians(table: pd.DataFrame, path: Path) -> MedianLabels:
         or (table.panel.isin(LOG_PANELS) & (table.p05 <= 0)).any()
     ):
         raise ValueError(f"Invalid conditional percentiles for {path.name}")
-    fig, axes = plt.subplots(4, 2, figsize=(12, 6.7))
+    fig = raster_figure(12, 6.7)
+    axes = fig.subplots(4, 2)
     drawn = {}
     for ax, (title, panel) in zip(axes.T.ravel(), PANELS, strict=True):
         for yy, (prior, color) in enumerate(zip(PRIORS, (BLUE, ORANGE), strict=True)):
@@ -374,7 +381,6 @@ def medians(table: pd.DataFrame, path: Path) -> MedianLabels:
         borderaxespad=0,
     )
     fig.savefig(path, dpi=200)
-    plt.close(fig)
     return drawn
 
 
@@ -420,7 +426,8 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
     medians_by_key = table.set_index(["metric", "shape", "mu0_prior"], verify_integrity=True)["median"]
     if not np.isfinite(medians_by_key).all() or (medians_by_key <= 0).any():
         raise ValueError("Territory medians must be finite and positive on logarithmic axes")
-    fig, axes = plt.subplots(2, 2, figsize=(12, 6.9))
+    fig = raster_figure(12, 6.9)
+    axes = fig.subplots(2, 2)
     fig.canvas.draw()
 
     def text_width(text: str, size: float = LABEL_SIZE, weight: str = "semibold") -> float:
@@ -542,7 +549,6 @@ def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
         borderaxespad=0,
     )
     fig.savefig(path, dpi=200)
-    plt.close(fig)
     return drawn
 
 

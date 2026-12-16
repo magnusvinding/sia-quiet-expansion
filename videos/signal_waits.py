@@ -39,7 +39,7 @@ def main(argv=None):
     from scipy.integrate import cumulative_trapezoid
     from PIL import Image, ImageDraw
 
-    from simcore import F, FW, FH, build, prepare_render, SCN, OUT as output_dir, concat, encode
+    from simcore import F, FW, FH, H0, build, prepare_render, SCN, OUT as output_dir, concat, encode
 
     prepare_render(("Regular", "Medium", "SemiBold"))
     WORK = SCN / "signal_waits"
@@ -48,7 +48,6 @@ def main(argv=None):
     if not args.test:
         OUT.parent.mkdir(parents=True, exist_ok=True)
     # ================= 1. cosmology: time in Gyr, comoving distance in Gly (c = 1) =================
-    H0 = 67.4 / 977.79222
     Om, Orad = 0.315, 9.2e-5
     OL = 1 - Om - Orad
     a_ = np.logspace(-8, 4, 400001)

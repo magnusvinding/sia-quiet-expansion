@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 set -eu
+caller_dir=$PWD
 cd "$(dirname "$0")"
 export OPENBLAS_NUM_THREADS=1
 if [ "${1:-retained}" = "recompute" ]; then
     if [ -n "${2:-}" ]; then
-        work="$2"
-        mkdir "$work"
+        case "$2" in
+            /*) work=$2 ;;
+            *) work="$caller_dir/$2" ;;
+        esac
+        mkdir -p -- "$(dirname "$work")"
+        mkdir -- "$work"
     else
         work=$(mktemp -d "$PWD/recompute.XXXXXXXX")
     fi

@@ -9,9 +9,6 @@ import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
-import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -245,6 +242,7 @@ def render(out: Path, figdir: Path) -> None:
 
 
 if __name__ == "__main__":
+    plt.switch_backend("Agg")
     cli = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     cli.add_argument(
         "results",

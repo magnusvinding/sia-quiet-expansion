@@ -225,6 +225,9 @@ class ReplicationTests(unittest.TestCase):
 
     def test_included_results_pass(self):
         self.copy_results()
+        example = self.out / "sia_example.csv"
+        header, *rows = example.read_text(encoding="utf-8").splitlines()
+        example.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
         output = self.verify(True)
         self.assertIn("No numerical check:", output)
         self.assertIn("front_distance_example", output)
@@ -239,6 +242,33 @@ class ReplicationTests(unittest.TestCase):
             self.assertEqual(sum(int(r["passed"]) for r in report if label in r["calculation"]), count)
         worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
         self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
+
+    def test_speed_joint_normalization_and_quiet_marginal(self):
+        from analysis.result_tables import read_table
+        from analysis.verify import check_marginals
+
+        def result(name):
+            table = read_table(RESULTS / (name + ".csv"))
+            if name == "speed_q_joint":
+                first = (
+                    (table["shape"] == "hanson")
+                    & (table.mu0_prior == "Log-uniform")
+                    & (table.q_prior == "A")
+                    & (table.v_lower == 0)
+                )
+                table.loc[first & (table.q_lower == 0.9), "posterior_percent"] += 20
+            return table
+
+        failures = []
+
+        def check(name, actual, expected, tolerance, *args):
+            if (abs(actual - expected) > tolerance).any():
+                failures.append(name)
+
+        check_marginals(result, check)
+        self.assertEqual(
+            failures, ["speed_q_joint sums to 100", "speed_q_joint vs uniform-speed high-q probability"]
+        )
 
     def test_verifier_detects_rescaling_even_when_ratios_and_order_survive(self):
         self.copy_results()

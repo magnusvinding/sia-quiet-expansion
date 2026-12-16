@@ -3,6 +3,7 @@
 import os
 from contextlib import contextmanager
 import pathlib
+import shutil
 import subprocess
 import ctypes
 import tempfile
@@ -140,7 +141,12 @@ def build(name):
             raise SystemExit(f"Compiler {compiler!r} not found. Set CC to a C compiler.") from error
         except subprocess.CalledProcessError as error:
             raise SystemExit(f"Could not build {name}.c using {compiler!r}. Check CC.") from error
-        loaded = ctypes.CDLL(str(library))
+        compiler_path = shutil.which(compiler)
+        if os.name == "nt" and compiler_path is not None:
+            with os.add_dll_directory(str(pathlib.Path(compiler_path).resolve().parent)):
+                loaded = ctypes.CDLL(str(library))
+        else:
+            loaded = ctypes.CDLL(str(library))
     except BaseException:
         tmp.cleanup()
         raise
@@ -264,14 +270,29 @@ def _encode_frames(frames, tmp):
         stdin=subprocess.PIPE,
     ) as p:
         n = 0
-        for fr in frames:
-            frame = np.asarray(fr)
-            if frame.shape != (FH, FW, 3) or frame.dtype != np.uint8:
-                raise ValueError(f"Frame {n} must have shape {(FH, FW, 3)} and dtype uint8")
-            p.stdin.write(np.ascontiguousarray(frame).tobytes())
-            n += 1
+        try:
+            for fr in frames:
+                frame = np.asarray(fr)
+                if frame.shape != (FH, FW, 3) or frame.dtype != np.uint8:
+                    raise ValueError(f"Frame {n} must have shape {(FH, FW, 3)} and dtype uint8")
+                try:
+                    p.stdin.write(np.ascontiguousarray(frame).tobytes())
+                except BrokenPipeError as error:
+                    raise RuntimeError(f"FFmpeg stopped accepting frames for {tmp}") from error
+                n += 1
+            try:
+                p.stdin.close()
+            except BrokenPipeError as error:
+                raise RuntimeError(f"FFmpeg stopped accepting frames for {tmp}") from error
+        except BaseException:
+            p.kill()
+            try:
+                p.stdin.close()
+            except BrokenPipeError:
+                pass
+            raise
     if p.returncode:
-        raise RuntimeError(f"FFmpeg failed to encode {tmp}")
+        raise RuntimeError(f"FFmpeg failed to encode {tmp} (exit {p.returncode})")
     return n
 
 

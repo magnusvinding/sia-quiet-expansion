@@ -123,9 +123,9 @@ def h1_posteriors(n: int, *, equal_shares: bool = False) -> tuple[float, float, 
     matches = h1_matches + H2_MATCHES * (n - k)
     observers = H1_OBSERVERS * k + H2_OBSERVERS * (n - k)
 
-    def posterior(divisor):
+    def posterior(divisor: float | np.ndarray) -> float:
         # Average the joint and marginal likelihoods separately before conditioning.
-        return (probability @ (h1_matches / divisor)) / (probability @ (matches / divisor))
+        return float((probability @ (h1_matches / divisor)) / (probability @ (matches / divisor)))
 
     return posterior(matches), posterior(observers), posterior(1)
 

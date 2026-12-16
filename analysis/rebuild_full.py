@@ -81,14 +81,28 @@ def check_cache(directory: Path, shape: str, *, bundled: bool = False) -> None:
                 raise ValueError(f"Missing or altered archived Olson supplement {name}")
     if manifest.is_file():
         saved = json.loads(manifest.read_text(encoding="utf-8"))
-        if saved["format"] != 1 or saved["shape"] != shape:
+        if (
+            not isinstance(saved, dict)
+            or type(saved.get("format")) is not int
+            or saved["format"] != 1
+            or saved.get("shape") != shape
+        ):
             raise ValueError(f"Incompatible {shape} cache manifest")
-        if saved["sha256"] != {name: checksum(directory / name) for name in cache_files(directory)}:
+        if saved.get("sha256") != {name: checksum(directory / name) for name in cache_files(directory)}:
             raise ValueError(f"{shape} cache files do not match {MANIFEST}")
         power = saved.get("direct_power")
         if type(power) is not int or not 1 <= power <= 30:
             raise ValueError(f"Invalid direct sampling power in {MANIFEST}")
-        budget = (len(saved["batch_seeds"]), saved["direct_batches"], 2**power)
+        seeds, direct = saved.get("batch_seeds"), saved.get("direct_batches")
+        if (
+            not isinstance(seeds, list)
+            or len(seeds) < 8
+            or not all(isinstance(s, dict) for s in seeds)
+            or type(direct) is not int
+            or direct < 2
+        ):
+            raise ValueError(f"Invalid batch schedule in {MANIFEST}")
+        budget = (len(seeds), direct, 2**power)
     if budget:
         with np.load(directory / "summary.npz") as summary:
             batches = len(summary["mom"])

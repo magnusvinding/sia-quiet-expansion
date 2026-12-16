@@ -107,6 +107,30 @@ class SpatialReplayTests(unittest.TestCase):
                     summary(folder, out)
                 self.assertFalse(out.exists())
 
+    def test_eight_shape_summary_requires_replicates_and_finite_histograms(self):
+        from analysis import eight_shapes
+        from original.eight_shapes.estimate import BINS
+
+        shape = "hanson"
+        valid = np.ones((2, 4, BINS))
+        normal = np.ones((2, 2, 3))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(eight_shapes, "SHAPES", (shape,)):
+            path = Path(tmp) / (shape + ".npz")
+            for moments, hist in (
+                (normal[:1], valid),
+                (normal[:, :, :2], valid),
+                (normal * np.nan, valid),
+                (normal, valid[:, :2]),
+                (normal, valid * np.nan),
+                (normal, np.zeros_like(valid)),
+            ):
+                save_sample(
+                    path,
+                    {"moments": moments, "hist": hist, "sample_identity": np.array("eight_shapes/hanson")},
+                )
+                with self.assertRaises(ValueError):
+                    eight_shapes.summarize(path.parent, Path(tmp) / "out")
+
     def test_spatial_summary_requires_complete_speed_samples(self):
         with tempfile.TemporaryDirectory() as tmp:
             cache = shutil.copytree(ROOT / "data/spatial", Path(tmp) / "cache")

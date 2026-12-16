@@ -188,16 +188,37 @@ class TestNumericalMethods(unittest.TestCase):
                     fixed.cook_kernel()
 
     def test_bin_adjustment_respects_floors_and_feasible_totals(self):
-        # With mean one, the Jensen integral on each quarter is its midpoint / 4.
+        # At mean two the Jensen integral of q**2 gives these four floors.
         edges = np.linspace(0, 1, 5)
-        raw = np.array([[0.24, 0.19, 0.16, 0.02], [0.03, 0.04, 0.05, 0.06]])
-        result = bounded_bins(raw, np.full(2, 100.0), np.ones(2), edges)
-        floor = np.array([1, 3, 5, 7]) / 32
-        # The third bin reaches its floor before the fourth bin's deficit is covered.
+        raw = np.array(
+            [
+                [0.030, 0.090, 0.100, 0.182],
+                [0.001, 0.002, 0.04, 0.05],
+                [0.12, 0.041, 0.105, 0.211],
+                [0.25] * 4,
+            ]
+        )
+        result = bounded_bins(raw, np.full(4, 100.0), np.full(4, 2.0), edges)
+        floor = np.array([1, 7, 19, 37]) / 192
+        upper = np.array([1, 3, 5, 7]) / 32
         np.testing.assert_allclose(result[0, 2:], floor[2:])
         self.assertAlmostEqual(result[0].sum(), raw[0].sum())
         self.assertAlmostEqual(result[0, 0] / raw[0, 0], result[0, 1] / raw[0, 1])
         np.testing.assert_allclose(result[1], floor)
+        self.assertAlmostEqual(result[2, 0], upper[0])
+        self.assertAlmostEqual(result[2].sum(), raw[2].sum())
+        np.testing.assert_allclose(result[3], upper)
+
+    def test_hanson_off_grid_high_q_and_transition(self):
+        # Independent time-domain integration gives E[K]=6.2628849244 at mu=6.5.
+        # The linear and quadratic Taylor bounds bracket the mean over this bin.
+        y = np.log10([6.5, 10 * (1 - 1e-10), 10 * (1 + 1e-10)])
+        bins = likelihood("hanson", for_integration=True)(y)
+        mean = bins[0, 5] / fixed.WIDTH[5]
+        self.assertGreaterEqual(mean, 0.996555413)
+        self.assertLessEqual(mean, 0.996563231)
+        self.assertAlmostEqual(mean, 0.996562615, places=8)
+        np.testing.assert_allclose(bins[1], bins[2], rtol=1e-8, atol=0)
 
     def test_jensen_between_simulation_nodes(self):
         # Mean counts from a separate time-domain integration at two former violations.
