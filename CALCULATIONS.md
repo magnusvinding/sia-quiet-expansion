@@ -26,6 +26,7 @@ Look up a calculation below or open the [section-by-section exhibit index](EXHIB
 | Implications across shapes | Stellar mass per territory, distance to origin, civilizations per Milky Way equivalent and per territory across eight shapes | [Original seeded calculation](analysis/eight_shapes.py) and [model](model/). These rows condition on quiet occupation. Each statistic is calculated on the same sampled scenario before taking its weighted quantiles. | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
 | Are the upper tails of our priors over μ₀ and q too high? | Implied frequency per planet for μ₀ = 10 through 10¹³ | [ancillary.py](analysis/ancillary.py). For a shape with light-cone integral S and time-integral H, civilizations per Milky Way stellar mass equal μ₀H/(Sρ), with ρ the present stellar mass density in Milky Way equivalents. | [planet_frequencies.csv](replication_results/planet_frequencies.csv) |
 | Are the upper tails of our priors over μ₀ and q too high? | Prior with 1% above q = 99.9%, plus 50% at pure grabby | [Original mixed-prior integrator](original/mixed_prior/decision_weights.py) | [alternative_q_prior.csv](replication_results/alternative_q_prior.csv) |
+| Are the upper tails of our priors over μ₀ and q too high? | Declining prior with 1% above q = 90% | [Prior and posterior calculation](#declining-prior-over-q) and [figure code](analysis/quiet_fraction_priors.py) | [declining_q_prior.csv](replication_results/declining_q_prior.csv) |
 | What changes under SSA? | P(q ≥ 90%) and P(inside quiet territory) for observers at our stage at our cosmic date, across the three main shapes | [SSA likelihood, sampler and independent checks](original/ssa/). The [comparison calculation](analysis/archived.py) combines the saved SSA evidence with SIA estimates under the same priors. | [ssa_comparison.csv](replication_results/ssa_comparison.csv) |
 | What changes under SSA? | Observers at our stage across cosmic dates | [SSA sampler](original/ssa/run.py) and [reference classes](original/ssa/README.md#ssa-across-cosmic-dates) | [results.csv](original/ssa/results.csv), with `reference` set to `all_dates`, `through_20_Gyr` or `through_50_Gyr` |
 | What changes under SSA? | Rival hypotheses, equal volume shares and independent regions | [Multiverse calculation](#one-world-and-many-regions) in [essay_examples.py](analysis/essay_examples.py) | Posterior probability of H₁ under both SSA reference classes and SIA |
@@ -187,6 +188,19 @@ Including the preceding decade, **all unresolved Hanson cells in 0 < q ≤ 0.1 t
 - **Lower bound.** Restrict μ to [100, 101]. Until scale factor 0.4665, a central ball of radius 0.3 comoving Gly contains more than 3 × 10⁻¹² of the total intensity. A later region reachable from every such launch contains more than 0.59. Requiring exactly one candidate in the ball and all others in that region gives a probability of at least μ × 3 × 10⁻¹² × exp(−0.41μ). Integrate its *q* weight. In dμ units the total evidence is at most 1 + 0.01 × 10¹⁰ since every likelihood is at most one and the atom integrates to less than one.
 - **Upper bounds.** Empty skies require every loud candidate in an early time interval to lie in the union of quiet candidates’ forward cones. Let F be the interval’s intensity fraction and B an upper bound on the fraction covered there by one quiet candidate. For each of N quiet candidates, adding B overestimates the union. With β = μ(1 − q) and λ = μq, averaging exp[−β(F − NB)] over N distributed as Poisson(λF) gives exp{F[−β + λ(exp(βB) − 1)]}. The true likelihood increases with *q*, so use *q* = 0.1. On each abundance interval choose an early interval with βB ≤ 1 and use exp(1) − 1 < 2.
 - **Including 10 ≤ μ < 100.** Since E[qᴷ] is convex in *q*, its average on [0, 0.1] is at most the mean of its endpoint values. Use exp(−μ) at zero and the preceding bound at 0.1. For the denominator, the atom alone on 0.1 ≤ μ ≤ 10 contributes at least 0.99 × (exp(−0.1) − exp(−10)) > 0.891 in dμ units. The soft cutoff multiplies the integrand by a decreasing function, so it discounts the numerator at least as much as this denominator contribution. Priors B and C reduce the numerator by factors of 10 and 100 and increase the atom.
+
+## Declining prior over q
+
+The declining prior has density 2(1 − q) on [0, 1] and no point mass at zero. In the [figure](replication_results/figures/quiet_fraction_priors.png), the area above a threshold 1 − ε is a triangle of width ε and height 2ε. Its area is ε². Each additional nine divides this probability by 100. Under the uniform prior the area is ε, so each nine divides it by 10.
+
+The [sampler](original/mixed_prior/decision_weights.py) multiplies the weight of each draw by 2(1 − q) before grouping draws into q intervals. We sum the weights of matching observers, those outside quiet territory and those with q ≥ 90%. Dividing the high-q sum by the total gives the high-q posterior. Subtracting the outside share from one gives the probability of being inside quiet territory.
+
+With independent uniform priors over *p* and *v*, the [three shapes](replication_results/declining_q_prior.csv) give the following ranges under the declining prior.
+
+| Prior over μ₀ | Posterior probability of q ≥ 90% | Probability of being inside quiet territory |
+| --- | ---: | ---: |
+| Log-uniform | 24–53% | 35–59% |
+| Soft cutoff | 13–17% | 24–29% |
 
 ## Point masses at the extremes
 

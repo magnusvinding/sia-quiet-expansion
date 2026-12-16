@@ -85,7 +85,7 @@ def all_grabby():
     return np.array(results)
 
 
-def simulate_batch(work, shape, batch, power):
+def simulate_batch(work, shape, batch, power, *, declining=False):
     draws = qmc.Sobol(7, scramble=True, bits=SOBOL_BITS, seed=489779+batch*39419).random_base2(power)
     result = subprocess.run(
         [str(work / SPATIAL), str(8748211+batch*279173), "uniform"],
@@ -96,6 +96,10 @@ def simulate_batch(work, shape, batch, power):
     mu, empty, outside, loud_fraction = data[:,0], data[:,3], data[:,4], data[:,9]
     count_prior, launch_prior = tail_weights(mu)
     integrands = np.stack([count_prior*empty, count_prior*outside, launch_prior*outside], axis=1)
+    # The sampler already accounts for its proposal under uniform q. A continuously
+    # varying density must be applied to each draw before summing within q bins.
+    if declining:
+        integrands *= 2*loud_fraction
     bins = (loud_fraction>.1, (loud_fraction<=.1) & (loud_fraction>.001), loud_fraction<=.001)
     return np.stack([integrands[:,:,part].sum(axis=2)/len(draws) for part in bins], axis=-1)
 
@@ -115,8 +119,10 @@ def summarize_bins(bins, zero, point, density):
                          high_outside/outside, high_launch/launch, point*zero[2]/launch])
 
 
-def report(moments, out):
+def report(moments, out, *, declining=False):
     zero = all_grabby()
+    # In the declining run the moments already include the entire prior density.
+    priors = {"Density 2(1-q)": (0., [1., 1., 1.])} if declining else Q_PRIORS
     rows = []
     for shape in SHAPES:
         a = moments[shape]
@@ -129,7 +135,7 @@ def report(moments, out):
             raise ValueError(f"{shape}: expected finite floating-point batch moments")
         summed = a.sum(axis=0)
         for i, prior in enumerate(EMERGENCE_PRIORS):
-            for name,(point,density) in Q_PRIORS.items():
+            for name,(point,density) in priors.items():
                 args = (zero[i],point,density)
                 values = summarize_bins(summed[i]/batches,*args)
                 leave_one_out = np.array([summarize_bins((summed[i]-b[i])/(batches-1),*args)
@@ -144,7 +150,8 @@ def report(moments, out):
                 row.update(zip((k+"_mc_se" for k in FIELDS), errors, strict=True))
                 rows.append(row)
     out.mkdir(parents=True, exist_ok=True)
-    with (out/"results.csv").open("w",newline="", encoding="utf-8") as fh:
+    filename = "declining_results.csv" if declining else "results.csv"
+    with (out/filename).open("w",newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
@@ -165,7 +172,9 @@ def validate_weights():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--from-moments", type=Path, nargs="?", const=HERE / "batch_moments.npz",
+    parser.add_argument("--declining", action="store_true",
+                        help="use density 2(1-q) and separate moments and results files")
+    parser.add_argument("--from-moments", type=Path, nargs="?", const=True,
                         help="read saved moments, using the bundled file if no path is given")
     parser.add_argument("--out", type=Path, default=HERE / "outputs", help="directory for the new results")
     parser.add_argument("--workers", type=int, default=5)
@@ -175,10 +184,15 @@ def main():
     if args.out.resolve() == HERE:
         parser.error("Choose an output directory separate from the bundled moments and results.")
     validate_weights()
+    # Distinct array keys prevent mixing up the two archives even after renaming.
+    prefix = "declining_" if args.declining else ""
+    filename = "declining_moments.npz" if args.declining else "batch_moments.npz"
     if args.from_moments:
+        if args.from_moments is True:
+            args.from_moments = HERE / filename
         try:
             with np.load(args.from_moments) as saved:
-                moments = {s:saved[s] for s in SHAPES}
+                moments = {s:saved[prefix+s] for s in SHAPES}
         except (OSError, KeyError, ValueError) as error:
             parser.error(f"{args.from_moments}: {error}")
     else:
@@ -203,15 +217,15 @@ def main():
             qmc.Sobol(7, scramble=False, bits=SOBOL_BITS, seed=1)
             for shape in SHAPES:
                 with ThreadPoolExecutor(max_workers=args.workers) as pool:
-                    values=list(pool.map(lambda i, shape=shape:simulate_batch(work,shape,i,args.power),
-                                         range(args.batches)))
+                    values=list(pool.map(lambda i, shape=shape: simulate_batch(
+                        work, shape, i, args.power, declining=args.declining), range(args.batches)))
                 moments[shape]=np.stack(values)
     try:
-        report(moments, args.out)
+        report(moments, args.out, declining=args.declining)
     except ValueError as error:
         parser.error(str(error))
     if not args.from_moments:
-        np.savez_compressed(args.out / "batch_moments.npz", **moments)
+        np.savez_compressed(args.out / filename, **{prefix+s:values for s,values in moments.items()})
 
 
 if __name__ == "__main__":

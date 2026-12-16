@@ -1,6 +1,7 @@
 """Check the exact set of PNGs in a fresh --figures run."""
 
 import argparse
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image
@@ -13,6 +14,7 @@ EXPECTED = {
     "hanson_q_mu_log_uniform",
     "hanson_q_mu_soft_cutoff",
     "hanson_q_speed",
+    "quiet_fraction_priors",
 } | {
     f"{shape}_{kind}"
     for shape in ("cook", "hanson", "olson")
@@ -31,7 +33,10 @@ def check(directory):
             if image.format != "PNG":
                 raise ValueError(f"Expected a PNG for {name}")
             image.verify()
-    print(f"Verified all {len(found)} generated PNGs.")
+    svg = ET.parse(directory / "quiet_fraction_priors.svg")
+    if svg.getroot().tag != "{http://www.w3.org/2000/svg}svg":
+        raise ValueError("Expected an SVG for the quiet-fraction priors")
+    print(f"Verified all {len(found)} generated PNGs and the quiet-fraction SVG.")
 
 
 if __name__ == "__main__":

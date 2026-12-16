@@ -184,6 +184,8 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Unsuppressed emergence per planet | Shape-specific rates at every power of ten from μ₀ = 10 through 10¹³ | [planet_frequencies.csv](replication_results/planet_frequencies.csv) |
 | Alternative prior with 1% above q = 99.9% | Recovered mixed-prior integration from original moments | [alternative_q_prior.csv](replication_results/alternative_q_prior.csv) |
+| Uniform and declining priors over q | [Tail areas and densities](analysis/quiet_fraction_priors.py) | [PNG](replication_results/figures/quiet_fraction_priors.png) · [SVG](replication_results/figures/quiet_fraction_priors.svg) |
+| SIA posteriors under the declining prior | [Weight each draw by 2(1 − q)](CALCULATIONS.md#declining-prior-over-q) with uniform p and v | [Three shapes and both emergence priors](replication_results/declining_q_prior.csv) |
 
 ## What changes under SSA?
 

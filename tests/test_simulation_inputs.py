@@ -111,6 +111,31 @@ class SimulationInputTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     read_first_batch(path)
 
+    def test_declining_density_is_applied_before_binning(self):
+        from original.mixed_prior import decision_weights as mixed
+
+        # A low mu gives unit count weight under both abundance priors. Only
+        # one of the two draws in each occupied q bin contributes to outside.
+        data = np.zeros((4, 11), dtype="<f8")
+        data[:, 0] = 0.01
+        data[:, 3] = 1
+        data[:, 4] = [1, 0, 0, 1]
+        data[:, 9] = [0.25, 0.75, 0.05, 0.1]  # 1 - q
+        with patch.object(mixed.subprocess, "run") as sampler:
+            sampler.return_value.stdout = data.tobytes()
+            uniform = mixed.simulate_batch(self.work, "hanson", 0, 2)
+            declining = mixed.simulate_batch(self.work, "hanson", 0, 2, declining=True)
+        for i in range(2):
+            np.testing.assert_allclose(uniform[i, :2], [[0.5, 0.5, 0], [0.25, 0.25, 0]])
+            np.testing.assert_allclose(declining[i, :2], [[0.5, 0.075, 0], [0.125, 0.05, 0]])
+
+    def test_declining_and_original_moments_cannot_be_interchanged(self):
+        folder = ROOT / "original/mixed_prior"
+        args = (self.work, folder / "decision_weights.py", "--out", self.work)
+        self.invoke(*args, "--declining", "--from-moments", folder / "batch_moments.npz", status=2)
+        self.invoke(*args, "--from-moments", folder / "declining_moments.npz", status=2)
+        self.assertFalse(list(self.work.glob("*.csv")))
+
     def test_mixed_prior_requires_two_finite_batches_per_shape(self):
         folder = ROOT / "original/mixed_prior"
         with np.load(folder / "batch_moments.npz") as saved:

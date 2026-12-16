@@ -10,6 +10,7 @@ cook_p1_joint.csv
 cook_point_weights.csv
 decision_dates.csv
 decision_dates_dense.csv
+declining_q_prior.csv
 eight_shape_occupancy.csv
 eight_shape_occupancy_independent.csv
 eight_shape_territories.csv

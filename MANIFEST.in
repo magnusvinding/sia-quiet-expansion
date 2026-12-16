@@ -8,3 +8,4 @@ recursive-include data *.npz *.txt *.csv *.tsv *.json
 recursive-include original *.md *.py *.cc *.cpp *.sh *.csv *.tsv *.json *.npz *.npy *.txt *.zip
 recursive-include reference *.md *.csv *.json
 include replication_results/*.csv
+include replication_results/figures/*.png replication_results/figures/*.svg

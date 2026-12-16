@@ -286,6 +286,25 @@ def newer_tables(work: Path, out: Path) -> None:
     write(f[f.q_prior == alternative], out, "alternative_q_prior")
     ssa_comparison(f, out)
 
+    archive = mixed / "declining_moments.npz"
+    relative = f"original/mixed_prior/{archive.name}"
+    if not matches_manifest(archive.read_bytes(), relative):
+        raise ValueError(f"{relative} does not match SHA256SUMS")
+    invoke(mixed, "decision_weights.py", "--declining", "--from-moments")
+    declining = pd.read_csv(mixed / "outputs" / "declining_results.csv")
+    declining["mu0_prior"] = declining.mu0_prior.map(PRIOR_NAMES)
+    # Compare priors using the same seeds and both emergence distributions.
+    comparison = pd.concat([f[f.q_prior == "Uniform"], declining], ignore_index=True)
+    comparison["prior_q_ge_90_pct"] = comparison.q_prior.map({"Uniform": 10, "Density 2(1-q)": 1})
+    columns = {
+        "high_q_given_evidence_pct": "posterior_q_ge_90_pct",
+        "inside_quiet_given_evidence_pct": "posterior_inside_pct",
+        "high_q_given_evidence_pct_mc_se": "se_q_ge_90_pp",
+        "inside_quiet_given_evidence_pct_mc_se": "se_inside_pp",
+    }
+    selected = comparison[["shape", "mu0_prior", "q_prior", "prior_q_ge_90_pct", *columns]]
+    write(selected.rename(columns=columns), out, "declining_q_prior")
+
 
 def speeds(work: Path, out: Path) -> None:
     """Combine fixed-speed and marginal estimates across the benchmark shapes."""

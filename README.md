@@ -42,7 +42,7 @@ python reproduce.py
 python analysis/compare_results.py reproduced
 ```
 
-The default run requires only Python and the listed packages. It writes 52 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
+The default run requires only Python and the listed packages. It writes 53 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
 
 On a Linux test machine the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. These measurements preceded the 199-date figure. Allow another 12 MiB of working space for its simulation inputs. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
 
@@ -60,6 +60,7 @@ An additional compatibility check on Python 3.13 with NumPy 2.5.5, SciPy 1.18.1,
 | Check the SIA doomsday argument, conditional probabilities, odds multipliers and multiverse example | Run `python analysis/essay_examples.py` or add `--csv` for unrounded values · [Worked examples](CALCULATIONS.md#worked-examples) |
 | Look up an essay table or figure and see how it was reproduced | [Exhibit index](EXHIBITS.md) and [results CSVs](replication_results/) |
 | Reproduce the cosmological constant figure | Run `python analysis/cosmological_constant_figure.py --out reproduced/figures` · [Figure script](analysis/cosmological_constant_figure.py) |
+| Compare the uniform and declining priors over *q* | [Figure](replication_results/figures/quiet_fraction_priors.png) · [SIA posteriors and sampling errors](replication_results/declining_q_prior.csv) · [How to rerun](SIMULATIONS.md#declining-prior-over-q) |
 | Watch or render the three videos in the essay | [Video guide and source code](videos/) · [Dependencies](videos/requirements.txt) |
 | Reproduce the SSA section and compare it with SIA for all three shapes | [SSA calculation and table](original/ssa/) · [Full-precision comparison](replication_results/ssa_comparison.csv) |
 | Inspect the original numerical exports and the checks | [Reference data](reference/README.md), [verification report](replication_results/verification.csv) and [summary](replication_results/verification_summary.csv) |
@@ -92,7 +93,7 @@ The replay treats [replication_results/](replication_results/) as read-only. It 
 | `python reproduce.py --verify-only --out reproduced` | Your replay | `reproduced/` |
 | `python reproduce.py --verify-only --out fresh --report-dir checks` | Tables in `fresh/` | `checks/` |
 
-Verification checks the [structure](analysis/table_columns.json) of all [52 result tables](analysis/scientific_outputs.txt) and tests selected numerical results, including the headline probabilities. See [what the verifier checks](reference/README.md#what-the-verifier-checks) for coverage, tolerances and how to interpret blank cells.
+Verification checks the [structure](analysis/table_columns.json) of all [53 result tables](analysis/scientific_outputs.txt) and tests selected numerical results, including the headline probabilities. See [what the verifier checks](reference/README.md#what-the-verifier-checks) for coverage, tolerances and how to interpret blank cells.
 
 In the [supplementary speed and quiet-fraction table](replication_results/speed_q_joint.csv), treat cells marked `exceeds_evidence_bound=True` as unresolved. The [simulation guide](SIMULATIONS.md#reading-the-joint-speed-and-quiet-fraction-estimates) explains the sampling errors and why the table retains the raw estimates.
 
@@ -100,13 +101,13 @@ To compare **every cell** with the published results, run `python analysis/compa
 
 Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption. The standalone table writers in `analysis/` clear both verification reports in the output directory before replacing tables. Reports saved elsewhere with `--report-dir` remain snapshots of the earlier run. Rerun verification after changing the tables.
 
-Run `python -m unittest discover -s tests` for the [regression tests](tests/). They use temporary directories. Local runs can skip tests when compilers, OpenMP or symlinks are unavailable. [GitHub Actions](.github/workflows/replication.yml) requires those prerequisites for the corresponding tests. It checks Python 3.12 and 3.13 on Linux, runs the replay on Windows, and compares all 52 tables with the published results on both platforms.
+Run `python -m unittest discover -s tests` for the [regression tests](tests/). They use temporary directories. Local runs can skip tests when compilers, OpenMP or symlinks are unavailable. [GitHub Actions](.github/workflows/replication.yml) requires those prerequisites for the corresponding tests. It checks Python 3.12 and 3.13 on Linux, runs the replay on Windows, and compares all 53 tables with the published results on both platforms.
 
 ### Figures
 
-Add `--figures` to draw the 19 PNGs in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
+Add `--figures` to draw 20 PNGs in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`. These include the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), the [uniform and declining priors](replication_results/figures/quiet_fraction_priors.png) (also saved as [SVG](replication_results/figures/quiet_fraction_priors.svg)), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
 
-To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 19 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
+To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 20 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
 ## How a history becomes a probability
 
@@ -122,7 +123,7 @@ The [conditional launch percentiles](SIMULATIONS.md#realized-launch-counts-and-d
 
 Cosmic time is in Gyr, distance is comoving, and the speed of light is one. The calculation uses flat ΛCDM with H₀ = 67.4 km/s/Mpc, Ωₘ = 0.315 and Ωᵣ = 0.000092. The resulting present age is 13.79069 Gyr. The stellar-density conversion is approximately 172,931 Milky Way equivalents per comoving Gly³. Planet frequencies assume 100 billion planets per Milky Way equivalent.
 
-The log-uniform and soft-cutoff abundance priors both have support −1 ≤ log₁₀ μ₀ ≤ 10. Their densities in log₁₀ μ₀ are constant and proportional to Φ(7 − log₁₀ μ₀), respectively. Priors A, B and C place 99%, 99.9% and 99.99% at q = 0 and distribute the remainder uniformly. The alternative prior puts 50% at zero, 49% uniformly below 0.999 and 1% uniformly above it.
+The log-uniform and soft-cutoff abundance priors both have support −1 ≤ log₁₀ μ₀ ≤ 10. Their densities in log₁₀ μ₀ are constant and proportional to Φ(7 − log₁₀ μ₀), respectively. Priors A, B and C place 99%, 99.9% and 99.99% at q = 0 and distribute the remainder uniformly. One alternative puts 50% at zero, 49% uniformly below 0.999 and 1% uniformly above it. The [declining prior](CALCULATIONS.md#declining-prior-over-q) has density 2(1 − q) on [0, 1] with no point mass at zero. It gives 1% to q ≥ 90% and 0.01% to q ≥ 99%.
 
 The simulation code was developed with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.3 Astra, and Claude Fable 5.2. Gemini Neon was also used to review the code.
 
@@ -144,7 +145,7 @@ clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 
 For dependency updates, review the runtime pins in [requirements.in](requirements.in) and the development pins in [requirements-dev.txt](requirements-dev.txt). With `uv` installed, run [`python scripts/refresh_dependencies.py`](scripts/refresh_dependencies.py) to synchronize the package lower bounds in [pyproject.toml](pyproject.toml), the runtime lockfile [requirements.txt](requirements.txt) and the combined hashes in [requirements-ci.txt](requirements-ci.txt). The script keeps compatible existing pins and stages both compilations before replacing any files. Review the diff and run the checks above before merging.
 
-On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 52 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
+On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 53 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 

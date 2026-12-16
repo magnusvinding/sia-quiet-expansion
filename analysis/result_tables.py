@@ -49,6 +49,7 @@ LAYOUT = {
     "cook_point_weights": (689, "mu q"),
     "decision_dates": (30, PRIOR + " date_Gyr"),
     "decision_dates_dense": (1194, "shape mu0_prior date_Gyr"),
+    "declining_q_prior": (12, PRIOR),
     "eight_shape_occupancy": (64, PRIOR),
     "eight_shape_occupancy_independent": (64, PRIOR),
     "eight_shape_territories": (64, "shape mu0_prior metric"),

@@ -1,4 +1,4 @@
-"""Compare all 52 regenerated scientific tables with the published ones."""
+"""Compare all regenerated scientific tables with the published ones."""
 
 import argparse
 import csv
