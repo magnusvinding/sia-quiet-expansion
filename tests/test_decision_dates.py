@@ -134,6 +134,51 @@ class DecisionDateTests(unittest.TestCase):
                     self.assertIn("inputs/jobs.csv", run.stderr)
                     self.assertEqual(target.read_bytes(), b"existing history")
 
+    def test_dense_sampler_validates_inputs_before_loading_geometry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            exe = compile_driver(SOURCE / "dense/histories.cpp", work, openmp=True)
+            jobs = work / "jobs.csv"
+            target = work / "batches.bin"
+            target.write_bytes(b"previous batches")
+            full = (SOURCE / "inputs/jobs.csv").read_text(encoding="utf-8")
+            cases = (
+                (None, "12", "jobs.csv"),
+                ("", "12", "jobs.csv"),
+                ("2 8\n3", "12", "jobs.csv"),
+                (full.split("11882 ")[0], "12", "jobs.csv"),
+                (full.split("14555 ")[0], "12", "jobs.csv"),
+                (full.rstrip()[:-1], "12", "jobs.csv"),
+                (full.replace("2 40000", "2+40000", 1), "12", "jobs.csv"),
+                (full.replace("2 40000", "2 40000 extra", 1), "12", "jobs.csv"),
+                (full, "0", "batch count"),
+                (full, "13", "batch count"),
+                (full, "1x", "integer argument"),
+            )
+            for case, (contents, batches, message) in enumerate(cases):
+                with self.subTest(case=case, batches=batches, message=message):
+                    if contents is not None:
+                        jobs.write_text(contents, encoding="utf-8")
+                    run = subprocess.run(
+                        [str(exe), str(jobs), str(target), batches],
+                        cwd=work,
+                        capture_output=True,
+                        encoding="utf-8",
+                    )
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn(message, run.stderr)
+                    self.assertEqual(target.read_bytes(), b"previous batches")
+            jobs.write_text(full, encoding="utf-8")
+            run = subprocess.run(
+                [str(exe), str(jobs), str(jobs), "12"],
+                cwd=work,
+                capture_output=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("separate files", run.stderr)
+            self.assertEqual(jobs.read_text(encoding="utf-8"), full)
+
 
 if __name__ == "__main__":
     unittest.main()

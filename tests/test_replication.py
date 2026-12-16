@@ -146,6 +146,25 @@ class ReplicationTests(unittest.TestCase):
             },
         )
 
+    def test_decision_date_labels_must_match_the_light_cones(self):
+        self.copy_results()
+        path = self.out / "decision_dates_dense.csv"
+        rows = read_rows(path)
+        # A complete row still satisfies the posterior/weight identity after a label swap.
+        swap = {"5.4": "6.4", "6.4": "5.4"}
+        for prior, message in (
+            ("Log-uniform", "disagree between abundance priors"),
+            ("Soft cutoff", "increase with age"),
+        ):
+            for row in rows:
+                if row["shape"] == "cook" and row["mu0_prior"] == prior and row["date_Gyr"] in swap:
+                    row["date_Gyr"] = swap[row["date_Gyr"]]
+            with path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(reversed(rows))
+            self.assertIn(message, self.verify(False))
+
     def test_shifted_q_boundary_fails_both_checks(self):
         self.copy_results()
         # Move both sides together. The bins still meet and sum to the same
@@ -266,9 +285,10 @@ class ReplicationTests(unittest.TestCase):
 
     def test_included_results_pass(self):
         self.copy_results()
-        example = self.out / "sia_example.csv"
-        header, *rows = example.read_text(encoding="utf-8").splitlines()
-        example.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
+        for table in ("sia_example.csv", "decision_dates_dense.csv"):
+            path = self.out / table
+            header, *rows = path.read_text(encoding="utf-8").splitlines()
+            path.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
         output = self.verify(True)
         self.assertIn("No numerical check:", output)
         self.assertNotIn("front_distance_example", output)

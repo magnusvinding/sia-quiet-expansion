@@ -1,15 +1,18 @@
 // Computational companion to original/decision_dates/outside_histograms.cpp.
 // Uniform v only, using the very same conditional draws for all dates.
+#include "../../../model/sample_output.hpp"
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <string>
 #include <random>
+#include <sstream>
+#include <string>
 #include <utility>
 #include <vector>
 #include <omp.h>
@@ -169,9 +172,46 @@ struct Task {
     int n, reps, batch;
     uint64_t seed;
 };
-int main(int argc, char **argv) {
+// The binary records carry no count labels. Check the schedule before starting
+// the simulation so a partial job list cannot replace the previous batch file.
+static vector<pair<int, int>> read_schedule(const filesystem::path &path) {
+    ifstream input(path);
+    if (!input)
+        throw runtime_error("Cannot open count schedule " + sia::path_text(path));
+    vector<pair<int, int>> jobs;
+    string line;
+    int previous = 1;
+    while (getline(input, line)) {
+        istringstream row(line);
+        int n, repeats;
+        string extra;
+        if (!(row >> n) || !isspace(row.peek()) || !(row >> repeats) || row >> extra ||
+            n <= previous || repeats <= 0)
+            throw runtime_error("Invalid count schedule in " + sia::path_text(path));
+        previous = n;
+        jobs.emplace_back(n, repeats);
+    }
+    // Match inputs/histograms.py even if the file ends partway through the final repeat count.
+    constexpr size_t active = 49;
+    if (input.bad() || jobs.size() != 55 || jobs.front().first != 2 || jobs.back() != make_pair(65536, 24) ||
+        jobs[active - 1].first != 11882)
+        throw runtime_error("Expected the full 55-job schedule in " + sia::path_text(path));
+    // The analytic tail takes over at 9,600. PCHIP needs one further slope.
+    jobs.resize(active);
+    return jobs;
+}
+
+int main(int argc, char **argv) try {
     if (argc != 4)
         return 1;
+    const int batchlimit = sia::cli_integer<int>(argv[3]);
+    if (batchlimit < 1 || batchlimit > 12)
+        throw invalid_argument("Expected a batch count between 1 and 12");
+    const auto source = sia::cli_path(argc, argv, 1);
+    const auto target = sia::cli_path(argc, argv, 2);
+    const auto schedule = read_schedule(source);
+    if (filesystem::exists(target) && filesystem::equivalent(source, target))
+        throw invalid_argument("The schedule and output must be separate files");
     double start = omp_get_wtime();
     const string sh[] = {"hanson", "olson", "cook"};
     for (int s = 0; s < 3; ++s) {
@@ -194,23 +234,10 @@ int main(int argc, char **argv) {
         for (int i = 0; i < L - 1; ++i)
             bounds[s][i].lo = min(bounds[s][i].lo, bounds[s][i + 1].lo);
     }
-    ifstream schedule(argv[1]);
-    int n0, repeats;
-    ofstream out(argv[2], ios::binary);
-    if (!schedule || !out)
-        return 3;
-    int batchlimit = stoi(argv[3]);
-    if (batchlimit < 1 || batchlimit > 12)
-        return 4;
+    sia::SampleOutput out(target);
     uint64_t seeds[3] = {927731, 8104973, 29450291};
     double scales[3] = {1.5, 1.5, 2.};
-    while (schedule >> n0 >> repeats) {
-        // From n=9600 the analytic tail takes over. 11882 is the last
-        // count needed for PCHIP endpoint slopes below the transition.
-        if (n0 < 2 || repeats < 1)
-            return 4;
-        if (n0 > 11882)
-            break;
+    for (const auto &[n0, repeats] : schedule) {
         vector<Task> tasks;
         for (int b = 0; b < batchlimit; ++b)
             for (int s = 0; s < 3; ++s)
@@ -263,10 +290,12 @@ int main(int argc, char **argv) {
                 }
             }
         }
-        out.write((char *)ans.data(), ans.size() * sizeof(double));
-        out.flush();
-        if (!out)
-            return 5;
+        out.write_doubles(ans);
         cerr << n0 << " " << omp_get_wtime() - start << "s" << endl;
     }
+    out.commit();
+    return 0;
+} catch (const exception &error) {
+    cerr << error.what() << '\n';
+    return 1;
 }

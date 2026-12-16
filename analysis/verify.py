@@ -799,6 +799,14 @@ def check_dates_and_fixed_rates(result: Result, check: Check, low_rates: list[Oc
         & (dense.cone_ratio_to_today <= 1)
     ).all():
         raise ValueError("Invalid decision-date weight, standard error or light-cone ratio")
+    # Moving an entire estimate to another date preserves its weight identity.
+    # The cone grows with age and its exposure is independent of the abundance prior.
+    ratios = dense.pivot(index=["shape", "date_Gyr"], columns="mu0_prior", values="cone_ratio_to_today")
+    ratios = ratios.sort_index()
+    if not ratios[PRIORS[0]].equals(ratios[PRIORS[1]]):
+        raise ValueError("Decision-date cone ratios disagree between abundance priors")
+    if (ratios[PRIORS[0]].groupby(level="shape").diff() <= 0).any():
+        raise ValueError("Decision-date cone ratios must increase with age within each shape")
     check(
         "Dense decision dates vs evidence weights",
         dense.posterior_percent,

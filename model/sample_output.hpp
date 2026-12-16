@@ -58,6 +58,11 @@ class SampleOutput {
         if (std::fwrite(&value, sizeof(value), 1, stream) != 1)
             throw std::runtime_error("Cannot write output " + path_text(target));
     }
+    void write_doubles(const std::vector<double> &values) {
+        require_open();
+        if (std::fwrite(values.data(), sizeof(double), values.size(), stream) != values.size())
+            throw std::runtime_error("Cannot write output " + path_text(target));
+    }
     void write_text(std::string_view value) {
         require_open();
         if (std::fwrite(value.data(), 1, value.size(), stream) != value.size())
