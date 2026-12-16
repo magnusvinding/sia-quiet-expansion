@@ -78,20 +78,7 @@ def _axes(ax: Axes3D, variable: str, uniform: bool) -> None:
 
 
 def _bars(ax: Axes3D, heights: np.ndarray, maximum: float) -> None:
-    """Draw the posterior percentages against the common scale for this variable."""
-    missing_y, missing_x = np.nonzero(np.isnan(heights))
-    if len(missing_x):
-        ax.scatter(
-            missing_x,
-            missing_y,
-            0,
-            marker="x",
-            s=48,
-            linewidths=1.7,
-            color="#485f70",
-            depthshade=False,
-            zorder=4,
-        )
+    """Draw positive posterior percentages, leaving unresolved bins blank."""
     # Draw the farthest cells first. The default 3D order can hide short bars.
     y, x = np.indices(heights.shape)
     x, y = x.ravel(), y.ravel()
@@ -236,15 +223,6 @@ def _draw(
                 _label_axes(ax, q_labels)
         if variable == "log10_mu":
             artists = [axis.label for ax in axes for axis in (ax.xaxis, ax.yaxis, ax.zaxis)]
-            fig.text(
-                0.5,
-                0.025,
-                "× marks a bin whose probability could not be estimated reliably.",
-                ha="center",
-                va="top",
-                fontsize=19,
-                color="#334d5e",
-            )
             fig.savefig(
                 path,
                 dpi=190,

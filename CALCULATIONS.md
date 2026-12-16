@@ -133,7 +133,7 @@ $$
 
 The [calculation](analysis/kernel_bounds.py) integrates each bound over the bin. It adjusts the bin estimates proportionally within their individual bounds, preserving their independently estimated total whenever feasible. An infeasible total takes the nearest feasible value. Above μ = 100 both abundance integrations divide each grid interval into four parts to resolve changes in which bounds apply. These constraints cannot recover missing rare histories.
 
-Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The Hanson q–μ figures mark them with × to distinguish them from zeros. The same conservative reporting limits apply across shapes and priors.
+Both joint tables [flag unresolved cells](analysis/joint_bins.py). Their probabilities are left blank in the tables and in the Hanson q–μ figures. The same conservative reporting limits apply across shapes and priors.
 
 | Positive q interval | First unresolved μ decade starts at | Reason |
 | --- | ---: | --- |
