@@ -8,6 +8,7 @@ import concurrent.futures as cf
 import json
 import os
 import sys
+import tempfile
 import numpy as np
 from scipy.integrate import cumulative_trapezoid
 from scipy.interpolate import PchipInterpolator
@@ -104,13 +105,18 @@ def main():
         for groups,g in pool.map(run,ys):
             for i,h in enumerate(groups):arrays[f'y{g["log10_mu"]:.3f}_half{i}']=h
             meta.append(g)
-            np.savez_compressed(ROOT/'launch_histograms.npz',**arrays)
-            (ROOT/'history_metadata.json').write_text(json.dumps(sorted(meta,key=lambda d:d['mu']),indent=2), encoding="utf-8")
-    (ROOT/'model_config.json').write_text(json.dumps(CONFIG,indent=2), encoding="utf-8")
-    # Save a compact analytic mean-count interpolant for independent reproduction.
+    # Individual simulations can be resumed. Publish the aggregate files only
+    # after all the scheduled histories and mean-count calculations succeed.
     fine_y=np.linspace(-1,10,2201)
     fine_ek=np.array([geometry(10.**y)['expected_K'] for y in fine_y])
-    np.savez_compressed(ROOT/'mean_count_grid.npz',log10_mu=fine_y,expected_K=fine_ek)
+    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+        staged = Path(temp)
+        np.savez_compressed(staged/'launch_histograms.npz', **arrays)
+        (staged/'history_metadata.json').write_text(json.dumps(sorted(meta,key=lambda d:d['mu']),indent=2), encoding="utf-8")
+        (staged/'model_config.json').write_text(json.dumps(CONFIG,indent=2), encoding="utf-8")
+        np.savez_compressed(staged/'mean_count_grid.npz',log10_mu=fine_y,expected_K=fine_ek)
+        for file in staged.iterdir():
+            file.replace(ROOT/file.name)
     print('All launch histories and geometry retained.',flush=True)
 
 

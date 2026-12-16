@@ -105,23 +105,39 @@ def simulate(
 
 def summarize(cache: Path, output: Path) -> None:
     """Estimate occupancy and conditional territory percentiles for the eight emergence curves."""
-    from .spatial import FIELDS, RANGES, sample_archive
+    if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
+        from original.eight_shapes.estimate import BINS
+    else:
+        from ..original.eight_shapes.estimate import BINS
+    from .spatial import FIELDS, RANGES, check_histograms, sample_archive
 
     medians = []
     occupancy = []
     for shape in SHAPES:
         with sample_archive(cache / (shape + ".npz"), "eight_shapes") as d:
+            moments, hist = d["moments"], d["hist"]
+            if (
+                moments.ndim != 3
+                or moments.shape[0] < 2
+                or moments.shape[1:] != (len(PRIORS), 3)
+                or moments.dtype.kind != "f"
+                or not np.isfinite(moments).all()
+            ):
+                raise ValueError(f"{shape}.npz: expected at least two finite batches of eight-shape moments")
+            check_histograms(hist, BINS, shape)
             for j, prior in enumerate(PRIORS):
-                batch = d["moments"][:, j]
+                batch = moments[:, j]
                 z, _, _ = exact_evidence(prior)
                 empty, outside, _ = batch.mean(axis=0)
+                if empty <= 0:
+                    raise ValueError(f"{shape}.npz: expected positive mean evidence for {prior}")
                 for qp, eps in Q_PRIORS.items():
                     den = eps * empty + (1 - eps) * z
                     prob = eps * (empty - outside) / den
                     # Delta-method SE using the paired empty/outside moments per scramble.
                     delta = 100 * (eps / den) * ((1 - prob) * batch[:, 0] - batch[:, 1])
                     occupancy.append([shape, prior, qp, 100 * prob, delta.std(ddof=1) / np.sqrt(len(batch))])
-                for name, row, (lo, hi) in zip(FIELDS, d["hist"][j], RANGES, strict=True):
+                for name, row, (lo, hi) in zip(FIELDS, hist[j], RANGES, strict=True):
                     cdf = np.r_[0.0, row.cumsum()] / row.sum()
                     q = 10 ** np.interp(
                         [0.05, 0.5, 0.95], np.maximum.accumulate(cdf), np.linspace(lo, hi, len(cdf))

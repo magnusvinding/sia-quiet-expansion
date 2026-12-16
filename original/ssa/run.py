@@ -23,6 +23,7 @@ from scipy.stats import qmc
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from analysis.common import LN10, MAIN, PRIORS, Q_PRIORS, ROOT, SOFT_NORM, compile_sampler, executable_path
+from analysis.paths import is_protected
 from model import geometry
 from model.shapes import BY_KEY, raw
 
@@ -250,9 +251,16 @@ def summarize(work, results, key, speed_mode):
     return rows
 
 
+def output_path(path):
+    if is_protected(path):
+        raise ValueError(f"Choose an output path outside bundled sources and results: {path}")
+    return path
+
+
 @contextmanager
 def output_file(path):
     """Replace the requested output only after the complete file has been written."""
+    output_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="",
                                          dir=path.parent, delete=False)
@@ -274,6 +282,10 @@ def main():
     parser.add_argument("--speeds", nargs="+", choices=SPEED_MODES, default=SPEED_MODES)
     parser.add_argument("--output", type=Path, default=ROOT / "fresh/ssa/results.csv")
     args = parser.parse_args()
+    try:
+        output_path(args.output)
+    except ValueError as error:
+        parser.error(str(error))
     if args.batches < 2:
         parser.error("at least two independent batches are needed for numerical errors")
     if args.workers < 1 or not 1 <= args.power <= 52:

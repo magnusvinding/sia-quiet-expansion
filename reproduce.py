@@ -107,7 +107,7 @@ def main() -> None:
     try:
         verify.verify(out, spatial_replays=compared, report_dir=reports)
     except (ValueError, OSError) as error:
-        cli.error(str(error))
+        raise SystemExit(str(error)) from None
     if figures is not None:
         plots.render(out, figures)
     print("Finished. Reports in", reports, flush=True)

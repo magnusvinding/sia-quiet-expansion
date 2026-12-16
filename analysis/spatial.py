@@ -241,6 +241,17 @@ def replay_main(reference: Path, scratch: Path) -> tuple[Path, int]:
     return scratch, len(MAIN)
 
 
+def check_histograms(hist: np.ndarray, bins: int, shape: str) -> None:
+    """Signed correction bins are valid, but each conditional CDF needs positive total mass."""
+    if (
+        hist.shape != (len(PRIORS), len(FIELDS), bins)
+        or hist.dtype.kind != "f"
+        or not np.isfinite(hist).all()
+        or not (hist.sum(axis=-1) > 0).all()
+    ):
+        raise ValueError(f"{shape}.npz: invalid territory histograms")
+
+
 def summarize(cache: Path, output: Path) -> None:
     """Combine independent batches into the speed comparisons and spatial posterior estimates."""
     outcomes: list[tuple[str, str, str, str, int, float]] = []
@@ -253,12 +264,22 @@ def summarize(cache: Path, output: Path) -> None:
                 raise ValueError(f"{shape}.npz: missing speed samples for {', '.join(sorted(missing))}")
             if extra := saved - set(modes):
                 raise ValueError(f"{shape}.npz: unexpected speed samples for {', '.join(sorted(extra))}")
-            batches = int(data["batches"].item())
-            hist = data["hist"]
+            count = data["batches"]
+            if count.shape != () or count.dtype.kind not in "iu" or count.item() < 1:
+                raise ValueError(f"{shape}.npz: invalid batch count")
+            batches = int(count.item())
+            hist, joint = data["hist"], data["qv"]
+            check_histograms(hist, BINS, shape)
+            if (
+                joint.shape != (batches, len(PRIORS), 10, len(Q_EDGES) - 1)
+                or joint.dtype.kind != "f"
+                or not np.isfinite(joint).all()
+            ):
+                raise ValueError(f"{shape}.npz: invalid joint speed and quiet-fraction weights")
             for mode in modes:
                 moments = data["moments_" + mode]
                 if (
-                    batches < 1
+                    moments.dtype.kind != "f"
                     or moments.shape != (batches, len(PRIORS), 6)
                     or not np.isfinite(moments).all()
                 ):
@@ -294,7 +315,7 @@ def summarize(cache: Path, output: Path) -> None:
                             outcomes.extend(
                                 (*label, figure, i, 100 * n / den) for i, n in enumerate(numerators, 1)
                             )
-                        weights = fraction * data["qv"][:, j].mean(axis=0)
+                        weights = fraction * joint[:, j].mean(axis=0)
                         atom = (1 - fraction) * z / 10
                         for vi, row in enumerate(weights):
                             qv.append((*label, vi / 10, (vi + 1) / 10, True, 0, 0, 100 * atom / den))
@@ -337,8 +358,10 @@ if __name__ == "__main__":
     p.add_argument("--workers", type=int, default=4)
     ns = p.parse_args()
     if ns.simulate:
-        if min(ns.batches, ns.power, ns.workers) < 1:
-            p.error("Batches, power and workers must be positive.")
+        if min(ns.batches, ns.workers) < 1:
+            p.error("Batches and workers must be positive.")
+        if not 1 <= ns.power <= SOBOL_BITS:
+            p.error(f"Power must be between 1 and {SOBOL_BITS}.")
         cache = simulation_cache(p, ns.cache, (s + ".npz" for s in ns.shapes))
         simulate(cache, ns.shapes, ns.batches, ns.power, ns.workers)
     else:

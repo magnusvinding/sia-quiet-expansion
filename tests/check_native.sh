@@ -38,6 +38,8 @@ exec "$BASE_CXX" "$@" -O1 -g -fno-omit-frame-pointer -fno-pie -no-pie \
 DRIVER
 chmod +x "$work/cxx"
 export CXX="$work/cxx" ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+"$CXX" "${warnings[@]}" -std=c++20 -DNDEBUG tests/grid_contract.cpp -o "$work/grid_contract_sanitized"
+(cd "$work"; printf old > previous.bin; ./grid_contract_sanitized)
 python analysis/spatial.py --simulate --cache "$work/spatial" --shapes hanson --batches 2 --power 8 --workers 1
 python original/ssa/run.py --shapes hanson --speeds uniform --batches 2 --power 9 --workers 2 \
     --output "$work/ssa.csv"

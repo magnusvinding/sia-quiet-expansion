@@ -1,5 +1,6 @@
 """Identify and resume Cook and Olson batches only when their inputs match."""
 
+import csv
 import hashlib
 import json
 import os
@@ -19,6 +20,31 @@ OLSON_STRATA = {
     )
     for n in range(start, stop)
 }
+
+
+def read_cook_shell(stream, half):
+    """Check one shell half against the native sampler's fixed-count schedule before pooling."""
+    rows = csv.reader(stream)
+    if next(rows, []) != ["N", "K", "histories", "batch"]:
+        raise ValueError(f"Invalid Cook shell header for batch {half}")
+    expected = {n: reps for start, stop, reps in
+                ((2, 13, 30000), (13, 33, 10000), (33, 65, 4400), (65, 111, 1600), (111, 209, 400))
+                for n in range(start, stop)}
+    remaining = expected.copy()
+    seen = set()
+    result = []
+    for row in rows:
+        n, k, count, batch = map(int, row)
+        if (n not in expected or not 1 <= k <= n or not 0 < count <= remaining[n]
+                or batch != half or (n, k) in seen):
+            raise ValueError(f"Invalid Cook shell histogram at N={n}, K={k}, batch {half}")
+        seen.add((n, k))
+        remaining[n] -= count
+        result.append((n, k, count, batch))
+    for n, missing in remaining.items():
+        if missing:
+            raise ValueError(f"Incomplete Cook shell batch {half} at N={n}: missing {missing} histories")
+    return np.array(result, dtype=np.int64)
 
 
 def check_olson_strata(rows):

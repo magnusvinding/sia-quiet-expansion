@@ -296,6 +296,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=s.ROOT / "fresh/ssa/validation.json")
     args = parser.parse_args()
+    try:
+        s.output_path(args.output)
+    except ValueError as error:
+        parser.error(str(error))
     with tempfile.TemporaryDirectory(prefix="quiet-ssa-check-") as directory:
         checks = validate(Path(directory))
     report = json.dumps(checks, indent=2)

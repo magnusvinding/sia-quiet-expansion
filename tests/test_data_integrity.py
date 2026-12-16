@@ -205,6 +205,19 @@ class DataIntegrityTests(unittest.TestCase):
                     changed.to_csv(self.work / "quantile_jobs.csv", index=False)
                     history_inputs.read_jobs(self.work, g)
 
+    def test_cook_shell_validates_each_batch_before_pooling(self):
+        import io
+        import zipfile
+
+        from original.grid_batches import read_cook_shell
+
+        with zipfile.ZipFile(ROOT / "original/cook_grid/histories.zip") as archive:
+            rows = archive.read("runs/shell_1.csv").decode("utf-8").splitlines(keepends=True)
+        self.assertEqual(read_cook_shell(rows, 1)[:, 0].max(), 208)
+        for changed in (rows[:-1], [*rows, rows[-1]], [rows[0], rows[1].replace(",1\n", ",0\n"), *rows[2:]]):
+            with self.assertRaisesRegex(ValueError, "Cook shell"):
+                read_cook_shell(io.StringIO("".join(changed)), 1)
+
     def test_manifest_and_publication_failure(self):
         source = ROOT / "data/full/hanson"
         for name in rebuild_full.CACHE_FILES:
@@ -214,6 +227,16 @@ class DataIntegrityTests(unittest.TestCase):
             format=1, shape="hanson", sha256=files, batch_seeds=[{}] * 32, direct_batches=32, direct_power=4
         )
         metadata = self.work / rebuild_full.MANIFEST
+        for invalid in (
+            [],
+            {},
+            {**manifest, "batch_seeds": None},
+            {**manifest, "direct_batches": True},
+            {key: value for key, value in manifest.items() if key != "sha256"},
+        ):
+            metadata.write_text(json.dumps(invalid), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                rebuild_full.check_cache(self.work, "hanson")
         metadata.write_text(json.dumps(dict(manifest, direct_power=1000)), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "power"):
             rebuild_full.check_cache(self.work, "hanson")
@@ -365,7 +388,11 @@ class DataIntegrityTests(unittest.TestCase):
         path = staged / "fixed_count_histories.csv"
         data = pd.read_csv(path)
         for n in (2, 70, 207):
-            with self.subTest(n=n), patch.object(fixed, "ROOT", self.work):
+            with (
+                self.subTest(n=n),
+                patch.object(fixed, "ROOT", self.work),
+                patch.object(fixed, "MAIN", ("olson",)),
+            ):
                 data[data.potential_N != n].to_csv(path, index=False)
                 with self.assertRaisesRegex(ValueError, f"Olson stratum N={n}:"):
                     fixed.summarize(self.work / "out")

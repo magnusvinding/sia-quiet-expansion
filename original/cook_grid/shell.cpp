@@ -14,11 +14,11 @@ using std::vector;
 int main(int argc, char** argv) try {
     if (argc != 4) return 2;
     Lookup lookup;
-    Random rng(std::stoull(argv[1]));
-    const int batch = std::stoi(argv[2]);
-    std::ofstream out(argv[3]);
-    if (!out) { std::cerr << "Cannot open output " << argv[3] << "\n"; return 2; }
-    out << "N,K,histories,batch\n";
+    Random rng(sia::cli_integer<std::uint64_t>(argv[1]));
+    const int batch = sia::cli_integer<int>(argv[2]);
+    if (batch != 0 && batch != 1) return 2;
+    sia::SampleOutput out(sia::cli_path(argc, argv, 3));
+    out.write_text("N,K,histories,batch\n");
     for (int n = 2; n <= 208; ++n) {
         int repeats = n <= 12 ? 30000 : n <= 32 ? 10000 : n <= 64 ? 4400 : n <= 110 ? 1600 : 400;
         vector<int> hist(n+1);
@@ -35,10 +35,13 @@ int main(int argc, char** argv) try {
             if (status >= 0) return 3;
             ++hist[-1-status];
         }
-        for (int k=1;k<=n;++k) if(hist[k]) out << n << ',' << k << ',' << hist[k] << ',' << batch << '\n';
+        for (int k = 1; k <= n; ++k)
+            if (hist[k])
+                out.write_text(std::to_string(n) + "," + std::to_string(k) + "," +
+                               std::to_string(hist[k]) + "," + std::to_string(batch) + "\n");
     }
-    out.close();
-    return out ? 0 : 2;
+    out.commit();
+    return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     return 2;

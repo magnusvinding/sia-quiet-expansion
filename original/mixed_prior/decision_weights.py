@@ -184,6 +184,8 @@ def main():
     else:
         if args.workers<1 or args.batches<2:
             parser.error("Use at least one worker and two batches.")
+        if not 1 <= args.power <= SOBOL_BITS:
+            parser.error(f"Power must be between 1 and {SOBOL_BITS}.")
         args.out.mkdir(parents=True, exist_ok=True)
         requested = os.environ.get("CXX")
         candidates = (requested,) if requested else ("g++", "clang++", "c++")

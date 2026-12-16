@@ -33,8 +33,12 @@ static int cmp(const void *a, const void *b) {
 }
 int cone_mc(int dim, int nreal, const int *N, uint64_t seed, int ncdf, const double *uinv, double u0,
             double v, int *Kout) {
-    if ((dim != 2 && dim != 3) || nreal < 0 || ncdf < 2)
+    if ((dim != 2 && dim != 3) || nreal < 0 || ncdf < 2 || !uinv || !isfinite(u0) ||
+        !(v >= 0 && v <= 1) || (nreal > 0 && (!N || !Kout)))
         return -1;
+    for (int i = 0; i < ncdf; ++i)
+        if (!isfinite(uinv[i]) || uinv[i] > u0 || (i > 0 && uinv[i] < uinv[i - 1]))
+            return -1;
     uint64_t state[2];
     seedrng(state, seed);
     int maxN = 0;

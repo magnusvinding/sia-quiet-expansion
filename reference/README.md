@@ -18,14 +18,14 @@ The historical exports retain their field names and units. In the mixed-prior ex
 
 ## What the verifier checks
 
-`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 11,013 numerical comparisons by purpose.
+`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 11,179 numerical comparisons by purpose.
 
 | Purpose | Values checked |
 | --- | ---: |
 | Reproduce archived values or runs with the original seeds | 3,529 |
 | Reconstruct individual fixed-speed joint cells | 5,744 |
-| Check consistency across tables or integration methods | 850 |
-| Test analytic bounds, identities and normalization | 634 |
+| Check consistency across tables or integration methods | 922 |
+| Test analytic bounds, identities and normalization | 728 |
 | Compare independent estimators | 256 |
 
 Verification checks the [columns and data types](../analysis/table_columns.json), row counts and unique keys in all [51 scientific CSVs](../analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
@@ -44,7 +44,7 @@ The tests cover the point-mass example, all five Appendix B rows and the cosmolo
 
 ### Fixed-speed tables
 
-The joint-cell checks reconstruct 2,328 reported q–μ entries and 2,640 q–intrinsic non-expansion entries from their parameter intervals and launch kernels. They also compare all 776 reported Cook entries from the separate 24-point integration with the 32-point calculation. Both integrations share the launch histories. For each shape and positive q bin, the verifier checks the [Jensen lower bound](../CALCULATIONS.md#fixed-speed-integration) across all abundance integration points.
+The joint-cell checks reconstruct 2,328 reported q–μ entries and 2,640 q–intrinsic non-expansion entries from their parameter intervals and launch kernels. They also compare all 776 reported Cook entries from the separate 24-point integration with the 32-point calculation. Both integrations share the launch histories. For each shape and positive q bin, the verifier checks the [Jensen lower bound and both upper bounds](../CALCULATIONS.md#fixed-speed-integration) across all abundance integration points. For each of the 64 joint speed and quiet-fraction panels, it checks the total probability and recovers the high-quiet-fraction marginal. The historical Hanson half-speed comparison replays its original grid integration. The current benchmark uses the fixed-count calculation described above.
 
 In the [fixed-speed joint table](../replication_results/fixed_q_mu_joint.csv) and [separate Cook export](../replication_results/cook_p1_joint.csv), a blank value with `unresolved=True` marks a bin vulnerable to rare unsampled launch histories or the numerical floor used for interpolation. See [fixed-speed integration](../CALCULATIONS.md#fixed-speed-integration) for the reporting thresholds and [rare-launch bounds](../CALCULATIONS.md#rare-launch-bounds) for the first positive q bin.
 

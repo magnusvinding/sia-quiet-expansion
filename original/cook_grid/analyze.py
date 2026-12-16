@@ -25,6 +25,12 @@ try:
 finally:
     sys.path.pop(0)
 
+sys.path.insert(0, str(here if (here / "grid_batches.py").is_file() else here.parent))
+try:
+    from grid_batches import read_cook_shell
+finally:
+    sys.path.pop(0)
+
 OUT=Path('results')
 GRID=np.loadtxt('grid.txt', encoding='utf-8')
 X=GRID[:,1]; MUS=GRID[:,2]; MEAN=GRID[:,3]
@@ -49,7 +55,8 @@ def samples(mode,ix,half):
 def hist_fixed(half, single):
     shell=np.zeros((209,209))
     for b in ([0,1] if half is None else [half]):
-        z=np.loadtxt(f'runs/shell_{b}.csv',delimiter=',',skiprows=1,dtype=int)
+        with open(f'runs/shell_{b}.csv', newline='', encoding='utf-8') as stream:
+            z=read_cook_shell(stream,b)
         np.add.at(shell,(z[:,0],z[:,1]),z[:,2])
     # Axes are potential count N, accepted count K, and reached indicator J.
     prob=np.zeros((209,209,2))
@@ -258,7 +265,6 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     # CDF separately as a closure check.
     def approx(y):return PchipInterpolator(grid,np.log(np.maximum(1e-300,y)),axis=0)
     fractions=approx(n[:,:-2]/n[:,[-2]]); total=approx(n[:,-2])
-    low=approx(n[:,-1]/n[:,-2])
     # Factor out the exactly known probability of an unreached location.
     valid=X<=2.25
     mf=mask&valid
@@ -284,9 +290,6 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     frac = np.exp(fractions(high_y))
     frac /= frac.sum(axis=1)[:, None]
     integrals[~direct] = np.exp(total(high_y))[:, None] * frac
-    low_fraction = np.empty_like(mu)
-    low_fraction[direct] = mixed[:, -1] / mixed[:, -2]
-    low_fraction[~direct] = np.exp(low(high_y))
     unreached = np.empty_like(mu)
     unreached[direct] = pn @ outside_by_count
     unreached[~direct] = np.exp(-mu[~direct] * V**3) * cond(high_y)
@@ -299,7 +302,7 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     for prior,shape in [('Log-uniform',np.ones_like(y)),('Soft cutoff',ndtr(7-y))]:
         wt=dy*shape*mu
         atom=wt*np.exp(-mu); us=wt*bins.sum(axis=1); weight_out=wt*unreached
-        all_u=us.sum(); high_u=(us*(1-low_fraction)).sum();za=atom.sum()
+        all_u=us.sum(); high_u=(wt*bins[:, EDGES[:-1] >= 0.9].sum(axis=1)).sum();za=atom.sum()
         for name,eps in EPS.items():
             norm=(1-eps)*za+eps*all_u
             qi=eps*high_u/norm; inside=eps*(all_u-weight_out.sum())/norm

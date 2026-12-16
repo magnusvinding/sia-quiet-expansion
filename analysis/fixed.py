@@ -1,6 +1,8 @@
 """Integrate the 0.5c launch histories over q, p and the emergence priors."""
 
 import argparse
+import io
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -29,14 +31,15 @@ from .common import (
     prior_tail,
 )
 from .joint_bins import UNRESOLVED_FROM, unresolved_mu_bins
-from .kernel_bounds import bounded_bins, poisson_bins
+from .kernel_bounds import bounded_bins
+from .kernel_bounds import poisson_bins as poisson_bins
 from .paths import clear_reports, output_directory
 
 if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
-    from original.grid_batches import OLSON_STRATA, check_olson_strata
+    from original.grid_batches import OLSON_STRATA, check_olson_strata, read_cook_shell
     from original.hanson_grid.analysis import likelihood_core as hanson
 else:
-    from ..original.grid_batches import OLSON_STRATA, check_olson_strata
+    from ..original.grid_batches import OLSON_STRATA, check_olson_strata, read_cook_shell
     from ..original.hanson_grid.analysis import likelihood_core as hanson
 
 INTERVALS = list(zip(Q_EDGES[:-1], Q_EDGES[1:], strict=True))
@@ -96,18 +99,67 @@ def olson_launch_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
     return direct, diag
 
 
-def poisson_mixture(conditional: np.ndarray, curve: Kernel) -> Kernel:
-    """Use the fixed-count simulations through μ=100 and the grid interpolator above it."""
+def poisson_mixture(conditional: np.ndarray, curve: Kernel, log_cutoff: float = 2.0) -> Kernel:
+    """Use fixed-count histories up to their supported abundance and the grid interpolator above it."""
     counts = np.arange(len(conditional))
 
     def evaluate(y: np.ndarray) -> np.ndarray:
-        lower = y <= 2.0
+        lower = y <= log_cutoff
         result = np.empty((len(y), len(WIDTH)))
         result[lower] = poisson.pmf(counts, 10.0 ** y[lower, None]) @ conditional
         result[~lower] = curve(y[~lower])
         return result
 
     return evaluate
+
+
+def hanson_kernel() -> Kernel:
+    """Mix the two independent fixed-count runs directly through μ=10."""
+    g, _ = history_bins(np.arange(43))
+    conditional = np.zeros_like(g)
+    seeds = (2026111701, 2026111702)
+    for seed in seeds:
+        path = ROOT / "original/hanson_tables" / f"strata_run_{seed}.json"
+        run = json.loads(path.read_text(encoding="utf-8"))
+        if run["seed"] != seed or run["reps"] != 1_000_000 or len(run["hist"]) != len(g):
+            raise ValueError(f"Incomplete Hanson fixed-count run in {path.name}")
+        for n, row in enumerate(run["hist"]):
+            counts = np.asarray(row)
+            if (
+                counts.dtype.kind not in "iu"
+                or counts.shape != (2 * (n + 1),)
+                or (counts < 0).any()
+                or counts.sum() != run["reps"]
+                or (n > 0 and counts[:2].any())
+                or counts[1] != 0
+            ):
+                raise ValueError(f"Invalid Hanson fixed-count histogram for N={n} in {path.name}")
+            conditional[n] += counts.reshape(-1, 2).sum(axis=1) @ g[: n + 1] / (len(seeds) * run["reps"])
+    interpolator = hanson.Integrands()
+
+    def grid(y: np.ndarray) -> np.ndarray:
+        values = interpolator(y)
+        return values[:, :10] * (values[:, 10] / values[:, :10].sum(axis=1))[:, None]
+
+    # Anchor the first interpolated interval to the measured mixture at mu=10.
+    # Fade its log-ratio correction to zero at the next original grid node.
+    direct = poisson.pmf(np.arange(len(g)), 10) @ conditional
+    fitted = grid(np.array([1.0]))[0]
+    next_node = min(y for y in hanson.grid_nodes() if y > 1)
+    log_ratio = np.log(direct / fitted)
+    log_total_ratio = np.log(direct.sum() / fitted.sum())
+
+    def curve(y: np.ndarray) -> np.ndarray:
+        values = grid(y)
+        bridge = y < next_node
+        weight = (next_node - y[bridge]) / (next_node - 1)
+        total = values[bridge].sum(axis=1) * np.exp(weight * log_total_ratio)
+        adjusted = values[bridge] * np.exp(weight[:, None] * log_ratio)
+        values[bridge] = adjusted * (total / adjusted.sum(axis=1))[:, None]
+        return values
+
+    # P(Poisson(10) > 42) < 1e-14, and decreases at smaller abundances.
+    return poisson_mixture(conditional, curve, log_cutoff=1.0)
 
 
 def olson_kernel() -> Kernel:
@@ -180,12 +232,7 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
     histories are sparse or a positive numerical floor affects the result.
     """
     if shape == "hanson":
-        orig = hanson.Integrands()
-
-        def regular(y: np.ndarray, /) -> np.ndarray:
-            values = orig(y)
-            # Normalize bin fractions to the independently controlled full-q integral.
-            return values[:, :10] * (values[:, 10] / values[:, :10].sum(axis=1))[:, None]
+        regular = hanson_kernel()
     elif shape == "cook":
         regular = cook_kernel()
     elif shape == "olson":
@@ -193,20 +240,8 @@ def likelihood(shape: str, *, for_integration: bool = False) -> Kernel:
     else:
         raise ValueError(f"Unknown benchmark shape {shape!r}. Expected one of {MAIN}.")
 
-    # The direct Cook mixture also covers mu below 0.1 when p is integrated out.
-    correction = None
-    if shape != "cook":
-        correction = (regular(np.array([-1.0]))[0] - poisson_bins(np.array([0.1]), Q_EDGES)[0]) / 0.1**2
-
     def evaluate(y: np.ndarray) -> np.ndarray:
-        if correction is None:
-            result = regular(y)
-        else:
-            low = y < -1
-            result = np.empty((len(y), len(WIDTH)))
-            mu = 10.0 ** y[low]
-            result[low] = poisson_bins(mu, Q_EDGES) + mu[:, None] ** 2 * correction
-            result[~low] = regular(y[~low])
+        result = regular(y)
         mu = 10.0**y
         result = bounded_bins(result, mu, launch_geometry(shape, mu)[1], Q_EDGES)
         if not for_integration:
@@ -246,10 +281,12 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
         shells = []
         with history_archive(ROOT / "original/cook_grid") as archive:
             for i in (0, 1):
-                with archive.open(f"runs/shell_{i}.csv") as stream:
-                    shells.append(pd.read_csv(stream))
-        counts = pd.concat(shells)
-        tables = counts.rename(columns={"N": "n", "K": "k", "histories": "count"})
+                with (
+                    archive.open(f"runs/shell_{i}.csv") as raw,
+                    io.TextIOWrapper(raw, encoding="utf-8", newline="") as stream,
+                ):
+                    shells.append(read_cook_shell(stream, i))
+        tables = pd.DataFrame(np.vstack(shells), columns=["n", "k", "count", "batch"])
         fn = [np.array([1.0, 0.1]), np.array([0.5, 0.095])]
         for n, tab in tables.groupby("n"):
             if not (n == len(fn)):
@@ -284,11 +321,13 @@ def outside_q_integrals(shape: str, y: np.ndarray) -> np.ndarray:
         ]
     else:
         raise ValueError(f"Unknown benchmark shape {shape!r}. Expected one of {MAIN}.")
-    for m, k, j, n in histories:
+    for m, k, j, frequency in histories:
         use = (j == 0) & (k > 0)
         if np.any(use):
             grid.append(np.log10(m))
-            conditional.append([np.average(hanson.g(k[use], a, 1.0), weights=n[use]) for a in (0.0, 0.9)])
+            conditional.append(
+                [np.average(hanson.g(k[use], a, 1.0), weights=frequency[use]) for a in (0.0, 0.9)]
+            )
     cond = np.exp(PchipInterpolator(grid, np.log(conditional), axis=0)(np.clip(y, grid[0], grid[-1])))
     low = y < grid[0]
     first = np.array([0.5, 0.095])
