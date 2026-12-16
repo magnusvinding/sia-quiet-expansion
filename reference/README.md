@@ -45,7 +45,7 @@ For the [joint speed and quiet-fraction estimates](../SIMULATIONS.md#reading-the
 
 For a separate [forward simulation](../original/ssa/README.md#independent-checks-and-supplementary-runs), run `python original/ssa/validate.py` with a C++17 compiler available. For Hanson, Olson and Cook it generates every potential launch and compares SIA and same-date SSA estimates with the main spatial sampler over μ ≤ 30. At μ = 1,000 and 100,000 it also checks the mean launch count and the empty-sky probability averaged over uniform *q* at speed 0.5*c*.
 
-The tests cover the point-mass example, all five Appendix B rows and the cosmological-constant interval and figure. CI also renders and checks all 20 figures from `reproduce.py`. The Windows job runs the full replay with Python UTF-8 mode disabled and verifies the bundled results. It also checks native samplers on small inputs, tests replacement of spatial samples and renders a three-shape surface. The [small-q check](../OCCUPANCY.md#extended-runs-at-high-abundance) compares two extrapolations with simulations extending to q = 0.0001 at μ = 10,000.
+The tests cover the point-mass example, all five Appendix B rows and the cosmological-constant interval and figure. CI also renders and checks all 22 figures from `reproduce.py`. The Windows job runs the full replay with Python UTF-8 mode disabled and verifies the bundled results. It also checks native samplers on small inputs, tests replacement of spatial samples and renders a three-shape surface. The [small-q check](../OCCUPANCY.md#extended-runs-at-high-abundance) compares two extrapolations with simulations extending to q = 0.0001 at μ = 10,000.
 
 ### Fixed-speed tables
 

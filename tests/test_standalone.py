@@ -318,6 +318,44 @@ class StandaloneTests(unittest.TestCase):
                         drawn.append((round(y + dy / 2), round(x + dx / 2), height))
                     self.assertCountEqual(drawn, [(y, x, heights[y, x]) for y, x in np.argwhere(heights > 0)])
 
+    def test_emergence_shapes_use_the_three_main_rates_and_common_today(self):
+        plt = load_pyplot()
+        from analysis.emergence_figures import emergence_shapes
+
+        source = ROOT / "replication_results"
+        fig = plt.figure()
+        self.addCleanup(plt.close, fig)
+        emergence_shapes(fig, source)
+        ax = fig.axes[0]
+        rates = pd.read_csv(source / "emergence_shapes.csv")
+        today = pd.read_csv(source / "shape_constants.csv").today_Gyr.unique().item()
+        np.testing.assert_allclose(ax.collections[0].get_offsets(), [[today, 1]])
+        lines, labels = ax.get_legend_handles_labels()
+        self.assertEqual(labels, ["Cook’s shape", "Olson’s shape", "Hanson et al.’s shape"])
+        for line, shape in zip(lines, ("cook", "olson", "hanson"), strict=True):
+            rows = rates[(rates["shape"] == shape) & (rates.time_Gyr <= 15)]
+            np.testing.assert_array_equal(line.get_xdata(), rows.time_Gyr)
+            np.testing.assert_array_equal(line.get_ydata(), rows.emergence_rate_relative_to_today)
+
+    def test_soft_cutoff_plot_integrates_to_the_displayed_prior_masses(self):
+        plt = load_pyplot()
+        from analysis.emergence_figures import soft_cutoff_prior
+
+        source = ROOT / "replication_results"
+        fig = plt.figure()
+        self.addCleanup(plt.close, fig)
+        soft_cutoff_prior(fig, source)
+        x, y = fig.axes[0].lines[0].get_data()
+        bins = pd.read_csv(source / "emergence_prior_bins.csv")
+        masses = bins[bins.mu_prior == "Soft cutoff"].sort_values("log10_mu_lower").prior_percent
+        for k, mass in enumerate(masses, start=-1):
+            interval = (x >= k) & (x <= k + 1)
+            self.assertAlmostEqual(np.trapezoid(y[interval], x[interval]), mass, delta=0.00005)
+        labels = [t.get_text() for t in fig.texts if "%" in t.get_text()]
+        self.assertEqual(
+            labels, ["12.50% (per tenfold interval)", "12.40%", "11.57%", "8.56%", "3.95%", "0.94%", "0.10%"]
+        )
+
     def test_decision_date_plot_matches_all_points_and_labels(self):
         from analysis.plots import decision_dates
 
