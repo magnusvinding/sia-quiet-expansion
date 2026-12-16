@@ -49,6 +49,6 @@
   "speed_above_half": {"shape": "text", "mu0_prior": "text", "q_prior": "text", "posterior_percent": "number"},
   "speed_comparison": {"shape": "text", "mu0_prior": "text", "q_prior": "text", "speed": "text", "q_ge_90_percent": "number"},
   "speed_estimators": {"shape": "text", "mu0_prior": "text", "q_prior": "text", "speed": "text", "q_ge_90_percent_primary": "number", "q_ge_90_percent_spatial": "number", "primary_source": "text", "separate_estimate": "boolean", "difference_percentage_points": "number"},
-  "speed_q_joint": {"shape": "text", "mu0_prior": "text", "q_prior": "text", "v_lower": "number", "v_upper": "number", "q_atom": "boolean", "q_lower": "number", "q_upper": "number", "posterior_percent": "number"},
+  "speed_q_joint": {"shape": "text", "mu0_prior": "text", "q_prior": "text", "v_lower": "number", "v_upper": "number", "q_atom": "boolean", "q_lower": "number", "q_upper": "number", "posterior_percent": "number", "mc_se_percentage_points": "number", "exceeds_evidence_bound": "boolean"},
   "ssa_comparison": {"q_prior": "text", "prior_q_ge_90_pct": "number", "shape": "text", "ssa_q_ge_90_pct": "number", "sia_q_ge_90_pct": "number", "ssa_inside_quiet_pct": "number", "sia_inside_quiet_pct": "number"}
 }

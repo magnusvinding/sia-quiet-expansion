@@ -18,14 +18,14 @@ The historical exports retain their field names and units. In the mixed-prior ex
 
 ## What the verifier checks
 
-`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 14,452 numerical comparisons by purpose.
+`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 35,684 numerical comparisons by purpose.
 
 | Purpose | Values checked |
 | --- | ---: |
-| Reproduce archived values or runs with the original seeds | 3,529 |
+| Reproduce archived values or runs with the original seeds | 24,649 |
 | Reconstruct individual fixed-speed joint cells | 5,744 |
 | Check consistency across tables or integration methods | 2,146 |
-| Test analytic bounds, identities and normalization | 2,777 |
+| Test analytic bounds, identities and normalization | 2,889 |
 | Compare independent estimators | 256 |
 
 Verification checks the [columns and data types](../analysis/table_columns.json), row counts and unique keys in all [52 scientific CSVs](../analysis/scientific_outputs.txt). The numerical checks cover selected quantities, including headline probabilities, the four paths to empty skies, all 96 speed estimates and all 144 conditional percentiles.
@@ -38,7 +38,9 @@ The verifier checks both front speeds from 5 Gyr to the present by integrating 1
 
 The [evidence checks](../analysis/evidence_checks.py) recompute absolute planetary frequencies and the intrinsic-only posterior by separate integrals. They also [bound the odds boost for quiet expansion](../CALCULATIONS.md#checking-the-odds-boost) from expected launch counts alone. The verifier checks the matched-fraction comparison against the archived quiet weights and a separate integral for intrinsic non-expansion. It tests all 192 conditional territory percentiles against their spatial histograms.
 
-In each of 112 outcome panels, the probability of being inside quiet territory must equal the sum of two probabilities. We either live inside and would never have expanded, or live inside and were prevented from expanding. Exchanging two bars can preserve the panel total while violating this identity.
+In each of 112 outcome panels, the probability of being inside quiet territory must equal the sum of two probabilities. We either live inside and would never have expanded, or live inside and were prevented from expanding. The verifier also checks the split between the last two explanations. Given that no one launched, the probability of there being no other civilization is E[μ₀ exp(−μ₀)] / E[1 − exp(−μ₀)] under uniform p. This depends only on the abundance prior. Swapping the two explanations preserves the panel total but violates this identity.
+
+For the [joint speed and quiet-fraction estimates](../SIMULATIONS.md#reading-the-joint-speed-and-quiet-fraction-estimates), the verifier checks the total and the high-q marginal of each of the 64 panels. It also recomputes all 7,040 probabilities, standard errors and bound flags from the saved cells, using their sum for normalization. These 21,120 comparisons use the same draws as the estimates, so they check the calculation without independently measuring its accuracy.
 
 For a separate [forward simulation](../original/ssa/README.md#independent-checks-and-supplementary-runs), run `python original/ssa/validate.py` with a C++17 compiler available. For Hanson, Olson and Cook it generates every potential launch and compares SIA and same-date SSA estimates with the main spatial sampler over μ ≤ 30. At μ = 1,000 and 100,000 it also checks the mean launch count and the empty-sky probability averaged over uniform *q* at speed 0.5*c*.
 
@@ -46,7 +48,7 @@ The tests cover the point-mass example, all five Appendix B rows and the cosmolo
 
 ### Fixed-speed tables
 
-The joint-cell checks reconstruct 2,328 reported q–μ entries and 2,640 q–intrinsic non-expansion entries from their parameter intervals and launch kernels. They also compare all 776 reported Cook entries from the separate 24-point integration with the 32-point calculation. Both integrations share the launch histories. For each shape and positive q bin, the verifier checks the [Jensen lower bound and both upper bounds](../CALCULATIONS.md#fixed-speed-integration) across all abundance integration points. For each of the 64 joint speed and quiet-fraction panels, it checks the total probability and recovers the high-quiet-fraction marginal. The historical Hanson half-speed comparison replays its original grid integration. The current benchmark uses the fixed-count calculation described above.
+The joint-cell checks reconstruct 2,328 reported q–μ entries and 2,640 q–intrinsic non-expansion entries from their parameter intervals and launch kernels. They also compare all 776 reported Cook entries from the separate 24-point integration with the 32-point calculation. Both integrations share the launch histories. For each shape and positive q bin, the verifier checks the [Jensen lower bound and both upper bounds](../CALCULATIONS.md#fixed-speed-integration) across all abundance integration points. The historical Hanson half-speed comparison replays its original grid integration. The current benchmark uses the fixed-count calculation described above.
 
 In the [fixed-speed joint table](../replication_results/fixed_q_mu_joint.csv) and [separate Cook export](../replication_results/cook_p1_joint.csv), a blank value with `unresolved=True` marks a bin vulnerable to rare unsampled launch histories or the numerical floor used for interpolation. See [fixed-speed integration](../CALCULATIONS.md#fixed-speed-integration) for the reporting thresholds and [rare-launch bounds](../CALCULATIONS.md#rare-launch-bounds) for the first positive q bin.
 

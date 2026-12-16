@@ -64,6 +64,15 @@ The first command repeats the original eight-shape median run with 64 scrambles,
 
 The model geometry is computed in [model/geometry.py](model/geometry.py). The importance sampler in [model/spatial.hpp](model/spatial.hpp) uses causal first arrivals, importance weights, analytic void terms and geometry lookups. The low-abundance launch-count simulators in the benchmark directories provide separate checks. Files under `data/spatial/` and `data/eight_shapes/` contain the retained per-scramble moments and binned weights used by the short replay.
 
+### Reading the joint speed and quiet-fraction estimates
+
+The [supplementary eight-shape table](replication_results/speed_q_joint.csv) reports raw Monte Carlo estimates. In the narrowest bins near q = 1, a few draws can dominate a cell. Use the [speed comparison](replication_results/speed_comparison.csv) for the total probability of q ≥ 0.9. The [Hanson figure](#hanson-joint-posteriors) uses a separate integration.
+
+- `mc_se_percentage_points` estimates sampling error by leaving out one of the 32 independent scrambles at a time. Each omission changes both the cell weight and the total used to normalize it. The q = 0 atom has an exact weight, but its normalized probability can still vary. A standalone run with one scramble leaves this column blank.
+- `exceeds_evidence_bound` flags a cell whose estimated weight before normalization exceeds the model's upper bound. With continuous prior mass ε, bin width Δq and speed width 0.1, the weight is at most 0.1 ε Δq E[μ₀] because the probability of empty skies cannot exceed one. The flag allows a relative rounding tolerance of 10⁻¹⁰ and excludes the separate atom.
+
+Treat flagged cells as unresolved. For example, the Olson run with log-uniform μ₀ and uniform q flags the bin from 0.8c to 0.9c and q ≥ 0.9999999. Its estimate is 0.0450% with a standard error of 0.0072 percentage points. The table keeps these estimates so that summing cells recovers the original marginals. Check the standard errors even for unflagged cells.
+
 ## Full observer-conditioned results
 
 To rebuild the three `*_conditional_full.csv` files from the included runs, use `python reproduce.py`. For panels 1, 4, 5, 6, 7 and 8, the [exporter](analysis/rebuild_full.py) reads the 5th, 50th and 95th percentiles saved in each run’s `summary.npz` ([Hanson](data/full/hanson/), [Olson](data/full/olson/), [Cook](original/full_posterior/)). As in the [original export](original/full_posterior/export_results.py), only panels 2 and 3 use the second-stage estimates from realized histories. Verification checks 108 percentiles against the stored values and recomputes the other 36 from the realized launch histories. These checks cover all eight panels for each shape and both abundance priors.

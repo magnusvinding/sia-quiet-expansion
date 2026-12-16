@@ -12,7 +12,18 @@ import pandas as pd
 from scipy.integrate import quad
 from scipy.special import gammainc
 
-from .common import LN10, MAIN, PRIORS, Q_EDGES, Q_PRIORS, ROOT, SHAPES, prior_density, prior_tail
+from .common import (
+    LN10,
+    MAIN,
+    PRIORS,
+    Q_EDGES,
+    Q_PRIORS,
+    ROOT,
+    SHAPES,
+    exact_evidence,
+    prior_density,
+    prior_tail,
+)
 from .essay_examples import calculate as calculate_examples
 from .evidence_checks import check_evidence, check_front_distances, check_matched_fractions
 from .joint_bins import Q_BINS, cook_panel
@@ -582,6 +593,53 @@ def check_marginals(result: Result, check: Check) -> None:
         )
 
 
+def check_speed_cells(result: Result, check: Check) -> None:
+    """Reconstruct cell probabilities and paired errors using only the archived speed bins."""
+    from .spatial import sample_archive, speed_bin_limits
+
+    keys = ["shape", "mu0_prior", "q_prior", "v_lower", "q_atom", "q_lower"]
+    table = result("speed_q_joint").set_index(keys)
+    labels = []
+    estimates, errors, flags = [], [], []
+    for shape in SHAPES:
+        with sample_archive(ROOT / "data/spatial" / (shape + ".npz"), "spatial") as samples:
+            joint = samples["qv"]
+        n = len(joint)
+        for j, prior in enumerate(PRIORS):
+            z, _, _ = exact_evidence(prior)
+            for qp, fraction in Q_PRIORS.items():
+                # Sum over the exhaustive grid instead of using the separate evidence moment.
+                cells = np.empty((n, 10, len(Q_BINS)))
+                cells[:, :, 0] = (1 - fraction) * z / 10
+                cells[:, :, 1:] = fraction * joint[:, j]
+                total = cells.sum(axis=0)
+                estimates.append(100 * total / total.sum())
+                omitted = total - cells
+                ratios = 100 * omitted / omitted.sum(axis=(1, 2), keepdims=True)
+                deviations = ratios - ratios.mean(axis=0)
+                errors.append(np.sqrt((n - 1) / n * (deviations**2).sum(axis=0)))
+                ceiling = np.r_[np.inf, fraction * speed_bin_limits(prior)]
+                flags.append(total / n > ceiling * (1 + 1e-10))
+                labels.extend(
+                    (shape, prior, qp, i / 10, atom, lo) for i in range(10) for atom, lo, _ in Q_BINS
+                )
+    aligned = table.reindex(labels)
+    for field, values, tol, unit in (
+        ("posterior_percent", estimates, 1e-10, "percentage points"),
+        ("mc_se_percentage_points", errors, 1e-10, "percentage points"),
+        ("exceeds_evidence_bound", flags, 0, "indicator"),
+    ):
+        check(
+            "speed_q_joint." + field + " vs spatial samples",
+            aligned[field],
+            np.asarray(values).ravel(),
+            tol,
+            unit,
+            "original seeds",
+            labels,
+        )
+
+
 def check_spatial_quantiles(result: Result, check: Check) -> None:
     """Evaluate the archived spatial CDFs at the reported conditional territory quantiles."""
     from .spatial import BINS, FIELDS, RANGES, sample_archive
@@ -658,6 +716,7 @@ def numerical_checks(out: Path) -> pd.DataFrame:
 
     ranged = check_probability_ranges(tables, check)
     check_marginals(result, check)
+    check_speed_cells(result, check)
     check_front_distances(result, check)
     check_evidence(result, check)
     check_matched_fractions(result, check)
@@ -1175,6 +1234,12 @@ def check_outcomes(result: Result, check: Check) -> None:
         "percentage points",
         "original speed nodes",
     )
+    # Conditional on no launches, the probability of no other civilization depends
+    # only on the abundance prior. The shared posterior normalizer cancels.
+    no_other_share = {}
+    for prior in PRIORS:
+        no_launch, _, no_other = exact_evidence(prior)
+        no_other_share[prior] = no_other / no_launch
     for name in ("outcomes", "benchmark_outcomes", *(shape + "_full_outcomes" for shape in MAIN)):
         table = result(name)
         panel = table.groupby(["shape", "mu0_prior", "q_prior", "figure"])
@@ -1193,6 +1258,15 @@ def check_outcomes(result: Result, check: Check) -> None:
             1e-10,
             "percentage points",
             "table consistency",
+            cases.index,
+        )
+        check(
+            name + " no other civilization given no launches",
+            cases[first, 4] / (cases[first, 3] + cases[first, 4]),
+            cases.index.get_level_values("mu0_prior").map(no_other_share),
+            1e-10,
+            "probability",
+            "analytic",
             cases.index,
         )
     for name, grp in (

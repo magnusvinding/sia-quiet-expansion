@@ -27,6 +27,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SpatialReplayTests(unittest.TestCase):
+    def test_speed_bin_limits_and_paired_errors(self):
+        from analysis.common import Q_EDGES
+        from analysis.spatial import speed_bin_errors, speed_bin_limits
+
+        # With log-uniform abundance the mean has a closed form.
+        mean = (1e10 - 0.1) / np.log(1e11)
+        np.testing.assert_allclose(speed_bin_limits("Log-uniform"), 0.1 * np.diff(Q_EDGES) * mean, rtol=1e-12)
+        # Common fluctuations cancel exactly if one bin carries all the evidence.
+        evidence = np.array([1.0, 3.0])
+        joint = np.zeros((2, 10, 10))
+        joint[:, 0, 0] = evidence
+        np.testing.assert_array_equal(speed_bin_errors(joint, evidence, 1, 0), 0)
+        # Adding a fixed atom gives normalized atom probabilities of 5% and 2.5% per decile.
+        errors = speed_bin_errors(joint, evidence, 0.5, 0.05)
+        np.testing.assert_allclose(errors[:, 0], 1.25)
+        self.assertAlmostEqual(errors[0, 1], 12.5)
+        self.assertTrue(np.isnan(speed_bin_errors(joint[:1], evidence[:1], 1, 0)).all())
+
     def test_invalid_spatial_draws_fail_before_binning(self):
         rows = np.full((2, 11), 0.5, dtype="<f8")
         geometry = {

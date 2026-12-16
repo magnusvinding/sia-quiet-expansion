@@ -13,7 +13,7 @@ import tempfile
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from functools import partial
+from functools import cache, partial
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -24,6 +24,7 @@ if __name__ == "__main__":
 
 import numpy as np
 import pandas as pd
+from scipy.integrate import quad
 from scipy.stats import qmc
 
 if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/spatial.py
@@ -44,10 +45,12 @@ from .common import (
     exact_evidence,
     executable_path,
     matches_manifest,
+    prior_density,
     prior_tail,
     simulation_cache,
 )
 from .common import geometry as model_geometry
+from .joint_bins import Q_BINS
 from .paths import clear_reports, output_directory
 
 FIELDS = ("stellar_mass_MW", "distance_Mly", "civs_per_MW", "civs_per_quiet_territory")
@@ -252,6 +255,31 @@ def check_histograms(hist: np.ndarray, bins: int, shape: str) -> None:
         raise ValueError(f"{shape}.npz: invalid territory histograms")
 
 
+@cache
+def speed_bin_limits(prior: str) -> np.ndarray:
+    """Upper bounds on continuous uniform-q evidence in one speed decile, before normalization."""
+    mean = quad(lambda x: 10**x * float(prior_density(x, prior)), -1, 10, epsrel=1e-12)[0]
+    # Even if the skies were always empty, the weight could be at most mu0.
+    return mean * np.diff(Q_EDGES) / 10
+
+
+def speed_bin_errors(joint: np.ndarray, evidence: np.ndarray, fraction: float, atom: float) -> np.ndarray:
+    """Paired jackknife SEs in percentage points, with the q=0 atom in column zero."""
+    n = len(evidence)
+    if n == 1:
+        # A standalone one-scramble run has no estimate of between-scramble variation.
+        return np.full((10, len(Q_BINS)), np.nan)
+    # Drop the same scramble from each cell and its normalizer. The atom is exact,
+    # but its normalized probability still varies with the denominator.
+    den = fraction * (evidence.sum() - evidence) / (n - 1) + 10 * atom
+    if (den <= 0).any():
+        raise ValueError("Nonpositive leave-one-out evidence for speed bins")
+    weights = fraction * (joint.sum(axis=0) - joint) / (n - 1)
+    cells = np.concatenate((np.full((n, 10, 1), atom), weights), axis=2)
+    estimates = 100 * cells / den[:, None, None]
+    return estimates.std(axis=0, ddof=1) * (n - 1) / np.sqrt(n)
+
+
 def summarize(cache: Path, output: Path) -> None:
     """Combine independent batches into the speed comparisons and spatial posterior estimates."""
     outcomes: list[tuple[str, str, str, str, int, float]] = []
@@ -315,14 +343,19 @@ def summarize(cache: Path, output: Path) -> None:
                             outcomes.extend(
                                 (*label, figure, i, 100 * n / den) for i, n in enumerate(numerators, 1)
                             )
-                        weights = fraction * joint[:, j].mean(axis=0)
+                        raw = joint[:, j].mean(axis=0)
+                        weights = fraction * raw
                         atom = (1 - fraction) * z / 10
+                        errors = speed_bin_errors(joint[:, j], moments[:, j, 0], fraction, atom)
+                        # Flag sampling excursions without clipping cells or shifting their marginals.
+                        above = raw > speed_bin_limits(prior) * (1 + 1e-10)
                         for vi, row in enumerate(weights):
-                            qv.append((*label, vi / 10, (vi + 1) / 10, True, 0, 0, 100 * atom / den))
-                            qv.extend(
-                                (*label, vi / 10, (vi + 1) / 10, False, lo, hi, 100 * w / den)
-                                for lo, hi, w in zip(Q_EDGES[:-1], Q_EDGES[1:], row, strict=True)
+                            key = (*label, vi / 10, (vi + 1) / 10)
+                            bins = zip(
+                                Q_BINS, np.r_[atom, row], errors[vi], np.r_[False, above[vi]], strict=True
                             )
+                            for interval, w, se, flag in bins:
+                                qv.append((*key, *interval, 100 * w / den, se, flag))
                         speed_tail.append((*label, 100 * (weights[5:].sum() + 5 * atom) / den))
             for j, prior in enumerate(PRIORS):
                 for name, h, (lo, hi) in zip(FIELDS, hist[j], RANGES, strict=True):
@@ -340,7 +373,17 @@ def summarize(cache: Path, output: Path) -> None:
         (
             "speed_q_joint",
             qv,
-            keys + ["v_lower", "v_upper", "q_atom", "q_lower", "q_upper", "posterior_percent"],
+            keys
+            + [
+                "v_lower",
+                "v_upper",
+                "q_atom",
+                "q_lower",
+                "q_upper",
+                "posterior_percent",
+                "mc_se_percentage_points",
+                "exceeds_evidence_bound",
+            ],
         ),
         ("speed_above_half", speed_tail, keys + ["posterior_percent"]),
     ):
