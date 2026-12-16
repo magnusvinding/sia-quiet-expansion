@@ -180,16 +180,23 @@ Run these commands from the repository root. The decision-date scripts write to 
   python run_simulations.py
   python calculate.py
 )
-python original/mixed_prior/decision_weights.py --batches 96 --power 15 --workers 4
 ```
 
 The runner checks the 55-job schedule and validates the counts in every batch and scenario across all 12 files before replacing any histories. The date calculation repeats these checks and writes to `outputs/quiet-expansion-by-date.csv` in the working copy. With `--resampling` it also writes `outputs/numerical-sensitivity.csv`. The original date table stays available for independent comparison.
 
 The [job schedule](original/decision_dates/inputs/jobs.csv) contains 55 whitespace-separated pairs of potential count and base repeats. It was reconstructed from the bundled histograms. Each of 12 batches uses `max(2, ceil(repeats × scale / 12))` histories, with scale 1.5 or 2 depending on the seed. Several base counts give the same rounded totals. The schedule uses the largest compatible integer for each count and reproduces the observed totals at all four speeds. OpenMP can change the order of the rows. Compare histograms after sorting by `n, batch, scenario, k`.
 
-The mixed-prior command writes `batch_moments.npz` and `results.csv` in `original/mixed_prior/outputs/`. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file. The jackknife standard errors require at least two batches per shape.
-
 The date calculation is conditional on the location remaining unreached and the civilization independently launching. The published rows use a uniform speed and a uniform quiet fraction. The alternative-q table instead conditions on the ordinary observer evidence at today’s date. The two scripts retain separate inputs and apply those different conditions explicitly.
+
+### Full-posterior headline probabilities
+
+For [full_headlines.csv](replication_results/full_headlines.csv), `reproduce.py` uses the saved simulation data in `original/mixed_prior/batch_moments.npz` even with `--resimulate-spatial`. To try a different emergence shape, edit the [mixed-prior sampler’s own shape definitions](original/mixed_prior/model/shapes.py) in a working copy and run this command from the repository root.
+
+```sh
+python original/mixed_prior/decision_weights.py --batches 96 --power 15 --workers 4
+```
+
+The command writes the new estimates to `original/mixed_prior/outputs/results.csv` and saves `batch_moments.npz` alongside them. The bundled inputs stay unchanged. Use `--out DIR` to choose another directory. To recalculate the CSV from saved moments, use `--from-moments` for the bundled input or `--from-moments PATH` for a new file. The jackknife standard errors require at least two batches per shape.
 
 ## Extending the Hanson runs to small q
 

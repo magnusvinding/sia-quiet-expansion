@@ -266,18 +266,21 @@ class StandaloneTests(unittest.TestCase):
 
     def test_readme_comparison_matches_three_shapes(self):
         table = pd.read_csv(ROOT / "replication_results/ssa_comparison.csv")
-        lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        table_rows = [
+            tuple(cell.strip() for cell in line[1:-1].split("|"))
+            for line in map(str.strip, readme.splitlines())
+            if line.startswith("|") and line.endswith("|")
+        ]
         for prior, digits in (("Uniform", 1), ("A", 3)):
             rows = table[table.q_prior == prior]
             self.assertCountEqual(rows["shape"], ["hanson", "olson", "cook"])
             self.assertEqual(rows.prior_q_ge_90_pct.nunique(), 1)
             before = rows.prior_q_ge_90_pct.iloc[0]
             sia, ssa = rows.sia_q_ge_90_pct, rows.ssa_q_ge_90_pct
-            self.assertIn(
-                f"| {prior} | {before:g}% | {sia.min():.1f}–{sia.max():.1f}% | "
-                f"{ssa.min():.{digits}f}–{ssa.max():.{digits}f}% |",
-                lines,
-            )
+            sia_range = f"{sia.min():.1f}–{sia.max():.1f}%"
+            ssa_range = f"{ssa.min():.{digits}f}–{ssa.max():.{digits}f}%"
+            self.assertIn((prior, f"{before:g}%", sia_range, ssa_range), table_rows)
 
         full = pd.read_csv(ROOT / "replication_results/full_headlines.csv")
         ranges = []
@@ -286,7 +289,7 @@ class StandaloneTests(unittest.TestCase):
             self.assertCountEqual(rows["shape"], ["hanson", "olson", "cook"])
             p = rows.high_q_given_evidence_pct
             ranges.append(f"{p.min():.1f}–{p.max():.1f}%")
-        self.assertIn(f"from {ranges[0]} to {ranges[1]}", " ".join(lines))
+        self.assertIn(f"from {ranges[0]} to {ranges[1]}", " ".join(readme.split()))
 
     def test_hanson_leaves_unresolved_bins_blank(self):
         plt = load_pyplot()

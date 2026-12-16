@@ -17,7 +17,11 @@ With prior A, switching from the soft cutoff to a log-uniform prior over μ₀ r
 
 ## Quick start
 
-Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option. For reproducibility, the command sets `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `MKL_NUM_THREADS` to 1 in the replay process and its children. Importing the module leaves these settings alone.
+Run `python reproduce.py` to recompute the numerical results from the included simulation data. The default run repeats the prior integration and checks selected quantities against archived runs, independent estimates and analytic identities. It uses saved simulation histories and summary statistics. Generating fresh histories is a separate option.
+
+Editing an emergence shape can change some results while leaving others, including the [full-posterior headline probabilities](SIMULATIONS.md#full-posterior-headline-probabilities), unchanged. Evaluating a modified model requires regenerating the relevant simulation data.
+
+For reproducibility, the command sets `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `MKL_NUM_THREADS` to 1 in the replay process and its children. Importing the module leaves these settings alone.
 
 Use **Python 3.13 or 3.12** with `venv` and `pip`. Both versions run in CI with the packages pinned in [requirements.txt](requirements.txt). From the folder containing this README, create a virtual environment using your chosen version.
 
