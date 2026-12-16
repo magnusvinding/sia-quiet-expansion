@@ -1,4 +1,4 @@
-"""Check the exact set of PNGs in a fresh --figures run."""
+"""Check PNGs and their vector versions in a fresh --figures run."""
 
 import argparse
 import xml.etree.ElementTree as ET
@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
+VECTOR = {"emergence_shapes", "quiet_fraction_priors", "soft_cutoff_prior"}
 EXPECTED = {
     "decision_dates",
     "eight_shape_territory_medians",
@@ -14,7 +15,7 @@ EXPECTED = {
     "hanson_q_mu_log_uniform",
     "hanson_q_mu_soft_cutoff",
     "hanson_q_speed",
-    "quiet_fraction_priors",
+    *VECTOR,
 } | {
     f"{shape}_{kind}"
     for shape in ("cook", "hanson", "olson")
@@ -33,10 +34,11 @@ def check(directory):
             if image.format != "PNG":
                 raise ValueError(f"Expected a PNG for {name}")
             image.verify()
-    svg = ET.parse(directory / "quiet_fraction_priors.svg")
-    if svg.getroot().tag != "{http://www.w3.org/2000/svg}svg":
-        raise ValueError("Expected an SVG for the quiet-fraction priors")
-    print(f"Verified all {len(found)} generated PNGs and the quiet-fraction SVG.")
+    for name in sorted(VECTOR):
+        svg = ET.parse(directory / f"{name}.svg")
+        if svg.getroot().tag != "{http://www.w3.org/2000/svg}svg":
+            raise ValueError(f"Expected an SVG for {name}")
+    print(f"Verified all {len(found)} generated PNGs and {len(VECTOR)} SVGs.")
 
 
 if __name__ == "__main__":

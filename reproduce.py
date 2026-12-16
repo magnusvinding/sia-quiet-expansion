@@ -38,7 +38,7 @@ def main() -> None:
         "--figures",
         action="store_true",
         help="also draw the Hanson, Olson and Cook joint posteriors, full SIA posterior figures, "
-        "decision dates, quiet-fraction priors and eight-shape comparison",
+        "decision dates, emergence rates, soft-cutoff and quiet-fraction priors, and eight-shape comparison",
     )
     cli.add_argument(
         "--resimulate-spatial",
