@@ -90,6 +90,8 @@ The replay treats [replication_results/](replication_results/) as read-only. It 
 
 Verification checks the [structure](analysis/table_columns.json) of all [52 result tables](analysis/scientific_outputs.txt) and tests selected numerical results, including the headline probabilities. See [what the verifier checks](reference/README.md#what-the-verifier-checks) for coverage, tolerances and how to interpret blank cells.
 
+In the [supplementary speed and quiet-fraction table](replication_results/speed_q_joint.csv), treat cells marked `exceeds_evidence_bound=True` as unresolved. The [simulation guide](SIMULATIONS.md#reading-the-joint-speed-and-quiet-fraction-estimates) explains the sampling errors and why the table retains the raw estimates.
+
 To compare **every cell** with the published results, run `python analysis/compare_results.py reproduced`. This separate check matches rows by key and allows for floating-point roundoff. It rejects comparisons against the published directory itself or files linked to it.
 
 Verification clears earlier reports only in the selected report directory. A failed check gives a nonzero exit status. If the checks cannot finish, the summary records the interruption. The standalone table writers in `analysis/` clear both verification reports in the output directory before replacing tables. Reports saved elsewhere with `--report-dir` remain snapshots of the earlier run. Rerun verification after changing the tables.
