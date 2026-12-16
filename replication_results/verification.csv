@@ -50,6 +50,9 @@ speed_q_joint sums to 100,normalization,64,64,8.526512829121202e-14,percentage p
 speed_q_joint vs uniform-speed high-q probability,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
 inside_by_shape vs component probabilities,table consistency,64,64,0.0,percentage points,cross-table and integration checks
 speed_above_half vs component probabilities,table consistency,64,64,4.263256414560601e-14,percentage points,cross-table and integration checks
+speed_q_joint.posterior_percent vs spatial samples,original seeds,7040,7040,1.5987211554602254e-14,percentage points,archive and original-seed comparisons
+speed_q_joint.mc_se_percentage_points vs spatial samples,original seeds,7040,7040,7.570333249162786e-15,percentage points,archive and original-seed comparisons
+speed_q_joint.exceeds_evidence_bound vs spatial samples,original seeds,7040,7040,0.0,indicator,archive and original-seed comparisons
 front_distance_example.comoving_radius_Gly vs cosmic time,analytic,1002,1002,3.9328007517269725e-10,Gly,analytic and normalization checks
 front_distance_example.static_radius_Gly vs cosmic time,analytic,1002,1002,1.7682388886441913e-10,Gly,analytic and normalization checks
 hanson_launch_statistics.expected_K vs geometry,analytic,12,12,2.6336732794618456e-10,relative,analytic and normalization checks
@@ -212,14 +215,19 @@ cook conditional distributions against historical figures,original spatial histo
 Hanson dispositions and own expansion,original speed nodes,32,32,2.1316282072803006e-14,percentage points,archive and original-seed comparisons
 outcomes sums,normalization,128,128,2.842170943040401e-14,percentage points,analytic and normalization checks
 outcomes inside vs two civilization outcomes,table consistency,64,64,2.842170943040401e-14,percentage points,cross-table and integration checks
+outcomes no other civilization given no launches,analytic,64,64,1.412064909445121e-14,probability,analytic and normalization checks
 benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage points,analytic and normalization checks
 benchmark_outcomes inside vs two civilization outcomes,table consistency,24,24,2.842170943040401e-14,percentage points,cross-table and integration checks
+benchmark_outcomes no other civilization given no launches,analytic,24,24,1.1358969320696133e-14,probability,analytic and normalization checks
 hanson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
 hanson_full_outcomes inside vs two civilization outcomes,table consistency,8,8,2.842170943040401e-14,percentage points,cross-table and integration checks
+hanson_full_outcomes no other civilization given no launches,analytic,8,8,1.7069679003611782e-15,probability,analytic and normalization checks
 olson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
 olson_full_outcomes inside vs two civilization outcomes,table consistency,8,8,2.842170943040401e-14,percentage points,cross-table and integration checks
+olson_full_outcomes no other civilization given no launches,analytic,8,8,1.1358969320696133e-14,probability,analytic and normalization checks
 cook_full_outcomes sums,normalization,16,16,1.4210854715202004e-14,percentage points,analytic and normalization checks
 cook_full_outcomes inside vs two civilization outcomes,table consistency,8,8,1.4210854715202004e-14,percentage points,cross-table and integration checks
+cook_full_outcomes no other civilization given no launches,analytic,8,8,1.394717674685353e-15,probability,analytic and normalization checks
 fixed_q_intrinsic_joint sums,normalization,24,24,2.842170943040401e-14,percentage points,analytic and normalization checks
 hanson_q_speed_joint sums,normalization,8,8,2.842170943040401e-14,percentage points,analytic and normalization checks
 Full posterior high_q_given_evidence_pct,original mixed-prior moments,30,30,0.0,percentage points,archive and original-seed comparisons

@@ -201,17 +201,21 @@ class ReplicationTests(unittest.TestCase):
             self.assertIn(table + " cells / hanson / Log-uniform / A", error)
         self.assertIn("4 checks failed", error)
 
-    def test_swapping_inside_and_outside_probabilities_breaks_identity(self):
+    def test_swapped_explanations_fail_even_when_panel_totals_are_preserved(self):
         self.copy_results()
-        keys = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="B", figure="1")
         table = "benchmark_outcomes"
         rows = read_rows(self.out / (table + ".csv"))
-        values = {
-            r["category"]: r["posterior_percent"] for r in rows if all(r[k] == v for k, v in keys.items())
-        }
-        self.change(table, "posterior_percent", values["3"], category="1", **keys)
-        self.change(table, "posterior_percent", values["1"], category="3", **keys)
-        self.assertIn("benchmark_outcomes inside vs two civilization outcomes", self.verify(False))
+        for prior, qp, a, b in (("Log-uniform", "B", "1", "2"), ("Soft cutoff", "C", "3", "4")):
+            keys = dict(shape="hanson", mu0_prior=prior, q_prior=qp, figure="1")
+            values = {
+                r["category"]: r["posterior_percent"] for r in rows if all(r[k] == v for k, v in keys.items())
+            }
+            self.change(table, "posterior_percent", values[b], category=a, **keys)
+            self.change(table, "posterior_percent", values[a], category=b, **keys)
+        error = self.verify(False)
+        self.assertIn("benchmark_outcomes inside vs two civilization outcomes", error)
+        self.assertIn("benchmark_outcomes no other civilization given no launches", error)
+        self.assertIn("2 checks failed", error)
 
     def test_standalone_analyzers_invalidate_only_verification_reports(self):
         self.out.mkdir()
@@ -275,7 +279,11 @@ class ReplicationTests(unittest.TestCase):
         self.assertEqual(sum(int(r["passed"]) for r in ranges), 16239)
         cells = [r for r in report if r["comparison"] == "joint cell integration"]
         self.assertEqual(sum(int(r["passed"]) for r in cells), 5744)
-        for label, count in (("inside vs two civilization outcomes", 112), ("binwise Jensen bound", 30)):
+        for label, count in (
+            ("inside vs two civilization outcomes", 112),
+            ("no other civilization given no launches", 112),
+            ("binwise Jensen bound", 30),
+        ):
             self.assertEqual(sum(int(r["passed"]) for r in report if label in r["calculation"]), count)
         worked = [r for r in report if r["calculation"].startswith("Worked example / ")]
         self.assertEqual(sum(int(r["passed"]) for r in worked), 58)
@@ -306,6 +314,33 @@ class ReplicationTests(unittest.TestCase):
         self.assertEqual(
             failures, ["speed_q_joint sums to 100", "speed_q_joint vs uniform-speed high-q probability"]
         )
+
+    def test_speed_cell_uncertainty_and_flags_are_checked_by_key(self):
+        from analysis.result_tables import read_table
+        from analysis.verify import check_speed_cells
+
+        table = read_table(RESULTS / "speed_q_joint.csv").iloc[::-1].copy()
+        cell = (
+            (table["shape"] == "olson")
+            & (table.mu0_prior == "Log-uniform")
+            & (table.q_prior == "Uniform")
+            & (table.v_lower == 0.8)
+            & (table.q_lower == 0.9999999)
+        )
+        self.assertTrue(table.loc[cell, "exceeds_evidence_bound"].item())
+        self.assertAlmostEqual(table.loc[cell, "mc_se_percentage_points"].item(), 0.00721738308, places=10)
+        table.loc[cell, "exceeds_evidence_bound"] = False
+        table.loc[cell, "mc_se_percentage_points"] = 0
+        failures = {}
+
+        def check(name, actual, expected, tolerance, *args):
+            errors = abs(actual.to_numpy(float) - expected)
+            failures[name.split()[0]] = np.count_nonzero(errors > tolerance)
+
+        check_speed_cells(lambda name: table, check)
+        self.assertEqual(failures["speed_q_joint.posterior_percent"], 0)
+        self.assertEqual(failures["speed_q_joint.mc_se_percentage_points"], 1)
+        self.assertEqual(failures["speed_q_joint.exceeds_evidence_bound"], 1)
 
     def test_verifier_detects_rescaling_even_when_ratios_and_order_survive(self):
         self.copy_results()

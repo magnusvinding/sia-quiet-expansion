@@ -168,6 +168,8 @@ def read_table(path: Path) -> pd.DataFrame:
         check_mu_resolution(table)
     if path.stem == "cook_p1_joint":
         check_mu_resolution(cook_panel(table))
+    if path.stem == "speed_q_joint" and (table.mc_se_percentage_points < 0).any():
+        raise ValueError("mc_se_percentage_points must be nonnegative")
     if path.stem == "cook_point_weights":
         se = table["relative_MC_SE"]
         bounds = table["weight_status"] == "bounded below reporting threshold"
