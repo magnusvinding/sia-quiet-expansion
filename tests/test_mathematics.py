@@ -165,7 +165,12 @@ class TestNumericalMethods(unittest.TestCase):
         np.testing.assert_allclose(kernel(np.log10(mu)), expected, rtol=2e-12, atol=0)
         # The public calculation must also bypass the old low-mu approximation.
         actual = likelihood("cook", for_integration=True)(np.log10(mu))
-        np.testing.assert_allclose(actual, expected, rtol=1e-9, atol=0)
+        # Empirical moments can hit the upper bounds near q=1. Compare the
+        # constrained independent mixture and separately check the row totals.
+        mean = fixed.launch_geometry("cook", mu)[1]
+        constrained = bounded_bins(expected, mu, mean, fixed.Q_EDGES)
+        np.testing.assert_allclose(actual, constrained, rtol=1e-9, atol=0)
+        np.testing.assert_allclose(actual.sum(axis=1), expected.sum(axis=1), rtol=2e-12)
         self.assertAlmostEqual(actual[3].sum(), 0.794351560455733, places=12)
         # Evaluate both sides of the switch between the two estimators.
         y = np.array([np.nextafter(2.0, -np.inf), 2.0, np.nextafter(2.0, np.inf)])

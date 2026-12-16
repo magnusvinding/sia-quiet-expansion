@@ -65,8 +65,8 @@ class EssayExamplesTests(unittest.TestCase):
         h = hanson_examples(RESULTS)
         self.assertAlmostEqual(h.empty_probability, 0.04861290978654, places=12)
         self.assertAlmostEqual(h.weight_ratio, 6610.22356894, places=7)
-        self.assertAlmostEqual(h.odds_multipliers["Log-uniform"], 3478.53548130, places=7)
-        self.assertAlmostEqual(h.odds_multipliers["Soft cutoff"], 192.28546056, places=7)
+        self.assertAlmostEqual(h.odds_multipliers["Log-uniform"], 3478.53731800, places=7)
+        self.assertAlmostEqual(h.odds_multipliers["Soft cutoff"], 192.28723000, places=7)
 
     def test_expansion_and_conditional_occupation(self):
         rows = {(prior, q, shape): values for prior, q, shape, *values in expansion_outcomes(RESULTS)}
@@ -127,8 +127,8 @@ class EssayExamplesTests(unittest.TestCase):
             "At mu0 = 10,000 and 99.9% non-grabby, the 3D quiet/intrinsic weight ratio is 6,610.22.", lines
         )
         self.assertIn("SIA odds multiplier for uniform q versus q = 0, with uniform p", lines)
-        self.assertIn("Log-uniform 3,478.535", lines)
-        self.assertIn("Soft cutoff 192.285", lines)
+        self.assertIn("Log-uniform 3,478.537", lines)
+        self.assertIn("Soft cutoff 192.287", lines)
         self.assertIn("SIA and approximate FNC. Odds multiplier for A over B = 3", lines)
         self.assertIn("Inside quiet territory in A = 75%, in B = 25%", lines)
         examples = calculate(RESULTS)

@@ -388,7 +388,11 @@ class DataIntegrityTests(unittest.TestCase):
         path = staged / "fixed_count_histories.csv"
         data = pd.read_csv(path)
         for n in (2, 70, 207):
-            with self.subTest(n=n), patch.object(fixed, "ROOT", self.work):
+            with (
+                self.subTest(n=n),
+                patch.object(fixed, "ROOT", self.work),
+                patch.object(fixed, "MAIN", ("olson",)),
+            ):
                 data[data.potential_N != n].to_csv(path, index=False)
                 with self.assertRaisesRegex(ValueError, f"Olson stratum N={n}:"):
                     fixed.summarize(self.work / "out")
