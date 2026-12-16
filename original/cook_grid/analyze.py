@@ -260,11 +260,11 @@ def launch_means(abundances):
 def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     if mask is None:mask=np.ones(len(X),dtype=bool)
     grid=X[mask]; n=nodes[mask]
-    # Interpolate the q-integrated likelihood and positive bin fractions;
-    # normalize bins at each interior point. Integrate the aggregate low-q
-    # CDF separately as a closure check.
+    # The last two columns integrate [0,1] and [0,0.9] directly from K.
+    # Keep both separate from the bin fractions for the closure check.
     def approx(y):return PchipInterpolator(grid,np.log(np.maximum(1e-300,y)),axis=0)
-    fractions=approx(n[:,:-2]/n[:,[-2]]); total=approx(n[:,-2])
+    fractions = approx(n[:, :-2] / n[:, [-2]])
+    aggregates = approx(n[:, -2:])
     # Factor out the exactly known probability of an unreached location.
     valid=X<=2.25
     mf=mask&valid
@@ -287,9 +287,12 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     integrals = np.empty((len(mu), len(EDGES) - 1))
     integrals[direct] = mixed[:, :-2]
     high_y = y[~direct]
+    unbinned = np.empty((len(mu), 2))
+    unbinned[direct] = mixed[:, -2:]
+    unbinned[~direct] = np.exp(aggregates(high_y))
     frac = np.exp(fractions(high_y))
     frac /= frac.sum(axis=1)[:, None]
-    integrals[~direct] = np.exp(total(high_y))[:, None] * frac
+    integrals[~direct] = unbinned[~direct, :1] * frac
     unreached = np.empty_like(mu)
     unreached[direct] = pn @ outside_by_count
     unreached[~direct] = np.exp(-mu[~direct] * V**3) * cond(high_y)
@@ -302,10 +305,14 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
     for prior,shape in [('Log-uniform',np.ones_like(y)),('Soft cutoff',ndtr(7-y))]:
         wt=dy*shape*mu
         atom=wt*np.exp(-mu); us=wt*bins.sum(axis=1); weight_out=wt*unreached
-        all_u=us.sum(); high_u=(wt*bins[:, EDGES[:-1] >= 0.9].sum(axis=1)).sum();za=atom.sum()
+        all_u, za = us.sum(), atom.sum()
+        whole, low = wt @ unbinned
         for name,eps in EPS.items():
             norm=(1-eps)*za+eps*all_u
-            qi=eps*high_u/norm; inside=eps*(all_u-weight_out.sum())/norm
+            # Use a separate denominator too, so errors in the adjusted bin
+            # total cannot silently rescale both posterior estimates.
+            high_unbinned = eps * (whole - low) / ((1 - eps) * za + eps * whole)
+            inside = eps * (all_u - weight_out.sum()) / norm
             probs=[]
             for l,r in zip(range(-1,10),range(0,11), strict=True):
                 use=(y>=l)&(y<r)
@@ -329,7 +336,7 @@ def integrate(nodes, outside, by_count, outside_by_count, mask=None):
                 marginal_weight_vs_all_grabby=norm/za,modal_log10_mu_lo=mxr-1,
                 modal_q_low=0. if mxc==0 else EDGES[mxc-1],
                 modal_q_high=0. if mxc==0 else EDGES[mxc],modal_bin_probability=probs[mxr,mxc],
-                independent_q_bin_closure=phibins-qi))
+                independent_q_bin_closure=phibins - high_unbinned))
     return out,joint
 
 
