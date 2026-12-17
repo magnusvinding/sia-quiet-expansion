@@ -105,15 +105,18 @@ Run `python -m unittest discover -s tests` for the [regression tests](tests/). T
 
 ### Figures
 
-Add `--figures` to draw 26 figures in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`.
+Add `--figures` to draw 27 figures in a `figures/` subdirectory alongside the reports. For example, `python reproduce.py --verify-only --figures` reads the bundled tables and saves the plots to `reproduced/published/figures/`.
 
-Three figures come in both PNG and SVG format.
+Four figures come in both PNG and SVG format.
 
 | Figure | PNG | SVG | Plotting code |
 | --- | --- | --- | --- |
 | Emergence rates relative to today (Cook, Olson and Hanson et al.) | [PNG](replication_results/figures/emergence_shapes.png) | [SVG](replication_results/figures/emergence_shapes.svg) | [Emergence figures](analysis/emergence_figures.py) |
+| Three skeptical priors over *q* | [PNG](replication_results/figures/skeptical_q_priors.png) | [SVG](replication_results/figures/skeptical_q_priors.svg) | [Skeptical priors](analysis/skeptical_q_priors.py) |
 | Soft-cutoff prior over μ | [PNG](replication_results/figures/soft_cutoff_prior.png) | [SVG](replication_results/figures/soft_cutoff_prior.svg) | [Emergence figures](analysis/emergence_figures.py) |
 | Uniform and declining priors over *q* | [PNG](replication_results/figures/quiet_fraction_priors.png) | [SVG](replication_results/figures/quiet_fraction_priors.svg) | [Quiet-fraction priors](analysis/quiet_fraction_priors.py) |
+
+To draw just the three skeptical priors, run `python analysis/skeptical_q_priors.py` from the repository root. This saves both formats in `reproduced/figures/`.
 
 You can also draw the following four figures directly from the repository root without rerunning the calculations.
 
@@ -125,7 +128,7 @@ You can also draw the following four figures directly from the repository root w
 
 The remaining PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
 
-To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 26 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
+To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 27 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
 ## How a history becomes a probability
 

@@ -337,6 +337,29 @@ class StandaloneTests(unittest.TestCase):
             np.testing.assert_array_equal(line.get_xdata(), rows.time_Gyr)
             np.testing.assert_array_equal(line.get_ydata(), rows.emergence_rate_relative_to_today)
 
+    def test_skeptical_priors_separate_the_atom_from_the_positive_q_density(self):
+        plt = load_pyplot()
+        from analysis.skeptical_q_priors import draw, table_rows
+
+        fig = plt.figure()
+        self.addCleanup(plt.close, fig)
+        draw(fig)
+        rows = table_rows()
+        self.assertEqual(rows[0], ["0% (all grabby)", "99%", "99.9%", "99.99%"])
+        self.assertEqual(rows[1], ["> 0%", "1 in 100", "1 in 1,000", "1 in 10,000"])
+        self.assertEqual(rows[2], ["≥ 90%", "1 in 1,000", "1 in 10,000", "1 in 100,000"])
+        self.assertEqual(rows[-1], ["≥ 99.99999%", "1 in 1 billion", "1 in 10 billion", "1 in 100 billion"])
+
+        bins = pd.read_csv(ROOT / "replication_results/quiet_prior_bins.csv")
+        ax = fig.axes[0]
+        self.assertEqual(ax.get_yscale(), "log")
+        markers = [line for line in ax.lines if line.get_marker() == "o"]
+        for key, marker in zip("ABC", markers, strict=True):
+            positive = bins[(bins.q_prior == key) & ~bins.q_atom]
+            density = positive.prior_percent.sum() / 100
+            np.testing.assert_allclose(marker.get_data(), [[0], [density]])
+            self.assertEqual(marker.get_markerfacecolor(), "white")
+
     def test_soft_cutoff_plot_integrates_to_the_displayed_prior_masses(self):
         plt = load_pyplot()
         from analysis.emergence_figures import soft_cutoff_prior

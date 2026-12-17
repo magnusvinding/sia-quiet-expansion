@@ -66,7 +66,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| The three skeptical priors over q | Analytic prior masses | [quiet_prior_bins.csv](replication_results/quiet_prior_bins.csv) |
+| The three skeptical priors over q | [Point masses, tail probabilities and densities](analysis/skeptical_q_priors.py) | [PNG](replication_results/figures/skeptical_q_priors.png) · [SVG](replication_results/figures/skeptical_q_priors.svg) · [quiet_prior_bins.csv](replication_results/quiet_prior_bins.csv) |
 | [Joint q and μ, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
 | Soft-cutoff abundance prior | [Prior masses](replication_results/emergence_prior_bins.csv) and [density per unit of log₁₀ μ](analysis/emergence_figures.py) | [PNG](replication_results/figures/soft_cutoff_prior.png) and [SVG](replication_results/figures/soft_cutoff_prior.svg) |
 | [Joint q and μ, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |

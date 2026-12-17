@@ -22,6 +22,7 @@ def render(out: Path, figdir: Path | None = None) -> None:
         matched_weight_figure,
         olson_cook_figures,
         quiet_fraction_priors,
+        skeptical_q_priors,
     )
 
     figdir = figure_directory(out, figdir)
@@ -30,6 +31,7 @@ def render(out: Path, figdir: Path | None = None) -> None:
     olson_cook_figures.render(out, figdir)
     essay_figures.render(out, figdir)
     decision_dates(out, figdir)
+    skeptical_q_priors.render(figdir)
     quiet_fraction_priors.render(figdir)
     emergence_figures.render(out, figdir)
     hanson_olson_shape_figures.render(figdir)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
-VECTOR = {"emergence_shapes", "quiet_fraction_priors", "soft_cutoff_prior"}
+VECTOR = {"emergence_shapes", "quiet_fraction_priors", "skeptical_q_priors", "soft_cutoff_prior"}
 EXPECTED = {
     "decision_dates",
     "eight_shape_territory_medians",
