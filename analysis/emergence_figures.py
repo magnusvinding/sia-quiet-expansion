@@ -85,7 +85,9 @@ def soft_cutoff_prior(fig: Figure, out: Path) -> None:
     def power(k: int) -> str:
         return f"10$^{{{k}}}$"
 
-    fig.text(0.126, 0.917, "μ", ha="center", va="center", fontsize=18, color=title)
+    # Align the visible left edges of μ, 0 and 1 despite their different side bearings.
+    interval_x = 0.0905
+    fig.text(interval_x + 0.0004, 0.917, "μ", ha="left", va="center", fontsize=18, color=title)
     fig.text(0.2435, 0.917, "Prior probability", va="center", fontsize=18, color=title)
     rule(0.8675, "#ccd0d3", 0.8)
     # The first five tenfold intervals have the same probability to two decimal places.
@@ -98,7 +100,8 @@ def soft_cutoff_prior(fig: Figure, out: Path) -> None:
     step = (0.8675 - 0.046) / len(rows)
     for i, (interval, mass) in enumerate(rows):
         y = 0.8675 - (i + 0.5) * step
-        fig.text(0.126, y, interval, ha="center", va="center", fontsize=17.5, color=ink)
+        x = interval_x + (0.0007 if i == 0 else 0)
+        fig.text(x, y, interval, ha="left", va="center", fontsize=17.5, color=ink)
         fig.text(0.2435, y, mass, va="center", fontsize=17.5, color=ink)
         rule(y - step / 2, "#e7e9eb", 0.75)
 

@@ -4257,7 +4257,7 @@ L 536.256 494.5536
   </g>
   <g id="text_16">
    <!-- μ -->
-   <g style="fill: #203746" transform="translate(132.16815 47.994075) scale(0.18 -0.18)">
+   <g style="fill: #203746" transform="translate(99.48096 47.994075) scale(0.18 -0.18)">
     <use xlink:href="#DejaVuSans-3bc"/>
    </g>
   </g>
@@ -4285,7 +4285,7 @@ L 536.256 494.5536
   </g>
   <g id="text_18">
    <!-- 0.1–10$^{4}$ -->
-   <g style="fill: #17191b" transform="translate(104.2069 103.935878) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.80928 103.935878) scale(0.175 -0.175)">
     <defs>
      <path id="DejaVuSansDisplay-2013" d="M 313 1978 
 L 2888 1978 
@@ -4423,7 +4423,7 @@ z
   </g>
   <g id="text_20">
    <!-- 10$^{4}$–10$^{5}$ -->
-   <g style="fill: #17191b" transform="translate(102.8069 164.773821) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.0432 164.773821) scale(0.175 -0.175)">
     <use xlink:href="#DejaVuSans-31" transform="translate(0 0.684375)"/>
     <use xlink:href="#DejaVuSans-30" transform="translate(63.623047 0.684375)"/>
     <use xlink:href="#DejaVuSans-34" transform="translate(128.203125 38.965625) scale(0.7)"/>
@@ -4446,7 +4446,7 @@ z
   </g>
   <g id="text_22">
    <!-- 10$^{5}$–10$^{6}$ -->
-   <g style="fill: #17191b" transform="translate(102.8069 225.611763) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.0432 225.611763) scale(0.175 -0.175)">
     <defs>
      <path id="DejaVuSans-36" d="M 2113 2584 
 Q 1688 2584 1439 2293 
@@ -4501,7 +4501,7 @@ z
   </g>
   <g id="text_24">
    <!-- 10$^{6}$–10$^{7}$ -->
-   <g style="fill: #17191b" transform="translate(102.8069 286.449706) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.0432 286.449706) scale(0.175 -0.175)">
     <use xlink:href="#DejaVuSans-31" transform="translate(0 0.765625)"/>
     <use xlink:href="#DejaVuSans-30" transform="translate(63.623047 0.765625)"/>
     <use xlink:href="#DejaVuSans-36" transform="translate(128.203125 39.046875) scale(0.7)"/>
@@ -4564,7 +4564,7 @@ z
   </g>
   <g id="text_26">
    <!-- 10$^{7}$–10$^{8}$ -->
-   <g style="fill: #17191b" transform="translate(102.8069 347.287649) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.0432 347.287649) scale(0.175 -0.175)">
     <use xlink:href="#DejaVuSans-31" transform="translate(0 0.765625)"/>
     <use xlink:href="#DejaVuSans-30" transform="translate(63.623047 0.765625)"/>
     <use xlink:href="#DejaVuSans-37" transform="translate(128.203125 39.046875) scale(0.7)"/>
@@ -4618,7 +4618,7 @@ z
   </g>
   <g id="text_28">
    <!-- 10$^{8}$–10$^{9}$ -->
-   <g style="fill: #17191b" transform="translate(102.8069 408.125592) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.0432 408.125592) scale(0.175 -0.175)">
     <use xlink:href="#DejaVuSans-31" transform="translate(0 0.765625)"/>
     <use xlink:href="#DejaVuSans-30" transform="translate(63.623047 0.765625)"/>
     <use xlink:href="#DejaVuSans-38" transform="translate(128.203125 39.046875) scale(0.7)"/>
@@ -4640,7 +4640,7 @@ z
   </g>
   <g id="text_30">
    <!-- 10$^{9}$–10$^{10}$ -->
-   <g style="fill: #17191b" transform="translate(98.8694 468.963535) scale(0.175 -0.175)">
+   <g style="fill: #17191b" transform="translate(99.0432 468.963535) scale(0.175 -0.175)">
     <use xlink:href="#DejaVuSans-31" transform="translate(0 0.765625)"/>
     <use xlink:href="#DejaVuSans-30" transform="translate(63.623047 0.765625)"/>
     <use xlink:href="#DejaVuSans-39" transform="translate(128.203125 39.046875) scale(0.7)"/>
