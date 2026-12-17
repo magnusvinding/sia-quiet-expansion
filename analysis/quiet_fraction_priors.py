@@ -59,19 +59,20 @@ def draw(fig: Figure) -> None:
             )
         )
 
-    def row(y: float, labels: tuple[str, str, str], size: float, color: str) -> None:
-        for x, label in zip((288, 560, 1149), labels, strict=True):
+    def row(y: float, labels: tuple[str, str, str], size: float, color: str, *, first_x: int = 121) -> None:
+        for x, label in zip((first_x, 560, 1149), labels, strict=True):
             fig.text(
                 x / WIDTH,
                 1 - y / HEIGHT,
                 label,
                 fontsize=size,
-                ha="center" if x == 288 else "left",
+                ha="left",
                 va="center",
                 color=color,
             )
 
-    row(130, ("q", "Uniform prior", "Declining prior"), 18, TITLE)
+    # The q glyph has a narrower left bearing than ≥. Align their visible edges.
+    row(130, ("q", "Uniform prior", "Declining prior"), 18, TITLE, first_x=123)
     rule(210, "#ccd0d3", 0.8)
     # Above 1 - 1/n the tail areas are 1/n and 1/n² respectively.
     denominators = (2, 10, 100, 1000, 10000, 100000, 1000000)
