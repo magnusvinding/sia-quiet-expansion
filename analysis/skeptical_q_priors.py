@@ -10,9 +10,7 @@ from typing import TYPE_CHECKING
 
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
-from matplotlib.font_manager import FontProperties
 from matplotlib.lines import Line2D
-from matplotlib.textpath import TextToPath
 from matplotlib.ticker import NullLocator
 
 if not TYPE_CHECKING and __spec__ is None:
@@ -28,7 +26,8 @@ from .quiet_fraction_priors import one_in
 # Layout coordinates in typographic points, measured from the top left.
 SIZE = (15.0, 7.2)
 WIDTH, HEIGHT = SIZE[0] * 72, SIZE[1] * 72
-INK, HEAD, NOTE = "#17191b", "#203746", "#5e6770"
+PRIOR_HEADING_SIZE = 18
+INK, NOTE = "#17191b", "#5e6770"
 BLUE = "#2d6d9f"
 STYLE = {
     "font.family": "DejaVu Sans",
@@ -84,7 +83,6 @@ def draw(fig: Figure) -> None:
         color: str = INK,
         *,
         align: str = "center",
-        weight: str = "normal",
     ) -> None:
         fig.text(
             x / WIDTH,
@@ -94,20 +92,13 @@ def draw(fig: Figure) -> None:
             ha=align,
             va="center",
             color=color,
-            fontweight=weight,
         )
 
-    # Equally spaced heading centers, with values aligned to each heading's left edge.
-    starts = [24.0]
-    text(starts[0], 42.55, "Quiet fraction q", 17.5, HEAD, align="left")
-    font = FontProperties(family="DejaVu Sans", size=16.75, weight="bold")
-    measure = TextToPath()
-    for i, (key, name) in enumerate(SKEPTICAL.items()):
-        center = 248.4 + i * 210.6
-        label = f"{key}: {name}"
-        width, _, _ = measure.get_text_width_height_descent(label, font, ismath=False)
-        starts.append(center - width / 2)
-        text(center, 42.55, label, font.get_size_in_points(), HEAD, weight="bold")
+    # Keep headings and values aligned independently of the heading widths.
+    starts = (24.0, 192.0794, 379.7751, 564.2281)
+    text(starts[0], 42.55, "Quiet fraction q", align="left")
+    for x, (key, name) in zip(starts[1:], SKEPTICAL.items(), strict=True):
+        text(x, 42.55, f"{key}: {name}", PRIOR_HEADING_SIZE, align="left")
 
     rows = table_rows()
     first, last = 68.73, 494.51
@@ -130,7 +121,7 @@ def draw(fig: Figure) -> None:
     x0, x1 = 870, WIDTH - 40
     y0, y1 = 90.65, 427.0
     ax = fig.add_axes((x0 / WIDTH, y0 / HEIGHT, (x1 - x0) / WIDTH, (y1 - y0) / HEIGHT))
-    text((x0 + x1) / 2, 42.55, "Prior density for q > 0", 18, HEAD)
+    text((x0 + x1) / 2, 42.55, "Prior density for q > 0", PRIOR_HEADING_SIZE)
     text((x0 + x1) / 2, 68, "(log scale)", 15.5, NOTE)
     ax.set_xlim(0, 1)
     ax.set_yscale("log")
