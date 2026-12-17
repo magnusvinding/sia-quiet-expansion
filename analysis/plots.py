@@ -119,14 +119,15 @@ def decision_dates(out: Path, figdir: Path) -> None:
                     fontsize=10.6,
                     color="#52616d",
                 )
+            axes[1].tick_params(axis="y", labelleft=True)
             axes[0].set_ylabel("Probability that q ≥ 90%", labelpad=8)
             # Match the order of the rising curves from left to right.
-            hanson, olson, cook = axes[1].lines
-            axes[1].legend(
+            hanson, olson, cook = axes[0].lines
+            axes[0].legend(
                 handles=[cook, hanson, olson],
                 loc="center",
                 bbox_to_anchor=(0.5, 5),
-                bbox_transform=axes[1].get_yaxis_transform(),
+                bbox_transform=axes[0].get_yaxis_transform(),
                 ncols=3,
                 frameon=False,
                 handlelength=1.9,
