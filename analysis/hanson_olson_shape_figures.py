@@ -6,8 +6,8 @@ analysis/emergence_figures.py draws Cook’s shape alongside both.
 
     python analysis/hanson_olson_shape_figures.py --out figs
 
-With Matplotlib 3.11.2, Hanson et al.’s figure matches the essay image pixel for pixel, and Olson’s
-does so to within rounding. Matplotlib 3.10.8 draws the same curves and shifts some text by a few pixels.
+Use Matplotlib 3.11.2 to reproduce the bundled Hanson PNG pixel for pixel. The pinned
+Matplotlib 3.10.8 draws the same curves but positions some text and math symbols differently.
 """
 
 import argparse
@@ -78,12 +78,24 @@ def hanson(fig: Figure) -> None:
         color=GRAY,
         transform=below,
     )
+    # Center the formula and its smaller domain label together on the 2400 × 1400 canvas.
+    width, height = ax.bbox.width, ax.bbox.height
+    formula_y = 0.7384736
     ax.text(
-        0.5,
-        0.7384736,
+        0.5 - 108 / width,
+        formula_y,
         r"$h(t) = \left(\frac{t-5}{t_0-5}\right)^{5}$",
         ha="center",
         fontsize=25,
+        color=INK,
+        transform=ax.transAxes,
+    )
+    ax.text(
+        0.5 + 262 / width,
+        formula_y + 6.5 / height,
+        rf"$(t \geq {start:g})$",
+        ha="center",
+        fontsize=17.5,
         color=INK,
         transform=ax.transAxes,
     )
@@ -142,8 +154,11 @@ def render(figdir: Path) -> None:
     """Save both figures as PNGs."""
     figdir = output_directory(figdir, "*.png")
     figdir.mkdir(parents=True, exist_ok=True)
-    with plt.style.context("default"), plt.rc_context(STYLE):
-        for name, draw in (("hanson_shape", hanson), ("olson_and_hanson_shapes", olson)):
+    for name, draw, style in (
+        ("hanson_shape", hanson, {**STYLE, "text.hinting": "none"}),
+        ("olson_and_hanson_shapes", olson, STYLE),
+    ):
+        with plt.style.context("default"), plt.rc_context(style):
             fig = plt.figure(figsize=(12, 7), dpi=200)
             try:
                 draw(fig)
