@@ -78,27 +78,6 @@ def hanson(fig: Figure) -> None:
         color=GRAY,
         transform=below,
     )
-    # Center the formula and its smaller domain label together on the 2400 × 1400 canvas.
-    width, height = ax.bbox.width, ax.bbox.height
-    formula_y = 0.7384736
-    ax.text(
-        0.5 - 108 / width,
-        formula_y,
-        r"$h(t) = \left(\frac{t-5}{t_0-5}\right)^{5}$",
-        ha="center",
-        fontsize=25,
-        color=INK,
-        transform=ax.transAxes,
-    )
-    ax.text(
-        0.5 + 262 / width,
-        formula_y + 6.5 / height,
-        rf"$(t \geq {start:g})$",
-        ha="center",
-        fontsize=17.5,
-        color=INK,
-        transform=ax.transAxes,
-    )
 
 
 def olson(fig: Figure) -> None:
