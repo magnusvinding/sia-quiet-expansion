@@ -16,14 +16,23 @@ from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
 
+SDIST_METADATA = {
+    "PKG-INFO",
+    "setup.cfg",
+    "sia_quiet_expansion.egg-info/PKG-INFO",
+    "sia_quiet_expansion.egg-info/SOURCES.txt",
+    "sia_quiet_expansion.egg-info/dependency_links.txt",
+    "sia_quiet_expansion.egg-info/entry_points.txt",
+    "sia_quiet_expansion.egg-info/requires.txt",
+    "sia_quiet_expansion.egg-info/top_level.txt",
+}
 
-def check_files(expected: set[str], actual: set[str], tracked: set[str], archive: Path) -> None:
+
+def check_files(expected: set[str], actual: set[str], allowed: set[str], archive: Path) -> None:
     if missing := expected - actual:
         raise ValueError(f"{archive.name} is missing {sorted(missing)}")
-    # Builds can pick up ignored files even when git status is clean.
-    extras = sorted(p for p in actual - tracked if p.startswith(("original/", "videos/")))
-    if extras:
-        raise ValueError(f"{archive.name} includes untracked files such as {extras[0]}")
+    if extras := actual - allowed:
+        raise ValueError(f"{archive.name} includes untracked files such as {min(extras)}")
 
 
 def check_distribution(directory: Path) -> None:
@@ -33,7 +42,7 @@ def check_distribution(directory: Path) -> None:
     with tarfile.open(source) as tar:
         required = {p for p in tracked if not p.startswith(".") and not p.endswith("/.gitignore")}
         files = {member.name.partition("/")[2] for member in tar if member.isfile()}
-        check_files(required, files, tracked, source)
+        check_files(required, files, tracked | SDIST_METADATA, source)
 
     (wheel,) = directory.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
@@ -51,7 +60,13 @@ def check_distribution(directory: Path) -> None:
             p for p in tracked if p.endswith(".py") and not p.startswith(("scripts/", "tests/", "videos/"))
         )
         prefix = "sia_quiet_expansion/"
-        files = {p.removeprefix(prefix) for p in archive.namelist() if p.startswith(prefix)}
+        (metadata,) = (p for p in archive.namelist() if p.endswith(".dist-info/METADATA"))
+        metadata_prefix = metadata.rpartition("/")[0] + "/"
+        if any(not p.startswith((prefix, metadata_prefix)) for p in archive.namelist()):
+            raise ValueError(f"{wheel.name} includes files outside the package and its metadata")
+        files = {
+            p.removeprefix(prefix) for p in archive.namelist() if p.startswith(prefix) and not p.endswith("/")
+        }
         check_files(inputs, files, tracked, wheel)
         manifest = archive.read("sia_quiet_expansion/SHA256SUMS")
         if manifest != (ROOT / "SHA256SUMS").read_bytes():
@@ -61,7 +76,6 @@ def check_distribution(directory: Path) -> None:
             with archive.open("sia_quiet_expansion/" + path) as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != expected_hash:
                     raise ValueError(f"Incorrect binary input in wheel: {path}")
-        (metadata,) = (p for p in archive.namelist() if p.endswith(".dist-info/METADATA"))
         headers = BytesParser().parsebytes(archive.read(metadata), headersonly=True)
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     expected = {

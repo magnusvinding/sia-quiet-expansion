@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .common import MAIN, ROOT
+from .common import INTRINSIC_ABUNDANCES, MAIN, ROOT
 from .joint_bins import Q_BINS, Y_EDGES, check_mu_resolution, cook_panel
-from .rare import SMALL_Q_EDGES
+from .rare import SMALL_Q_ABUNDANCES, SMALL_Q_EDGES
 
 # These are prescribed intervals. Near q=1 even a small relative tolerance
 # on an endpoint can hide a substantial change in the width of the bin.
@@ -144,7 +144,7 @@ def read_table(path: Path) -> pd.DataFrame:
     converters = {name: float for name in header if name in EXACT_COORDINATES}
     if path.stem == "intrinsic_surface":
         # Here p is the computed complement. In fixed_headlines it can also be "uniform".
-        converters["p"] = float
+        converters.update(mu0=float, p=float)
     table = pd.read_csv(path, converters=converters)
     if len(table) != count:
         raise ValueError(f"expected {count} rows, found {len(table)}")
@@ -159,8 +159,13 @@ def read_table(path: Path) -> pd.DataFrame:
             raise ValueError(f"expected {expected} values in {col}")
     if path.stem == "intrinsic_surface":
         fraction = table["intrinsic_nonexpansion"]
+        # With one row per (mu0, p), the required row count fills the whole grid.
+        if not table["mu0"].isin(INTRINSIC_ABUNDANCES).all():
+            raise ValueError("Invalid mu0 abundance in intrinsic_surface")
         if not (fraction.isin(Y_EDGES["intrinsic"]).all() and np.array_equal(table["p"], 1 - fraction)):
             raise ValueError("Invalid intrinsic_nonexpansion grid or inconsistent p")
+    if path.stem == "hanson_small_q_checks" and not table["mu"].isin(SMALL_Q_ABUNDANCES).all():
+        raise ValueError("Invalid mu abundance in hanson_small_q_checks")
     for columns, allowed in BIN_GRIDS.items():
         # The high-abundance bound has q_min alone, with no upper endpoint.
         if all(column in table for column in columns):

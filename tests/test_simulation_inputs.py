@@ -136,6 +136,44 @@ class SimulationInputTests(unittest.TestCase):
         self.invoke(*args, "--from-moments", folder / "declining_moments.npz", status=2)
         self.assertFalse(list(self.work.glob("*.csv")))
 
+    def test_mixed_prior_failed_publication_preserves_both_files(self):
+        from original.mixed_prior import decision_weights as mixed
+
+        with np.load(ROOT / "original/mixed_prior/batch_moments.npz") as saved:
+            moments = {name: saved[name][:2] for name in saved.files}
+        csv_path = self.work / "results.csv"
+        archive = self.work / "batch_moments.npz"
+        csv_path.write_bytes(b"previous CSV")
+        archive.write_bytes(b"previous archive")
+        with (
+            patch.object(mixed.np, "savez_compressed", side_effect=OSError("archive write failed")),
+            self.assertRaisesRegex(OSError, "archive write failed"),
+        ):
+            mixed.report(moments, self.work, save_moments=True)
+        self.assertEqual(csv_path.read_bytes(), b"previous CSV")
+        self.assertEqual(archive.read_bytes(), b"previous archive")
+
+        replace = Path.replace
+
+        def fail_csv(source, target):
+            if target == csv_path:
+                raise PermissionError("CSV replacement failed")
+            return replace(source, target)
+
+        for existing in (True, False):
+            if not existing:
+                archive.unlink()
+            with (
+                self.subTest(existing=existing),
+                patch.object(Path, "replace", fail_csv),
+                self.assertRaisesRegex(PermissionError, "CSV replacement failed"),
+            ):
+                mixed.report(moments, self.work, save_moments=True)
+            self.assertEqual(csv_path.read_bytes(), b"previous CSV")
+            self.assertEqual(archive.exists(), existing)
+            if existing:
+                self.assertEqual(archive.read_bytes(), b"previous archive")
+
     def test_mixed_prior_requires_two_finite_batches_per_shape(self):
         folder = ROOT / "original/mixed_prior"
         with np.load(folder / "batch_moments.npz") as saved:

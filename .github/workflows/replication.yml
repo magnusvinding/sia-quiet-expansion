@@ -103,14 +103,22 @@ jobs:
         if: matrix.runner == 'ubuntu-24.04'
         run: |
           python original/mixed_prior/decision_weights.py --from-moments
-          mkdir -p videos/.venv/lib videos/out videos/scenes
+          mkdir -p videos/.venv/lib videos/out videos/scenes build/lib/sia_quiet_expansion/original/mixed_prior/outputs
           touch videos/.venv/lib/local.py videos/out/local.npz videos/scenes/local.txt
+          touch data/hanson_small_q/local-trial.csv reference/local-trial.json
+          touch build/lib/sia_quiet_expansion/original/mixed_prior/outputs/results.csv
       - name: Build the source distribution and install its wheel
         run: |
           python -m build --no-isolation --outdir "$RUNNER_TEMP/packages"
           python -X warn_default_encoding -W error::EncodingWarning tests/check_distribution.py "$RUNNER_TEMP/packages"
           python -m pip install --no-deps --no-index --force-reinstall "$RUNNER_TEMP"/packages/*.whl
           python -m pip check
+      - name: Check a wheel built directly from the used checkout
+        if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          python -m build --no-isolation --wheel --outdir "$RUNNER_TEMP/direct"
+          cp "$RUNNER_TEMP"/packages/*.tar.gz "$RUNNER_TEMP/direct/"
+          python -X warn_default_encoding -W error::EncodingWarning tests/check_distribution.py "$RUNNER_TEMP/direct"
       - name: Regenerate the benchmark samples and replay all tables outside the checkout
         run: |
           "$CXX" --version
@@ -138,8 +146,10 @@ jobs:
           -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
       - name: Check binary sampler streams and replacement of sample files
         run: python -m unittest discover -s tests -p test_spatial_replay.py -k binary_stream -k archive_replacement -k repeated_eight_shape -k symlinked_reference_targets -v
-      - name: Check atomic grid and Hanson outputs and launch-count limits
-        run: python -m unittest discover -s tests -p test_native_inputs.py -k grid -k hanson_drivers -v
+      - name: Check atomic outputs and launch-count limits
+        run: |
+          python -m unittest discover -s tests -p test_native_inputs.py -k grid -k hanson_drivers -v
+          python -m unittest discover -s tests -p test_simulation_inputs.py -k mixed_prior_failed_publication -v
       - name: Check Windows executable selection and dependency file line endings
         shell: bash
         run: |

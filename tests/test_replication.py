@@ -203,6 +203,20 @@ class ReplicationTests(unittest.TestCase):
             self.assertIn("intrinsic_surface.csv", error)
             self.assertIn("intrinsic_nonexpansion", error)
 
+    def test_off_grid_abundances_fail_both_checks(self):
+        self.copy_results()
+        self.change("hanson_small_q_checks", "mu", "10001", mu="10000", q_min="0.5")
+        for abundance in ("10000000000.000002", "-1.0"):
+            with self.subTest(abundance=abundance):
+                self.change("intrinsic_surface", "mu0", abundance, mu0="10000000000.0", p="0.0")
+                for error in (
+                    self.verify(False),
+                    self.run_script("analysis/compare_results.py", self.out, succeeds=False),
+                ):
+                    self.assertIn("Invalid mu0 abundance", error)
+                    self.assertIn("Invalid mu abundance", error)
+                self.change("intrinsic_surface", "mu0", "10000000000.0", mu0=abundance, p="0.0")
+
     def test_unresolved_posterior_cannot_be_published_as_a_point(self):
         self.copy_results()
         panel = dict(shape="hanson", mu0_prior="Log-uniform", q_prior="A", log10_mu_lower="2", q_upper="0.1")

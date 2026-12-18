@@ -8,7 +8,20 @@ from scipy.integrate import quad, simpson
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq, minimize_scalar
 
-from .common import BY_KEY, MAIN, PRIORS, Q_PRIORS, RHO, ROOT, SHAPES, cosmology, prior_density, raw
+from .common import (
+    BY_KEY,
+    INTRINSIC_ABUNDANCES,
+    MAIN,
+    PRIORS,
+    Q_EDGES,
+    Q_PRIORS,
+    RHO,
+    ROOT,
+    SHAPES,
+    cosmology,
+    prior_density,
+    raw,
+)
 
 PLANETS_PER_MW = 1.0e11
 
@@ -129,9 +142,8 @@ def calculate(output: Path) -> None:
     )
     # Natural log retained when the positive weight is too small to represent.
     rows = []
-    for logmu in range(-1, 11):
-        mu0 = 10.0**logmu
-        for f in [0.0, 0.1, 0.5, 0.9, 0.99, 0.999, 0.9999, 0.99999, 0.999999, 0.9999999, 1.0]:
+    for mu0 in INTRINSIC_ABUNDANCES:
+        for f in Q_EDGES:
             p = 1 - f
             logw = 1 + np.log(mu0) - p * mu0
             rows.append((mu0, p, f, logw, np.exp(logw)))

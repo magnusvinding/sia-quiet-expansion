@@ -9,6 +9,7 @@ import pandas as pd
 from scipy.special import logsumexp
 
 SMALL_Q_EDGES = (0.0001, 0.01, 0.05, 0.1, 0.5, 0.9, 0.99, 1.0)
+SMALL_Q_ABUNDANCES = (100.0, 1000.0, 10000.0)
 
 
 def normalizer_nodes(series: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
@@ -78,7 +79,7 @@ def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
     with np.load(path / "history_summaries.npz") as archive:
         hist = dict(archive)
     records = []
-    for mu in (100.0, 1000.0, 10000.0):
+    for mu in SMALL_Q_ABUNDANCES:
         label = int(mu)
         prefix = "prod100" if mu == 100 else f"fixed{label}"
         count = {100: 6, 1000: 4, 10000: 2}[label]

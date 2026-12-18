@@ -3,6 +3,7 @@ import argparse
 import csv
 import os
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,11 +22,11 @@ HERE = Path(__file__).resolve().parent
 MODEL = HERE / "model"
 SPATIAL = "spatial.exe" if os.name == "nt" else "spatial"
 if __spec__ is not None and __spec__.parent:
-    from .output_paths import output_directory
+    from .output_paths import check_output_file, output_directory
     from .model.geometry import prepare
     from .model.shapes import BY_KEY
 else:
-    from output_paths import output_directory
+    from output_paths import check_output_file, output_directory
     from model.geometry import prepare
     from model.shapes import BY_KEY
 
@@ -121,7 +122,56 @@ def summarize_bins(bins, zero, point, density):
                          high_outside/outside, high_launch/launch, point*zero[2]/launch])
 
 
-def report(moments, out, *, declining=False):
+def output_names(declining):
+    if declining:
+        return "declining_results.csv", "declining_moments.npz"
+    return "results.csv", "batch_moments.npz"
+
+
+@contextmanager
+def publication_lock(out):
+    # Keep one stable file so concurrent runs lock the same inode. Closing the
+    # handle releases the OS lock, including when a process exits unexpectedly.
+    path = out / ".mixed-prior.lock"
+    check_output_file(path)
+    with path.open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def publish(stage, out, csv_name, moments_name):
+    with publication_lock(out):
+        check_output_file(out / csv_name)
+        if moments_name is None:
+            (stage / csv_name).replace(out / csv_name)
+            return
+        archive = out / moments_name
+        check_output_file(archive)
+        previous = stage / "previous.npz"
+        if archive.exists():
+            shutil.copy2(archive, previous)
+        staged_archive = stage / moments_name
+        staged_csv = stage / csv_name
+        try:
+            staged_archive.replace(archive)
+            staged_csv.replace(out / csv_name)
+        except BaseException:
+            # Roll back only if the archive moved but the CSV is still staged.
+            if not staged_archive.exists() and staged_csv.exists():
+                if previous.exists():
+                    previous.replace(archive)
+                else:
+                    archive.unlink()
+            raise
+
+
+def report(moments, out, *, declining=False, save_moments=False):
     zero = all_grabby()
     # In the declining run the moments already include the entire prior density.
     priors = {"Density 2(1-q)": (0., [1., 1., 1.])} if declining else Q_PRIORS
@@ -152,11 +202,17 @@ def report(moments, out, *, declining=False):
                 row.update(zip((k+"_mc_se" for k in FIELDS), errors, strict=True))
                 rows.append(row)
     out.mkdir(parents=True, exist_ok=True)
-    filename = "declining_results.csv" if declining else "results.csv"
-    with (out/filename).open("w",newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=rows[0])
-        writer.writeheader()
-        writer.writerows(rows)
+    csv_name, moments_name = output_names(declining)
+    with tempfile.TemporaryDirectory(dir=out, prefix=".mixed-prior-") as tmp:
+        stage = Path(tmp)
+        with (stage / csv_name).open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=rows[0])
+            writer.writeheader()
+            writer.writerows(rows)
+        if save_moments:
+            prefix = "declining_" if declining else ""
+            np.savez_compressed(stage / moments_name, **{prefix+s:values for s,values in moments.items()})
+        publish(stage, out, csv_name, moments_name if save_moments else None)
     return rows
 
 
@@ -185,8 +241,8 @@ def main():
     args = parser.parse_args()
     # Distinct array keys prevent mixing up the two archives even after renaming.
     prefix = "declining_" if args.declining else ""
-    filename = "declining_moments.npz" if args.declining else "batch_moments.npz"
-    outputs = ["declining_results.csv" if args.declining else "results.csv"]
+    csv_name, filename = output_names(args.declining)
+    outputs = [csv_name, ".mixed-prior.lock"]
     if not args.from_moments:
         outputs.append(filename)
     try:
@@ -194,7 +250,7 @@ def main():
         checkout = HERE.parent.parent
         root = checkout if (checkout / "analysis/scientific_outputs.txt").is_file() else HERE
         args.out = output_directory(args.out, *outputs, root=root, archived_default=HERE / "outputs")
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         parser.error(str(error))
     validate_weights()
     if args.from_moments:
@@ -231,11 +287,9 @@ def main():
                         work, shape, i, args.power, declining=args.declining), range(args.batches)))
                 moments[shape]=np.stack(values)
     try:
-        report(moments, args.out, declining=args.declining)
-    except ValueError as error:
+        report(moments, args.out, declining=args.declining, save_moments=not args.from_moments)
+    except (OSError, ValueError) as error:
         parser.error(str(error))
-    if not args.from_moments:
-        np.savez_compressed(args.out / filename, **{prefix+s:values for s,values in moments.items()})
 
 
 if __name__ == "__main__":

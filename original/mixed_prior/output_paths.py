@@ -1,6 +1,7 @@
 """Shared output guards kept with the mixed-prior archive so it can also run on its own."""
 
 from pathlib import Path
+from stat import S_ISLNK, S_ISREG
 
 SOURCE_DIRS = {
     "original",
@@ -42,6 +43,18 @@ def is_protected(path: Path, root: Path) -> bool:
     return _project_root(path.resolve(), root) or in_project_subdirectory(path, root, SOURCE_DIRS)
 
 
+def check_output_file(target: Path) -> None:
+    """An existing output must be a regular, unlinked file."""
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return
+    if S_ISLNK(info.st_mode) or (S_ISREG(info.st_mode) and info.st_nlink > 1):
+        raise ValueError(f"Refusing to overwrite linked output {target}")
+    if not S_ISREG(info.st_mode):
+        raise ValueError(f"Expected a regular output file at {target}")
+
+
 def output_directory(
     path: Path, pattern: str = "*.csv", *other_patterns: str, root: Path, archived_default: Path | None = None
 ) -> Path:
@@ -56,6 +69,5 @@ def output_directory(
         raise ValueError(f"Choose a separate output directory outside {path}, such as reproduced.")
     for glob in (pattern, *other_patterns):
         for target in path.glob(glob):
-            if target.is_symlink() or (target.is_file() and target.stat().st_nlink > 1):
-                raise ValueError(f"Refusing to overwrite linked output {target}")
+            check_output_file(target)
     return path

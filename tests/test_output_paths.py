@@ -136,6 +136,11 @@ class OutputTests(unittest.TestCase):
         (out / "batch_moments.npz").hardlink_to(mixed / "batch_moments.npz")
         self.assertIn("linked output", self.run_cli("--batches", "2", "--power", "1", script=script))
         self.assertEqual(results.read_bytes(), previous)
+        moments = out / "batch_moments.npz"
+        moments.unlink()
+        moments.mkdir()
+        self.assertIn("regular output file", self.run_cli("--batches", "2", "--power", "1", script=script))
+        self.assertEqual(results.read_bytes(), previous)
 
     def test_linked_svg_is_rejected_before_replay(self):
         out = self.work / "svg-replay"

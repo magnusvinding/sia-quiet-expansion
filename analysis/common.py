@@ -123,6 +123,7 @@ MAIN = ("hanson", "olson", "cook")
 PRIORS = ("Log-uniform", "Soft cutoff")
 Q_PRIORS = {"Uniform": 1.0, "A": 0.01, "B": 0.001, "C": 0.0001}
 Q_EDGES = np.array([0.0, 0.1, 0.5, 0.9, 0.99, 0.999, 0.9999, 0.99999, 0.999999, 0.9999999, 1.0])
+INTRINSIC_ABUNDANCES = tuple(10.0**exponent for exponent in range(-1, 11))
 LN10 = np.log(10.0)
 
 
