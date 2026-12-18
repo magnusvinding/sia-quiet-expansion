@@ -634,6 +634,8 @@ assert plt.get_fignums() == [sentinel.number]
         from matplotlib import get_data_path
 
         helpers = runpy.run_path(str(ROOT / "videos/simcore.py"))
+        with patch("shutil.which", return_value=None), self.assertRaisesRegex(SystemExit, "FFmpeg"):
+            helpers["prepare_render"](needs_ffmpeg=True)
         # Give Pillow a real font with the requested filename in a Linux
         # search directory, even on CI machines without Inter installed.
         fonts = self.work / "fonts"

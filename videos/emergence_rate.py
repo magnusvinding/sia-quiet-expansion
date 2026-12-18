@@ -64,7 +64,7 @@ def main(argv=None):
         ug,
     )
 
-    prepare_render()
+    prepare_render(needs_ffmpeg=mode != "test")
     MOVIE = OUT / "Turning up the emergence rate.mp4"
     MODEL = dict(v=0.5, W=24.0, P=860, SS=2)
     MU_A = MU_PER_A[3]
@@ -585,7 +585,9 @@ def main(argv=None):
         return a
 
     if not (cap_alpha(float(LMU_FRAMES[N_HEAD - 1]), 4.5, None) == 1.0):
-        raise ValueError("Final caption did not finish fading in")  # the last caption is fully in before the reused frames begin
+        raise ValueError(
+            "Final caption did not finish fading in"
+        )  # the last caption is fully in before the reused frames begin
     _memo = {}
 
     def rgbh(h):

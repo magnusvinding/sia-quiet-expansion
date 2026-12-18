@@ -19,6 +19,5 @@ updates:
     directory: "/videos"
     schedule:
       interval: monthly
-    groups:
-      video-dependencies:
-        patterns: ["*"]
+    # Update the archived video environment after checking its preview frames.
+    open-pull-requests-limit: 0

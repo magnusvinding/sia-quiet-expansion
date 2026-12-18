@@ -22,7 +22,9 @@ BIN_GRIDS: dict[tuple[str, ...], set[tuple[object, ...]]] = {
     ("log10_mu_lo", "log10_mu_hi"): set(pairwise(Y_EDGES["log10_mu"])),
     ("v_lower", "v_upper"): set(pairwise(Y_EDGES["v"])),
 }
-BIN_EDGES = {column for columns in BIN_GRIDS for column in columns[-2:] if not column.startswith("log10_mu_")}
+EXACT_COORDINATES = {"q"} | {
+    column for columns in BIN_GRIDS for column in columns[-2:] if not column.startswith("log10_mu_")
+}
 
 # Keep the schema independent of both regenerated and published CSVs.
 COLUMNS = json.loads(Path(__file__).with_name("table_columns.json").read_text(encoding="utf-8"))
@@ -135,9 +137,9 @@ def read_table(path: Path) -> pd.DataFrame:
         for line, row in enumerate(rows, 2):
             if len(row) != len(header):
                 raise ValueError(f"wrong number of fields on line {line}")
-    # Preserve even one-ULP differences in bin labels without changing how
-    # pandas parses the numerical estimates.
-    table = pd.read_csv(path, converters={name: float for name in header if name in BIN_EDGES})
+    # Preserve one-ULP differences in prescribed coordinates while retaining
+    # the usual parsing of numerical estimates.
+    table = pd.read_csv(path, converters={name: float for name in header if name in EXACT_COORDINATES})
     if len(table) != count:
         raise ValueError(f"expected {count} rows, found {len(table)}")
     if table.duplicated(key.split()).any():

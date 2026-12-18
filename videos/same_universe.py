@@ -96,7 +96,6 @@ def main(argv=None):
     )
     parser.add_argument("mode", choices=("test", "render", "end"))
     mode = parser.parse_args(argv).mode
-    make_events, run_panel = panel_simulation()
     import ctypes
     import os
     import time
@@ -138,7 +137,8 @@ def main(argv=None):
         ug,
     )
 
-    prepare_render()
+    prepare_render(needs_ffmpeg=mode != "test")
+    make_events, run_panel = panel_simulation()
     MOVIE = OUT / "Two ways to be non-grabby.mp4"
     SEED = 3174
     A2 = MODEL["mu0"] / MU_PER_A[2]
@@ -267,7 +267,10 @@ def main(argv=None):
     inw = ev1["need"].astype(bool)
     gdis = ev1["g"].astype(bool)
     if not (ev1["t"][inw].min() >= T_BEG):
-        raise ValueError("Launch precedes animation start", "a potential civilization arises in the frame before the clock starts")
+        raise ValueError(
+            "Launch precedes animation start",
+            "a potential civilization arises in the frame before the clock starts",
+        )
     if not (not np.any(PAN["right"]["Lu"] > UCAP_R)):
         raise ValueError("Late launch in the right panel", "a launch after the split time on the right")
 
@@ -400,7 +403,9 @@ def main(argv=None):
                     arr,
                     (LEG_X, y + 2),
                     (LEG_X + 36, y + 30),
-                    tuple(int(round(0.64 * b + 0.36 * g_)) for b, g_ in zip(C["bg"], C["grabby"], strict=True)),
+                    tuple(
+                        int(round(0.64 * b + 0.36 * g_)) for b, g_ in zip(C["bg"], C["grabby"], strict=True)
+                    ),
                     -1,
                 )
                 cv2.line(arr, (LEG_X, y + 2), (LEG_X, y + 30), C["light"], 3)

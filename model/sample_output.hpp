@@ -60,11 +60,15 @@ class SampleOutput {
     }
     void write_doubles(const std::vector<double> &values) {
         require_open();
+        if (values.empty())
+            return;
         if (std::fwrite(values.data(), sizeof(double), values.size(), stream) != values.size())
             throw std::runtime_error("Cannot write output " + path_text(target));
     }
     void write_text(std::string_view value) {
         require_open();
+        if (value.empty())
+            return;
         if (std::fwrite(value.data(), 1, value.size(), stream) != value.size())
             throw std::runtime_error("Cannot write output " + path_text(target));
     }

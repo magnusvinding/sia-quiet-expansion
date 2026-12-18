@@ -103,7 +103,10 @@ class ReplicationTests(unittest.TestCase):
             "front_distance_example", "comoving_radius_Gly", "99.0", age_Gyr="5.0", speed_over_c="0.5"
         )
         self.change("olson_point_weights", "probability_empty", "0.0", mu="562.341325190349", q="0.0")
+        # A prescribed q differs even one representable float below its endpoint.
+        self.change("cook_point_weights", "q", "0.9999999999999999", mu="10000000000.0", q="1.0")
         error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
+        self.assertIn("cook_point_weights.csv: q at ", error)
         self.assertIn("front_distance_example.csv: comoving_radius_Gly", error)
         self.assertIn("olson_point_weights.csv: probability_empty", error)
         self.assertIn("speed_estimators.csv: difference_percentage_points at shape=olson", error)

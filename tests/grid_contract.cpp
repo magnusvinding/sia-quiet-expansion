@@ -58,10 +58,14 @@ int main() try {
 
     {
         sia::SampleOutput staged("committed.bin");
+        staged.write_doubles({});
         staged.write(7);
+        staged.write_text({});
         staged.commit();
         expect_rejection([&] { staged.commit(); });
         expect_rejection([&] { staged.write(8); });
+        expect_rejection([&] { staged.write_doubles({}); });
+        expect_rejection([&] { staged.write_text({}); });
         expect_rejection([&] { staged.write_history({}, {}, {}); });
         require(std::filesystem::file_size("committed.bin") == sizeof(std::int32_t),
                 "Committed data changed");

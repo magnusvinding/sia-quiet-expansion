@@ -1,8 +1,12 @@
-# Compressed simulation inputs are byte-for-byte identical on every platform.
+# Preserve binary inputs and figures across platforms.
 *.npy binary
 *.npz binary
 *.zip binary
+*.png binary
+*.ttf binary
 SHA256SUMS text eol=lf
+*.sh text eol=lf
 
-# Preserve the generated vector figure and keep its drawing commands out of source diffs.
+# Mark bundled figures as generated and keep SVG drawing commands out of source diffs.
+replication_results/figures/*.png linguist-generated=true
 replication_results/figures/*.svg text eol=lf -diff linguist-generated=true

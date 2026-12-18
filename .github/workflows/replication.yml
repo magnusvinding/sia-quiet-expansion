@@ -45,7 +45,7 @@ jobs:
         run: |
           mypy
           ruff check .
-          ruff format --check analysis model tests scripts reproduce.py
+          ruff format --check analysis model tests scripts videos reproduce.py
           clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
       - name: Test editable installation outside the checkout
         if: matrix.python == '3.12'

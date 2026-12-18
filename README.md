@@ -23,7 +23,7 @@ Editing an emergence shape can change some results while leaving others, includi
 
 For reproducibility, the command sets `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS` and `MKL_NUM_THREADS` to 1 in the replay process and its children. Importing the module leaves these settings alone.
 
-Use **Python 3.13 or 3.12** with `venv` and `pip`. Both versions run in CI with the packages pinned in [requirements.txt](requirements.txt). From the folder containing this README, create a virtual environment using your chosen version.
+Use **Python 3.13 or 3.12** with `venv` and `pip`. Both versions run in CI with the packages pinned in [requirements.txt](requirements.txt). On Python 3.14 and newer, pip may try to compile the pinned pandas release from source and installation can fail. From the folder containing this README, create a virtual environment using your chosen version.
 
 ```sh
 python3.13 -m venv .venv
@@ -160,7 +160,7 @@ The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay use
 python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
 mypy
 ruff check .
-ruff format --check analysis model tests scripts reproduce.py
+ruff format --check analysis model tests scripts videos reproduce.py
 clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 ```
 
@@ -172,7 +172,7 @@ CI builds and checks the binary input archive with `bash scripts/package_data.sh
 
 On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/check_native.sh` checks compiler warnings and runs four small simulations with AddressSanitizer and UndefinedBehaviorSanitizer. CI also runs the independent SIA and SSA checks and compares all 224 newly sampled SSA rows with the archived estimates under Python optimization.
 
-[Dependabot](.github/dependabot.yml) checks GitHub Actions and the separate video dependencies monthly. Routine upgrades to the replication environment use the refresh script above because its runtime and development packages must resolve together. The limit on routine pull requests leaves Dependabot security updates available. Check any proposed security fix against both lockfiles and the package lower bounds before merging.
+[Dependabot](.github/dependabot.yml) checks GitHub Actions monthly. The two Python environments accept Dependabot security updates. For routine replication upgrades, use the refresh script above and check both lockfiles and the package lower bounds. For video dependency changes, install [the video pins](videos/requirements.txt) and run [the three preview commands](videos/README.md#render-the-videos) before merging.
 
 ### Preparing a release
 

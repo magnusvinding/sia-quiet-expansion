@@ -611,4 +611,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    plt.switch_backend("Agg")
     main()

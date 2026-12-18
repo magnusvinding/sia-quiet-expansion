@@ -21,9 +21,11 @@ HERE = Path(__file__).resolve().parent
 MODEL = HERE / "model"
 SPATIAL = "spatial.exe" if os.name == "nt" else "spatial"
 if __spec__ is not None and __spec__.parent:
+    from .output_paths import output_directory
     from .model.geometry import prepare
     from .model.shapes import BY_KEY
 else:
+    from output_paths import output_directory
     from model.geometry import prepare
     from model.shapes import BY_KEY
 
@@ -181,12 +183,20 @@ def main():
     parser.add_argument("--batches", type=int, default=96)
     parser.add_argument("--power", type=int, default=15)
     args = parser.parse_args()
-    if args.out.resolve() == HERE:
-        parser.error("Choose an output directory separate from the bundled moments and results.")
-    validate_weights()
     # Distinct array keys prevent mixing up the two archives even after renaming.
     prefix = "declining_" if args.declining else ""
     filename = "declining_moments.npz" if args.declining else "batch_moments.npz"
+    outputs = ["declining_results.csv" if args.declining else "results.csv"]
+    if not args.from_moments:
+        outputs.append(filename)
+    try:
+        # A detached archive has its own inputs and can still recognize other checkouts.
+        checkout = HERE.parent.parent
+        root = checkout if (checkout / "analysis/scientific_outputs.txt").is_file() else HERE
+        args.out = output_directory(args.out, *outputs, root=root, archived_default=HERE / "outputs")
+    except ValueError as error:
+        parser.error(str(error))
+    validate_weights()
     if args.from_moments:
         if args.from_moments is True:
             args.from_moments = HERE / filename

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "For a development checkout, cite the exact commit hash. For a tagged release, cite its version. Code is licensed under 0BSD. Data and documentation are dedicated to the public domain under CC0-1.0."
+message: "For a development checkout, cite the exact commit hash. For a tagged release, cite its version. Code is licensed under 0BSD. Data and documentation are dedicated to the public domain under CC0-1.0. The bundled fonts are licensed under OFL-1.1."
 title: "SIA favors quiet expansion — replication code and data"
 type: software
 authors:
@@ -7,4 +7,3 @@ authors:
     given-names: Magnus
 repository-code: "https://github.com/magnusvinding/sia-quiet-expansion"
 version: "1.0.dev0"
-license: [0BSD, CC0-1.0, OFL-1.1]

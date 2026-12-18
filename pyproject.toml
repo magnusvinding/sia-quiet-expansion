@@ -42,7 +42,7 @@ packages = [
 [tool.setuptools.package-data]
 sia_quiet_expansion = [
     "CITATION.cff", "SHA256SUMS", "videos/*.npz",
-    "data/**/*.npz", "data/**/*.tsv", "data/**/*.txt", "data/**/*.csv", "data/**/*.json",
+    "data/**/*.npz", "data/**/*.tsv", "data/**/*.txt", "data/**/*.csv",
     "reference/*.csv", "reference/*.json", "replication_results/*.csv",
     "replication_results/figures/*.png", "replication_results/figures/*.svg",
 ]

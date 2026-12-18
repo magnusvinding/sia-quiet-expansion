@@ -63,7 +63,8 @@ Radiation after recombination is neglected, as in Martel et al. They
 normalised the power spectrum to COBE with 1997 parameters, so the numbers here
 differ from theirs; the method is the same.
 
-Requires numpy and matplotlib. Run:  python cosmological_constant_figure.py
+Requires NumPy and Matplotlib. From the repository root, run
+`python analysis/cosmological_constant_figure.py`.
 Use --out DIRECTORY to choose the figure directory.
 """
 

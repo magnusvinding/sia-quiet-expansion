@@ -119,6 +119,35 @@ class OutputTests(unittest.TestCase):
         finally:
             table.write_bytes(saved)
 
+    def test_mixed_prior_preserves_archives_and_linked_outputs(self):
+        script = "original/mixed_prior/decision_weights.py"
+        ssa = self.project / "original/ssa/results.csv"
+        before = ssa.read_bytes()
+        error = self.run_cli("--from-moments", "--out", ssa.parent, script=script)
+        self.assertIn("separate output", error)
+        self.assertEqual(ssa.read_bytes(), before)
+
+        mixed = (self.project / script).parent
+        out = mixed / "outputs"
+        self.run_cli("--from-moments", script=script, status=0)
+        results = out / "results.csv"
+        previous = results.read_bytes()
+        self.assertEqual(len(previous.splitlines()), 31)
+        (out / "batch_moments.npz").hardlink_to(mixed / "batch_moments.npz")
+        self.assertIn("linked output", self.run_cli("--batches", "2", "--power", "1", script=script))
+        self.assertEqual(results.read_bytes(), previous)
+
+    def test_linked_svg_is_rejected_before_replay(self):
+        out = self.work / "svg-replay"
+        figures = out / "figures"
+        figures.mkdir(parents=True)
+        original = self.work / "existing.svg"
+        original.write_bytes(b"existing figure")
+        (figures / "skeptical_q_priors.svg").hardlink_to(original)
+        self.assertIn("linked output", self.run_cli("--figures", "--out", out))
+        self.assertFalse(list(out.glob("*.csv")))
+        self.assertEqual(original.read_bytes(), b"existing figure")
+
     def test_custom_report_directory(self):
         reports = self.work / "checks"
         before = self.snapshot()

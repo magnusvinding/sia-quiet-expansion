@@ -20,8 +20,10 @@ OUT = WORK / "out"
 SCN = WORK / "scenes"
 
 
-def prepare_render(weights=("Regular", "Medium", "SemiBold", "Bold")):
+def prepare_render(weights=("Regular", "Medium", "SemiBold", "Bold"), *, needs_ffmpeg=False):
     """Check rendering prerequisites before starting a simulation."""
+    if needs_ffmpeg and shutil.which("ffmpeg") is None:
+        raise SystemExit("Install FFmpeg and add ffmpeg to PATH to encode a video.")
     import cv2
 
     cv2.setNumThreads(2)
@@ -304,17 +306,37 @@ def concat(parts, out):
     if any("\n" in p.name or "\r" in p.name for p in paths):
         raise ValueError("Scene names cannot contain line breaks")
     # FFmpeg uses single quotes and a backslash outside a quote to escape it.
-    with _staged_video(out) as tmp, tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", newline="\n", dir=paths[0].parent, delete_on_close=False
-    ) as handle:
+    with (
+        _staged_video(out) as tmp,
+        tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="\n", dir=paths[0].parent, delete_on_close=False
+        ) as handle,
+    ):
         manifest = pathlib.Path(handle.name)
         for part in paths:
             escaped = part.name.replace("'", "'\\''")
             handle.write(f"file '{escaped}'\n")
         handle.close()
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat",
-                        "-safe", "0", "-i", str(manifest), "-c", "copy",
-                        "-movflags", "+faststart", tmp], check=True)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(manifest),
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                tmp,
+            ],
+            check=True,
+        )
 
 
 def stills(path, times, tag):

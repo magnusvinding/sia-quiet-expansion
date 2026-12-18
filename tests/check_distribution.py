@@ -70,8 +70,14 @@ def check_distribution(directory: Path) -> None:
     citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
     if headers["Version"] != project["version"] or citation["version"] != project["version"]:
         raise ValueError("Distribution and citation versions differ")
-    if set(citation["license"]) != set(project["license"].split(" AND ")):
-        raise ValueError("Distribution and citation licenses differ")
+    expression = project["license"]
+    if headers["License-Expression"] != expression:
+        raise ValueError("The wheel license expression differs from pyproject.toml")
+    # CFF 1.2 treats a license list as alternatives. State the component scopes in its message.
+    if " AND " in expression and (
+        "license" in citation or any(name not in citation["message"] for name in expression.split(" AND "))
+    ):
+        raise ValueError("The citation must describe the component licenses separately")
     if Version(project["version"]).is_devrelease:
         if "date-released" in citation:
             raise ValueError("A development checkout cannot have a release date")

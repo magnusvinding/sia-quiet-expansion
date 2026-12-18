@@ -41,7 +41,7 @@ def main(argv=None):
 
     from simcore import F, FW, FH, H0, build, prepare_render, SCN, OUT as output_dir, concat, encode
 
-    prepare_render(("Regular", "Medium", "SemiBold"))
+    prepare_render(("Regular", "Medium", "SemiBold"), needs_ffmpeg=not args.test)
     WORK = SCN / "signal_waits"
     WORK.mkdir(parents=True, exist_ok=True)
     OUT = args.output.resolve() if args.output else output_dir / "Two rules for going loud.mp4"

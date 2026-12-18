@@ -5,6 +5,12 @@ Only the displayed diagnostics use floats.
 """
 
 from itertools import pairwise
+from typing import TYPE_CHECKING
+
+if not TYPE_CHECKING and __spec__ is None:
+    from _checkout import source_spec
+
+    __spec__ = source_spec(__file__)
 
 from .occupancy_bound import CELLS, SCALE, grid_bounds
 

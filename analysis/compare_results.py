@@ -15,7 +15,7 @@ if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/compa
 
 from .common import ROOT
 from .paths import is_published
-from .result_tables import BIN_EDGES, LAYOUT, read_table
+from .result_tables import EXACT_COORDINATES, LAYOUT, read_table
 
 
 def absolute_tolerance(column: str, published: pd.DataFrame) -> float | np.ndarray:
@@ -50,7 +50,7 @@ def compare_table(name: str, fresh: pd.DataFrame, published: pd.DataFrame) -> No
         got, expected = fresh[column], published[column]
         if got.dtype != expected.dtype:
             raise ValueError(f"{column} changed type from {expected.dtype} to {got.dtype}")
-        if expected.dtype.kind == "f" and column not in BIN_EDGES:
+        if expected.dtype.kind == "f" and column not in EXACT_COORDINATES:
             same = np.isclose(
                 got, expected, rtol=1e-8, atol=absolute_tolerance(column, published), equal_nan=True
             )

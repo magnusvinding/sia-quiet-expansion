@@ -154,6 +154,7 @@ def render(figdir: Path) -> None:
 
 
 if __name__ == "__main__":
+    plt.switch_backend("Agg")
     cli = argparse.ArgumentParser(description="Draw the three skeptical priors over q.")
     cli.add_argument("--out", type=Path, default=Path("reproduced/figures"), help="PNG and SVG directory")
     try:
