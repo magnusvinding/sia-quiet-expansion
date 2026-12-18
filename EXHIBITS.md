@@ -213,24 +213,20 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 ## Appendix A: What if most observers like us are simulated?
 
-| Table, figure or example | Calculation | Result or interpretation |
-| --- | --- | --- |
-| Boltzmann brains and ordinary observers in two cosmologies | Conceptual illustration | A cyclic universe could have a higher spacetime density of observers with our evidence than an eternally expanding universe dominated by Boltzmann brains. |
-
-## Two self-locating questions
+### Two self-locating questions
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Quiet occupation within a simulation and among its simulators | Conceptual illustration | The two questions have four combinations of answers. |
 | Conditioning on the simulation scenario | Conceptual illustration | Scope of the two self-locating questions. |
 
-## Quiet expansion within simulations
+### Quiet expansion within simulations
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | Equal-volume simulation runs and matching observers | Analytic mixture of original evidence components | [simulation_allocation.csv](replication_results/simulation_allocation.csv) |
 
-## Quiet expansion among simulators
+### Quiet expansion among simulators
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
@@ -242,3 +238,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Waiting times and quiet-to-loud transition dates | [Horizon timing calculation](original/appendix_b/timing.py) in flat ΛCDM | Run `python original/appendix_b/timing.py` from the repository root to print the table as CSV. |
 | [Two rules for going loud](https://www.youtube.com/watch?v=TaluS_YtV4w) (video) | The first and last rows of the table for a claim date of 5.8 Gyr · [Script](videos/signal_waits.py) | [The two rules give transition dates of 16.8 and 23.8 Gyr after the Big Bang.](videos/README.md#two-rules-for-going-loud) |
+
+## Appendix C: Does SIA imply we are Boltzmann brains?
+
+| Table, figure or example | Calculation | Result or interpretation |
+| --- | --- | --- |
+| Boltzmann brains and ordinary observers in two cosmologies | Conceptual illustration | A cyclic universe could have a higher spacetime density of observers with our evidence than an eternally expanding universe dominated by Boltzmann brains. |
