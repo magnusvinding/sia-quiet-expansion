@@ -33,7 +33,7 @@ Look up a calculation below or open the [section-by-section exhibit index](EXHIB
 | What changes under FNC? | Scenario weights and the probability of being inside quiet territory | [Why the common factor cancels](#what-changes-under-fnc) and [dot counts](analysis/essay_examples.py) | The [SIA posteriors](replication_results/full_headlines.csv) also apply under the FNC approximation. See the [worked example](EXHIBITS.md#what-changes-under-fnc). |
 | Could SIA reasoning itself help motivate quiet expansion? | Probability that *q* ≥ 90% given empty skies and successful independent expansion at 199 cosmic ages | The [date calculation](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) fixes the prior on today’s μ₀ and uses each age’s light-cone integral for the same underlying amplitude. The likelihood includes being unreached and the launch probability *p*. The [original calculation](original/decision_dates/calculate.py) checks five of the ages. | [decision_dates_dense.csv](replication_results/decision_dates_dense.csv), [five-date check](replication_results/decision_dates.csv) |
 | Quiet expansion within simulations | Simulation appendix, approximately 1,000 purely grabby runs per quiet-allowed run | [ancillary.py](analysis/ancillary.py). For G purely grabby runs and one run with a uniform quiet fraction, the observer share in quiet territory is I/(GZ + U), using the inside evidence I, atom evidence Z and quiet-allowed evidence U. The appendix uses G = 999 (prior B) and the log-uniform abundance prior. The separate 99:1 soft-cutoff example uses prior A. | [999:1 allocation](replication_results/simulation_allocation.csv) and [occupancy by prior](replication_results/eight_shape_occupancy.csv) |
-| Appendix B: How long might a quiet phase last? | Waiting times after space is fully claimed and transition dates for five signaling criteria | [Horizon timing calculation](original/appendix_b/timing.py) | `python original/appendix_b/timing.py` prints the table as CSV. |
+| Appendix B: How long might a quiet phase last? | Waiting times after space is fully claimed and transition dates for five signaling criteria | [Horizon timing calculation](original/appendix_b/timing.py) · [Extension to whole territories](#why-the-single-point-calculation-applies-to-whole-territories) | `python original/appendix_b/timing.py` prints the table as CSV. |
 
 ## Worked examples
 
@@ -221,6 +221,28 @@ Full Non-indexical Conditioning (FNC) weights each scenario by the probability t
 Let *N* be the number of observers matching the modeled evidence and *N*<sub>Q</sub> the number of these observers inside quiet territory. The [worked example](EXHIBITS.md#what-changes-under-fnc) uses fixed counts. The [simulation](README.md#how-a-history-becomes-a-probability) averages over expansion histories, so the SIA weights *W* and *W*<sub>Q</sub> are proportional to E[*N*] and E[*N*<sub>Q</sub>].
 
 With duplicates negligible, the probability of at least one full match is approximately the expected number of full matches, ε E[*N*]. For a full match inside quiet territory, it is approximately ε E[*N*<sub>Q</sub>]. The common factor ε cancels when we normalize the scenario weights. It also cancels in the probability of being inside quiet territory because it multiplies both the prior-weighted sum of *W*<sub>Q</sub> and the prior-weighted sum of *W*. No separate simulation is needed.
+
+## Why the single-point calculation applies to whole territories
+
+The center of the circles in the [Appendix B animation](videos/README.md#two-rules-for-going-loud) could be **any location** in any territory. Every location broadcasts in all directions at the same cosmic date, and territories stay fixed in comoving coordinates. In this homogeneous cosmology, moving the center changes neither radius.
+
+Let $R_c$ and $R$ be the remaining comoving distances light can travel at the start of signaling and at the proposed transition. For message speed $s$ and travel speed $v$ in units of $c$, the [timing calculation](original/appendix_b/timing.py) sets
+
+$$
+\frac{s(R_c-R)}{n} = vR.
+$$
+
+The left side is the radius within which a location has received messages ($n=1$) or replies ($n=2$, with immediate replies at the same speed). The right side is the limiting range of a trip starting at the transition.
+
+Suppose a traveler setting out at the transition could reach point $y$ in one territory from point $x$ in another. Their separation must be less than $vR$ for the trip to finish in finite time. By the equality above, the original message from $x$ has already reached $y$ under the one-way rule. Under the two-way rule, a message from $y$ has already made the round trip via $x$.
+
+So if **any part of one territory could still reach any part of another**, those very locations have already communicated. This holds for every pair of points simultaneously, whatever the sizes and shapes of the territories.
+
+At any earlier date, a pair with a separation between the two radii could still make the trip while communication was incomplete. The table therefore gives the earliest date that works for every possible layout. Particular territories may satisfy the rule sooner. The calculation requires only local receipt. Relaying messages to a central location or having travelers meet halfway would be different criteria.
+
+**Example.** Consider two spherical territories of radius 3 comoving Gly with centers 18 Gly apart. Their nearest points are 12 Gly apart. If signaling starts at 5.8 Gyr and both speeds equal $c$, the one-way transition occurs at 16.83 Gyr, when both ranges are 13.93 Gly. The nearest points have heard from each other, even though a message from either center would have to travel at least 15 Gly to reach the other territory.
+
+Run `python -m unittest discover -s tests -p test_standalone.py -k appendix_b` to [check](tests/test_standalone.py) this example, a two-way case and all five rows of the table.
 
 ## Interpreting the numerical checks
 

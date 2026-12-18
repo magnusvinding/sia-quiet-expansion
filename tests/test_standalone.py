@@ -197,6 +197,36 @@ class StandaloneTests(unittest.TestCase):
         )
         self.assertIn("two-way", rows[-1][0])
 
+    def test_appendix_b_extended_territories(self):
+        """Near edges can communicate even when neither center can reach the other territory."""
+        from scipy.optimize import brentq
+
+        from original.appendix_b import timing
+
+        def horizon(age):
+            scale = brentq(lambda a: timing.age_at_scale(a) - age, 0, 4)
+            return timing.future_light_distance(1 / scale)
+
+        claim_age = 5.8
+        at_claim = horizon(claim_age)
+        today = timing.future_light_distance(1.0)
+        # Two spherical territories of equal radius, with centers 18 comoving Gly apart.
+        center_distance = 18.0
+        for legs, radius in ((1, 3.0), (2, 5.0)):
+            with self.subTest(legs=legs):
+                gap = center_distance - 2 * radius
+                # Today a new trip could cross the gap, but communication is incomplete.
+                self.assertLess(gap, today)
+                self.assertLess((at_claim - today) / legs, gap)
+
+                age = timing.transition_age(claim_age, signal_speed=1.0, reach_speed=1.0, legs=legs)
+                reach = horizon(age)
+                contact = (at_claim - reach) / legs
+                self.assertAlmostEqual(contact, reach, delta=1e-8)
+                self.assertLess(gap, reach)
+                self.assertLess(gap, contact)
+                self.assertLess(contact, center_distance - radius)
+
     def test_cosmological_figure_preserves_caller_style(self):
         from analysis.cosmological_constant_figure import make_figure
 

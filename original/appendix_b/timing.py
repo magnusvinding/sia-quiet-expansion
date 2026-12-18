@@ -7,12 +7,19 @@ This combines the original horizon-wait calculation, its 5–15 Gyr extension,
 and the cosmology helpers they used. Times are in Gyr since the Big Bang or
 Gyr of elapsed time. Speeds are in units of c and distances are in comoving Gly.
 
-Signals start when space is claimed. Reach is evaluated at the candidate
-transition date. If R is the remaining comoving light-travel distance then,
-the furthest relevant site is reach_speed * R away. The communication succeeds
-when signal_speed * (R_at_claim - R) equals legs * reach_speed * R, with two
-legs for an immediate reply. Scaling both speeds equally leaves the solution
-unchanged.
+Every location broadcasts in all directions at the common claim date.
+Territories stay fixed in comoving coordinates. Pick any location x in one
+territory and y in another, separated by d. Let R_c and R be the remaining
+comoving light-travel distances at claim and at the proposed transition.
+
+    Can a traveler leaving x then reach y?   d < reach_speed * R
+    Has y already heard from x?              d <= signal_speed * (R_c - R) / legs
+
+For one leg, y receives the original message from x. For two, y receives
+the immediate reply from x to y's own message, sent back at the same speed.
+When the two radii are equal, every reachable pair has completed the required
+communication at those very locations. This holds for any territory shapes
+or sizes. Scaling both speeds equally leaves the transition date unchanged.
 """
 
 import csv
@@ -59,9 +66,11 @@ def future_light_distance(inverse_scale):
 
 
 def transition_age(claim_age, signal_speed, reach_speed, legs):
+    """Earliest cosmic age that guarantees contact for every still-reachable pair."""
     claim_scale = brentq(lambda a: age_at_scale(a) - claim_age, 0, 2)
     claim_inverse_scale = 1 / claim_scale
     claim_horizon = future_light_distance(claim_inverse_scale)
+    # Solve signal_speed * (R_c - R) / legs = reach_speed * R for R_c - R.
     light_distance = claim_horizon * (legs * reach_speed) / (signal_speed + legs * reach_speed)
     transition_horizon = claim_horizon - light_distance
     transition_inverse_scale = brentq(

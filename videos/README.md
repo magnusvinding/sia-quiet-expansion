@@ -59,7 +59,7 @@ The closing comparison uses averages across histories. On the left the empty-sky
 
 The [launch and rasterization code](lib/qsim.c) computes the accepted launch sites and the first two arrival times at each pixel.
 
-The [Appendix B animation](signal_waits.py) includes its own C simulation of quiet expansion in 2D. In both panels, signaling begins at a cosmic age of 5.8 Gyr. The left panel waits to hear from everyone who could still reach the center. The right panel waits for replies from everyone who could still reach the center when the replies arrive.
+The [Appendix B animation](signal_waits.py) includes its own C simulation of quiet expansion in 2D. In both panels, every location begins broadcasting at a cosmic age of 5.8 Gyr. The left panel waits to hear from everyone who could still reach the center. The right panel waits for replies from everyone who could still reach the center at the transition. The circles could be centered [anywhere in any territory](../CALCULATIONS.md#why-the-single-point-calculation-applies-to-whole-territories) and the two transition dates would be the same.
 
 The transition dates are **16.8 Gyr** and **23.8 Gyr** after the Big Bang. Run `python3 original/appendix_b/timing.py` to compare them with the first and last rows of the [independent timing calculation](../original/appendix_b/timing.py). The table uses the present age minus 8 Gyr for its example, while the animation uses exactly 5.8 Gyr. The dates agree to the displayed precision.
 
