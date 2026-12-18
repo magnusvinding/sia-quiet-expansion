@@ -160,13 +160,13 @@ The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay use
 python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
 mypy
 ruff check .
-ruff format --check analysis model tests scripts videos reproduce.py
+ruff format --check analysis model tests scripts videos original/mixed_prior/output_paths.py reproduce.py
 clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 ```
 
 For dependency updates, review the runtime pins in [requirements.in](requirements.in) and the development pins in [requirements-dev.txt](requirements-dev.txt). With `uv` installed, run [`python scripts/refresh_dependencies.py`](scripts/refresh_dependencies.py) to synchronize the package lower bounds in [pyproject.toml](pyproject.toml), the runtime lockfile [requirements.txt](requirements.txt) and the combined hashes in [requirements-ci.txt](requirements-ci.txt). The script keeps compatible existing pins and stages both compilations before replacing any files. Review the diff and run the checks above before merging.
 
-On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. It runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 53 tables with the bundled results. The historical Python drivers also receive basic lint checks. Their original formatting is preserved.
+On x86-64 and ARM64 Linux, CI builds the source archive, checks the packaged files, binary checksums and citation metadata, then installs a wheel built from that archive. The x86-64 job also checks that local results and video environment files stay out of both packages. CI runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 53 tables with the bundled results. The historical Python drivers receive basic lint checks. The shared output guard also receives the main type and formatting checks.
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 

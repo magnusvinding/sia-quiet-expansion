@@ -10,11 +10,13 @@ import pandas as pd
 
 from .common import MAIN, ROOT
 from .joint_bins import Q_BINS, Y_EDGES, check_mu_resolution, cook_panel
+from .rare import SMALL_Q_EDGES
 
 # These are prescribed intervals. Near q=1 even a small relative tolerance
 # on an endpoint can hide a substantial change in the width of the bin.
 BIN_GRIDS: dict[tuple[str, ...], set[tuple[object, ...]]] = {
     ("q_atom", "q_lower", "q_upper"): set(Q_BINS),
+    ("q_min", "q_max"): set(pairwise(SMALL_Q_EDGES)),
     ("q_bin", "q_lo", "q_hi"): {("zero_atom" if atom else "continuous", lo, hi) for atom, lo, hi in Q_BINS},
     ("modal_q_low", "modal_q_high"): {(lo, hi) for _, lo, hi in Q_BINS},
     ("intrinsic_lower", "intrinsic_upper"): set(pairwise(Y_EDGES["intrinsic"])),
@@ -22,7 +24,7 @@ BIN_GRIDS: dict[tuple[str, ...], set[tuple[object, ...]]] = {
     ("log10_mu_lo", "log10_mu_hi"): set(pairwise(Y_EDGES["log10_mu"])),
     ("v_lower", "v_upper"): set(pairwise(Y_EDGES["v"])),
 }
-EXACT_COORDINATES = {"q"} | {
+EXACT_COORDINATES = {"q", "fraction", "intrinsic_nonexpansion"} | {
     column for columns in BIN_GRIDS for column in columns[-2:] if not column.startswith("log10_mu_")
 }
 
@@ -139,7 +141,11 @@ def read_table(path: Path) -> pd.DataFrame:
                 raise ValueError(f"wrong number of fields on line {line}")
     # Preserve one-ULP differences in prescribed coordinates while retaining
     # the usual parsing of numerical estimates.
-    table = pd.read_csv(path, converters={name: float for name in header if name in EXACT_COORDINATES})
+    converters = {name: float for name in header if name in EXACT_COORDINATES}
+    if path.stem == "intrinsic_surface":
+        # Here p is the computed complement. In fixed_headlines it can also be "uniform".
+        converters["p"] = float
+    table = pd.read_csv(path, converters=converters)
     if len(table) != count:
         raise ValueError(f"expected {count} rows, found {len(table)}")
     if table.duplicated(key.split()).any():
@@ -151,8 +157,13 @@ def read_table(path: Path) -> pd.DataFrame:
     for col, expected in schema.items():
         if not TYPES[expected](table[col]):
             raise ValueError(f"expected {expected} values in {col}")
+    if path.stem == "intrinsic_surface":
+        fraction = table["intrinsic_nonexpansion"]
+        if not (fraction.isin(Y_EDGES["intrinsic"]).all() and np.array_equal(table["p"], 1 - fraction)):
+            raise ValueError("Invalid intrinsic_nonexpansion grid or inconsistent p")
     for columns, allowed in BIN_GRIDS.items():
-        if columns[0] in table:
+        # The high-abundance bound has q_min alone, with no upper endpoint.
+        if all(column in table for column in columns):
             bins = table[list(columns)].itertuples(index=False, name=None)
             for line, interval in enumerate(bins, 2):
                 if interval not in allowed:

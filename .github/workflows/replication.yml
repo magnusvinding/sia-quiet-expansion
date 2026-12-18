@@ -45,7 +45,7 @@ jobs:
         run: |
           mypy
           ruff check .
-          ruff format --check analysis model tests scripts videos reproduce.py
+          ruff format --check analysis model tests scripts videos original/mixed_prior/output_paths.py reproduce.py
           clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
       - name: Test editable installation outside the checkout
         if: matrix.python == '3.12'
@@ -99,6 +99,12 @@ jobs:
         run: >-
           python -m pip install --only-binary=:all: --require-hashes
           -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
+      - name: Exercise packaging after a local run
+        if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          python original/mixed_prior/decision_weights.py --from-moments
+          mkdir -p videos/.venv/lib videos/out videos/scenes
+          touch videos/.venv/lib/local.py videos/out/local.npz videos/scenes/local.txt
       - name: Build the source distribution and install its wheel
         run: |
           python -m build --no-isolation --outdir "$RUNNER_TEMP/packages"

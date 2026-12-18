@@ -1,11 +1,14 @@
 """Check small-q occupancy from the retained first-origin and tempered histories."""
 
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy.special import logsumexp
+
+SMALL_Q_EDGES = (0.0001, 0.01, 0.05, 0.1, 0.5, 0.9, 0.99, 1.0)
 
 
 def normalizer_nodes(series: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
@@ -74,7 +77,6 @@ def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
     """Compare low-q occupancy estimates with direct histories and slope extrapolations."""
     with np.load(path / "history_summaries.npz") as archive:
         hist = dict(archive)
-    intervals = [0.0001, 0.01, 0.05, 0.1, 0.5, 0.9, 0.99, 1.0]
     records = []
     for mu in (100.0, 1000.0, 10000.0):
         label = int(mu)
@@ -98,7 +100,7 @@ def checks(path: Path, output: Path, extended_path: Path) -> pd.DataFrame:
         slopes = np.array([tilted_mean, max(tilted_mean, secant)])
         shell = outside_log_weight(mu, hist, path)
 
-        for a, b in zip(intervals[:-1], intervals[1:], strict=True):
+        for a, b in pairwise(SMALL_Q_EDGES):
             upper = np.full(2, -np.inf)
             pts = np.linspace(np.log(a), np.log(b), 129)
             for lo, hi in zip(pts[:-1], pts[1:], strict=True):

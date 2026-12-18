@@ -105,8 +105,12 @@ class ReplicationTests(unittest.TestCase):
         self.change("olson_point_weights", "probability_empty", "0.0", mu="562.341325190349", q="0.0")
         # A prescribed q differs even one representable float below its endpoint.
         self.change("cook_point_weights", "q", "0.9999999999999999", mu="10000000000.0", q="1.0")
+        self.change("matched_fraction_weights", "fraction", "0.999999995", fraction="1.0")
+        self.change("hanson_high_abundance_occupancy_bound", "q_min", "0.0001000000001", mu="50000.0")
         error = self.run_script("analysis/compare_results.py", self.out, succeeds=False)
         self.assertIn("cook_point_weights.csv: q at ", error)
+        self.assertIn("matched_fraction_weights.csv: fraction at ", error)
+        self.assertIn("hanson_high_abundance_occupancy_bound.csv: q_min at ", error)
         self.assertIn("front_distance_example.csv: comoving_radius_Gly", error)
         self.assertIn("olson_point_weights.csv: probability_empty", error)
         self.assertIn("speed_estimators.csv: difference_percentage_points at shape=olson", error)
@@ -182,6 +186,22 @@ class ReplicationTests(unittest.TestCase):
             self.assertIn("fixed_q_mu_joint.csv", error)
             self.assertIn("invalid bin", error)
             self.assertIn("0.999999905", error)
+
+    def test_invalid_quiet_and_intrinsic_endpoints_fail_both_checks(self):
+        self.copy_results()
+        # Both shifts are smaller than the relative tolerance for computed estimates.
+        self.change("hanson_small_q_checks", "q_max", "1.000000005", mu="100", q_min="0.99")
+        self.change(
+            "intrinsic_surface", "intrinsic_nonexpansion", "0.999999995", mu0="10000000000.0", p="0.0"
+        )
+        for error in (
+            self.verify(False),
+            self.run_script("analysis/compare_results.py", self.out, succeeds=False),
+        ):
+            self.assertIn("hanson_small_q_checks.csv", error)
+            self.assertIn("q_max", error)
+            self.assertIn("intrinsic_surface.csv", error)
+            self.assertIn("intrinsic_nonexpansion", error)
 
     def test_unresolved_posterior_cannot_be_published_as_a_point(self):
         self.copy_results()

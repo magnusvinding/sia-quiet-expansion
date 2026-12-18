@@ -1,12 +1,16 @@
 include requirements.in requirements*.txt CITATION.cff SHA256SUMS *.md .clang-format
 include scripts/*.sh scripts/*.py
 recursive-include tests *.py *.cpp *.sh
-recursive-include videos *.py *.c *.sh *.md *.txt *.npz
+# Discard cached video paths before selecting the sources and bundled data.
+prune **/videos
+include videos/*.py videos/*.sh videos/*.md videos/*.txt videos/*.npz videos/lib/*.c
 include analysis/scientific_outputs.txt analysis/table_columns.json
 include analysis/fonts/*.ttf analysis/fonts/OFL-*.txt
 include model/*.cpp model/*.hpp
 recursive-include data *.npz *.txt *.csv *.tsv
 recursive-include original *.md *.py *.cc *.cpp *.sh *.csv *.tsv *.json *.npz *.npy *.txt *.zip
+prune **/original/**/outputs
+prune **/.venv
 recursive-include reference *.md *.csv *.json
 include replication_results/*.csv
 include replication_results/figures/*.png replication_results/figures/*.svg

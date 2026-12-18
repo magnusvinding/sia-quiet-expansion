@@ -17,9 +17,13 @@ from packaging.version import Version
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def require_files(expected: set[str], actual: set[str], archive: Path) -> None:
+def check_files(expected: set[str], actual: set[str], tracked: set[str], archive: Path) -> None:
     if missing := expected - actual:
         raise ValueError(f"{archive.name} is missing {sorted(missing)}")
+    # Builds can pick up ignored files even when git status is clean.
+    extras = sorted(p for p in actual - tracked if p.startswith(("original/", "videos/")))
+    if extras:
+        raise ValueError(f"{archive.name} includes untracked files such as {extras[0]}")
 
 
 def check_distribution(directory: Path) -> None:
@@ -28,7 +32,8 @@ def check_distribution(directory: Path) -> None:
     (source,) = directory.glob("*.tar.gz")
     with tarfile.open(source) as tar:
         required = {p for p in tracked if not p.startswith(".") and not p.endswith("/.gitignore")}
-        require_files(required, {name.partition("/")[2] for name in tar.getnames()}, source)
+        files = {member.name.partition("/")[2] for member in tar if member.isfile()}
+        check_files(required, files, tracked, source)
 
     (wheel,) = directory.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
@@ -46,9 +51,8 @@ def check_distribution(directory: Path) -> None:
             p for p in tracked if p.endswith(".py") and not p.startswith(("scripts/", "tests/", "videos/"))
         )
         prefix = "sia_quiet_expansion/"
-        require_files(
-            inputs, {p.removeprefix(prefix) for p in archive.namelist() if p.startswith(prefix)}, wheel
-        )
+        files = {p.removeprefix(prefix) for p in archive.namelist() if p.startswith(prefix)}
+        check_files(inputs, files, tracked, wheel)
         manifest = archive.read("sia_quiet_expansion/SHA256SUMS")
         if manifest != (ROOT / "SHA256SUMS").read_bytes():
             raise ValueError("The packaged binary manifest differs from the checked-out copy")

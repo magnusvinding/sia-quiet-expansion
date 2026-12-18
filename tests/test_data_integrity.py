@@ -365,6 +365,8 @@ class DataIntegrityTests(unittest.TestCase):
     def test_prescribed_intervals_require_exact_endpoints(self):
         for name, column in (
             ("quiet_prior_bins", "q_upper"),
+            ("hanson_small_q_checks", "q_min"),
+            ("hanson_small_q_checks", "q_max"),
             ("cook_p1_joint", "q_hi"),
             ("cook_fixed_p1", "modal_q_high"),
             ("fixed_q_intrinsic_joint", "intrinsic_upper"),
