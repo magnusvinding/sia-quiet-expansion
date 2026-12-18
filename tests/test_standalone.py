@@ -398,12 +398,17 @@ class StandaloneTests(unittest.TestCase):
             [ax.get_title() for ax in figure.axes], ["Log-uniform prior over μ₀", "Soft-cutoff prior over μ₀"]
         )
         self.assertEqual(figure.axes[0].get_ylabel(), "Probability that q ≥ 90%")
-        legend = figure.axes[1].get_legend()
+        legend = figure.axes[0].get_legend()
+        self.assertIsNotNone(legend)
+        self.assertIsNone(figure.axes[1].get_legend())
         self.assertEqual([text.get_text() for text in legend.get_texts()], ["Cook", "Hanson et al.", "Olson"])
         today = expected.date_Gyr.max()
         figure.draw_without_rendering()
         for ax, prior in zip(figure.axes, ("Log-uniform", "Soft cutoff"), strict=True):
             self.assertEqual(ax.get_xlabel(), "Cosmic age (Gyr)")
+            self.assertEqual(
+                [tick.get_text() for tick in ax.get_yticklabels()], [f"{i}%" for i in range(0, 51, 10)]
+            )
             self.assertEqual(ax.get_xlim(), (5, today))
             np.testing.assert_array_equal(ax.get_xticks(), [*range(5, 14), today])
             ticks = ax.get_xticklabels()
