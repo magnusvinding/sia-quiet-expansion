@@ -145,22 +145,36 @@ def publication_lock(out):
         yield
 
 
+def prepare_replacement(staged, target):
+    check_output_file(target)
+    try:
+        # Opening without truncation checks the same write access as the original writer.
+        fd = os.open(target, os.O_WRONLY)
+    except FileNotFoundError:
+        return
+    try:
+        staged.chmod(os.fstat(fd).st_mode & 0o777)
+    finally:
+        os.close(fd)
+
+
 def publish(stage, out, csv_name, moments_name):
     with publication_lock(out):
-        check_output_file(out / csv_name)
+        csv_target = out / csv_name
+        staged_csv = stage / csv_name
+        prepare_replacement(staged_csv, csv_target)
         if moments_name is None:
-            (stage / csv_name).replace(out / csv_name)
+            staged_csv.replace(csv_target)
             return
         archive = out / moments_name
-        check_output_file(archive)
+        staged_archive = stage / moments_name
+        prepare_replacement(staged_archive, archive)
         previous = stage / "previous.npz"
         if archive.exists():
             shutil.copy2(archive, previous)
-        staged_archive = stage / moments_name
-        staged_csv = stage / csv_name
         try:
             staged_archive.replace(archive)
-            staged_csv.replace(out / csv_name)
+            staged_csv.replace(csv_target)
         except BaseException:
             # Roll back only if the archive moved but the CSV is still staged.
             if not staged_archive.exists() and staged_csv.exists():

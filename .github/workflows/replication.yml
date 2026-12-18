@@ -149,7 +149,7 @@ jobs:
       - name: Check atomic outputs and launch-count limits
         run: |
           python -m unittest discover -s tests -p test_native_inputs.py -k grid -k hanson_drivers -v
-          python -m unittest discover -s tests -p test_simulation_inputs.py -k mixed_prior_failed_publication -v
+          python -m unittest discover -s tests -p test_simulation_inputs.py -k mixed_prior_ -v
       - name: Check Windows executable selection and dependency file line endings
         shell: bash
         run: |

@@ -1,5 +1,6 @@
 """Exercise uncertainty reporting and invalid inputs in isolated working copies."""
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -135,6 +136,46 @@ class SimulationInputTests(unittest.TestCase):
         self.invoke(*args, "--declining", "--from-moments", folder / "batch_moments.npz", status=2)
         self.invoke(*args, "--from-moments", folder / "declining_moments.npz", status=2)
         self.assertFalse(list(self.work.glob("*.csv")))
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX file modes")
+    def test_mixed_prior_preserves_output_modes(self):
+        from original.mixed_prior import decision_weights as mixed
+
+        with np.load(ROOT / "original/mixed_prior/batch_moments.npz") as saved:
+            moments = {name: saved[name][:2] for name in saved.files}
+        csv_path = self.work / "results.csv"
+        archive = self.work / "batch_moments.npz"
+        for path, mode in ((csv_path, 0o600), (archive, 0o640)):
+            path.touch()
+            path.chmod(mode)
+        mixed.report(moments, self.work, save_moments=True)
+        self.assertEqual(csv_path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(archive.stat().st_mode & 0o777, 0o640)
+        mixed.report(moments, self.work)
+        self.assertEqual(csv_path.stat().st_mode & 0o777, 0o600)
+
+    def test_mixed_prior_respects_read_only_outputs(self):
+        from original.mixed_prior import decision_weights as mixed
+
+        stage = self.work / "stage"
+        stage.mkdir()
+        names = ("results.csv", "batch_moments.npz")
+        for name in names:
+            target = self.work / name
+            with self.subTest(target=name):
+                for output in names:
+                    (self.work / output).write_bytes(b"previous")
+                    (stage / output).write_bytes(b"new")
+                target.chmod(0o444)
+                try:
+                    if os.access(target, os.W_OK):
+                        self.skipTest("current user can write a read-only file")
+                    with self.assertRaises(PermissionError):
+                        mixed.publish(stage, self.work, *names)
+                    for output in names:
+                        self.assertEqual((self.work / output).read_bytes(), b"previous")
+                finally:
+                    target.chmod(0o644)
 
     def test_mixed_prior_failed_publication_preserves_both_files(self):
         from original.mixed_prior import decision_weights as mixed
