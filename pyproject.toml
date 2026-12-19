@@ -5,7 +5,7 @@ backend-path = ["scripts"]
 
 [project]
 name = "sia-quiet-expansion"
-version = "1.0.dev0"
+version = "1.0"
 description = "Replication code and data for SIA favors quiet expansion"
 readme = "README.md"
 requires-python = ">=3.12"

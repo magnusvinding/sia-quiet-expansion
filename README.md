@@ -1,6 +1,6 @@
 # SIA favors quiet expansion
 
-Replication code for *SIA favors quiet expansion*. See [CITATION.cff](CITATION.cff) for citation details. For a development checkout, cite the commit hash from `git rev-parse HEAD`. For a tagged release, cite its version.
+Replication code and data for *[SIA favors quiet expansion](https://forum.effectivealtruism.org/posts/qQZ4suFxJrCqhwNoF/sia-favors-quiet-expansion)* by Magnus Vinding. See [CITATION.cff](CITATION.cff) for citation details. For a development checkout, cite the commit hash from `git rev-parse HEAD`. For a tagged release, cite its version.
 
 ## SIA and SSA at our cosmic date
 

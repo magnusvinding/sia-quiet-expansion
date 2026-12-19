@@ -6,4 +6,5 @@ authors:
   - family-names: Vinding
     given-names: Magnus
 repository-code: "https://github.com/magnusvinding/sia-quiet-expansion"
-version: "1.0.dev0"
+version: "1.0"
+date-released: 2026-12-19
