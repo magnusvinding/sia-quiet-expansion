@@ -44,7 +44,7 @@ python analysis/compare_results.py reproduced
 
 The default run requires only Python and the listed packages. It writes 53 result tables and two verification reports to `reproduced/` in the current directory. The final command compares the tables with the published copies in [replication_results/](replication_results/). Use `--out DIRECTORY` to choose another destination for the replay and pass that directory to the comparison command.
 
-On a Linux test machine the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. These measurements preceded the 199-date figure. Allow another 12 MiB of working space for its simulation inputs. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
+In an earlier Linux benchmark, the default replay took about 30 seconds. Regenerating the three benchmark spatial samples took the total to about 40 seconds. See [computing requirements](SIMULATIONS.md#computing-requirements) for details and production runs.
 
 To use the package outside the checkout, run `python -m pip install .` from the repository root, or `python -m pip install -e .` for an editable installation. Both allow newer dependencies. For the exact reference environment, install `requirements.txt` first as above, then run `python -m pip install --no-deps .`. The installed `sia-reproduce` command accepts the same options as `python reproduce.py`. You can also import modules such as `sia_quiet_expansion.model.geometry`.
 
@@ -152,6 +152,9 @@ The [first public upload](https://github.com/magnusvinding/sia-quiet-expansion/t
 
 The main Hanson curve shifts the clock by 5 Gyr. For $t>5$ Gyr its normalized rate is $h(t)=((t-5)/(t_0-5))^5$, with zero rate at earlier dates. At $p=1$ the conversion is $\mu\approx74.5448000 A$. The historical Hanson launch table uses 74.5447738, a difference of about 0.35 parts per million.
 
+<details>
+<summary><strong>For maintainers</strong></summary>
+
 ### Maintaining the code
 
 The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay uses the historical run directories. To repeat the [CI](.github/workflows/replication.yml) checks on the maintained code, run the following in a fresh virtual environment.
@@ -176,7 +179,9 @@ On Linux with GNU C++, OpenMP and the sanitizer runtimes available, `bash tests/
 
 ### Preparing a release
 
-Keep the development version in both metadata files until publication. For a release, set the same final version in [pyproject.toml](pyproject.toml) and [CITATION.cff](CITATION.cff), and add the actual publication date as `date-released` in YYYY-MM-DD format. Run the distribution checks on that commit before tagging it. To obtain a permanent citation, archive the tagged code and data together on Zenodo and record the assigned DOI in the release notes.
+For a release, set the same final version in [pyproject.toml](pyproject.toml) and [CITATION.cff](CITATION.cff), and add the actual publication date as `date-released` in YYYY-MM-DD format. Run the distribution checks on that commit before tagging it. To obtain a permanent citation, archive the tagged code and data together on Zenodo and record the assigned DOI in the release notes.
+
+</details>
 
 ## License
 

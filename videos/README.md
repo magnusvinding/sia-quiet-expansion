@@ -1,4 +1,4 @@
-# Videos for *SIA favors quiet expansion*
+# Videos for *[SIA favors quiet expansion](https://magnusvinding.com/2026/12/19/sia-favors-quiet-expansion/)*
 
 The videos appear in the essay in the order below. The [exhibit index](../EXHIBITS.md) places each video alongside the related figures and tables.
 

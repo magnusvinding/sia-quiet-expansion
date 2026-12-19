@@ -23,6 +23,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/magnusvinding/sia-quiet-expansion"
+Essay = "https://magnusvinding.com/2026/12/19/sia-favors-quiet-expansion/"
 
 [project.scripts]
 sia-reproduce = "sia_quiet_expansion.reproduce:main"
