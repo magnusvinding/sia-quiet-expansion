@@ -2,6 +2,8 @@
 
 Replication code and data for *[SIA favors quiet expansion](https://magnusvinding.com/2026/12/19/sia-favors-quiet-expansion/)* by Magnus Vinding ([EA Forum discussion](https://forum.effectivealtruism.org/posts/qQZ4suFxJrCqhwNoF/sia-favors-quiet-expansion)). See [CITATION.cff](CITATION.cff) for citation details. For a development checkout, cite the commit hash from `git rev-parse HEAD`. For a tagged release, cite its version.
 
+Version 1.0 is archived on Zenodo under DOI [10.5281/zenodo.25409678](https://doi.org/10.5281/zenodo.25409678).
+
 ## SIA and SSA at our cosmic date
 
 Given that we see empty skies, what is the probability that at least 90% of expansionists are quiet (*q* ≥ 90%)? The table compares the Self-Indication Assumption (SIA) and the Self-Sampling Assumption (SSA) for observers at our stage and cosmic date. Each range spans the three emergence shapes from Hanson et al., Olson and Cook.
