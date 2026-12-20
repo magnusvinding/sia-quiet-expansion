@@ -25,6 +25,9 @@ TARGET_LOG_MU = 10.0
 TARGET_X = float(x_from_r(1e-5))
 INK = "#273e50"
 PANEL_WIDTH = 11.15
+# Artwork coordinates at 240 dpi. Raise Cook by trimming only the space between rows.
+ESSAY_ROW_STEP = 2640 - 192
+ESSAY_HEIGHT = 2640 + ESSAY_ROW_STEP
 FRONT_MU_TICKS = (-1, 2, 4, 6, 8, 10)
 
 
@@ -97,7 +100,7 @@ def essay_panel(fig, index, name):
     col, row = ((0, 0), (1, 0), (.5, 1))[index]
 
     def position(x, y):
-        return (col + x / 2676) / 2, 1 - (row + y / 2640) / 2
+        return (col + x / 2676) / 2, 1 - (row * ESSAY_ROW_STEP + y) / ESSAY_HEIGHT
 
     def text(x, y, label, size, rotation=0, color=TEXT):
         fig.text(*position(x, y), label, ha="center", va="center",
@@ -106,7 +109,7 @@ def essay_panel(fig, index, name):
     # Keep a square 3D viewport. The extra space on the left accommodates
     # the upright powers of ten without shrinking the plotted surface.
     side = 2164
-    rect = [*position(1398 - side / 2, 1323.2 + side / 2), side / 5352, side / 5280]
+    rect = [*position(1398 - side / 2, 1323.2 + side / 2), side / 5352, side / ESSAY_HEIGHT]
     ax = fig.add_axes(rect, projection="3d")
     style(ax, zoom=True)
     ax.view_init(elev=26, azim=ORIGINAL_AZIMUTH)
@@ -151,7 +154,8 @@ def render(path, rotation, elevation, dpi, mark, *, essay=False):
     plt.rcParams.update({"font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
                          "text.color": TEXT, "axes.labelcolor": TEXT,
                          "savefig.facecolor": "white"})
-    size = (2 * PANEL_WIDTH, 22) if essay else (3 * PANEL_WIDTH, 9.45 if frontal else 10.95)
+    size = ((2 * PANEL_WIDTH, ESSAY_HEIGHT / 240) if essay else
+            (3 * PANEL_WIDTH, 9.45 if frontal else 10.95))
     fig = plt.figure(figsize=size, facecolor="white", dpi=dpi)
     axes = []
     right_weight_axis = 0 < azimuth < 90
