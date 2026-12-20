@@ -77,11 +77,11 @@ class EssayExamplesTests(unittest.TestCase):
         expected = {
             ("Log-uniform", "q = 0", "all"): (4.0485, 4.0485, 0.0, 0.0),
             ("Log-uniform", "A", "hanson"): (38.0069, 0.0903, 97.7799, 99.7623),
-            ("Log-uniform", "A", "olson"): (45.7991, 0.0312, 99.2342, 99.9320),
+            ("Log-uniform", "A", "olson"): (45.8017, 0.0312, 99.2331, 99.9319),
             ("Log-uniform", "A", "cook"): (33.2878, 0.1389, 96.5860, 99.5827),
             ("Soft cutoff", "q = 0", "all"): (5.7338, 5.7338, 0.0, 0.0),
             ("Soft cutoff", "A", "hanson"): (27.9707, 1.7264, 70.0765, 93.8277),
-            ("Soft cutoff", "A", "olson"): (36.0348, 1.3782, 76.1112, 96.1753),
+            ("Soft cutoff", "A", "olson"): (36.0215, 1.3788, 76.1018, 96.1723),
             ("Soft cutoff", "A", "cook"): (25.6295, 1.8329, 68.2305, 92.8483),
         }
         for key, values in expected.items():

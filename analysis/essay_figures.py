@@ -4,8 +4,7 @@
     python analysis/essay_figures.py reproduced --out figs
     python analysis/essay_figures.py --publication        # original PDF-to-PNG pipeline
 
-All positions use unrounded estimates. SIMULATIONS.md describes the one row drawn
-from the eight-shape evidence instead of the separate benchmark run.
+All positions use unrounded estimates from the selected tables.
 """
 
 import argparse
@@ -23,8 +22,8 @@ if not TYPE_CHECKING and __spec__ is None:
 
     __spec__ = source_spec(__file__)
 
-from .common import MAIN, PRIORS, Q_PRIORS, exact_evidence
-from .paths import PUBLISHED, ROOT, figure_directory
+from .common import MAIN, PRIORS, Q_PRIORS
+from .paths import PUBLISHED, figure_directory
 from .posterior_canvas import Canvas, PublicationCanvas, width
 
 BarLabels = list[list[str]]
@@ -78,50 +77,6 @@ def percent_label(w: float) -> str:
     if w < 0.001:
         return f"{w:.4f}%"
     return f"{w:.2g}%"
-
-
-def olson_explanation_shares(evidence: pd.DataFrame) -> np.ndarray:
-    """Partition log-uniform prior B using the evidence behind eight_shape_occupancy.csv."""
-    prior = "Log-uniform"
-    row = evidence.loc[(evidence["shape"] == "olson") & (evidence.mu0_prior == prior)]
-    if len(row) != 1:
-        raise ValueError("Expected one log-uniform Olson evidence row")
-    uniform, outside, inside, atom = row[
-        ["uniform_empty", "uniform_outside", "uniform_inside", "atom_empty"]
-    ].to_numpy(dtype=float)[0]
-    eps = Q_PRIORS["B"]
-    total = eps * uniform + (1 - eps) * atom
-    # The all-grabby and no-other-civilization terms do not depend on q.
-    no_other = exact_evidence(prior)[2]
-    masses = np.array([eps * inside, eps * (outside - atom), atom - no_other, no_other])
-    if not (total > 0 and (masses >= 0).all() and np.isclose(masses.sum(), total, rtol=1e-12, atol=0)):
-        raise ValueError("Invalid Olson evidence partition")
-    return 100 * masses / total
-
-
-def figure_outcomes(outcomes: pd.DataFrame) -> pd.DataFrame:
-    """Use the more precise estimate for the published row. Retain custom simulation results."""
-
-    def prior_b(table: pd.DataFrame) -> pd.DataFrame:
-        mask = (
-            (table["shape"] == "olson")
-            & (table.figure == 1)
-            & (table.mu0_prior == "Log-uniform")
-            & (table.q_prior == "B")
-        )
-        return table.loc[mask].sort_values("category")
-
-    selected = prior_b(outcomes)
-    reference = prior_b(pd.read_csv(PUBLISHED / "benchmark_outcomes.csv"))
-    if list(selected.category) != [1, 2, 3, 4] or not np.allclose(
-        selected.posterior_percent, reference.posterior_percent, rtol=1e-12, atol=1e-12
-    ):
-        return outcomes
-    result = outcomes.copy()
-    result.loc[selected.index, "posterior_percent"] = olson_explanation_shares(
-        pd.read_csv(ROOT / "data" / "paper_shape_evidence.csv")
-    )
-    return result
 
 
 def outcome_rows(outcomes: pd.DataFrame, shape: str, figure: int) -> list[tuple[str, np.ndarray]]:
@@ -206,8 +161,7 @@ def stacked_bars(
 
 def explanations(outcomes: pd.DataFrame, shape: str, path: Path, canvas: type[Canvas] = Canvas) -> BarLabels:
     """Draw the posterior shares of the four explanations of empty skies."""
-    table = figure_outcomes(outcomes) if shape == "olson" else outcomes
-    return stacked_bars(outcome_rows(table, shape, 1), path, False, canvas)
+    return stacked_bars(outcome_rows(outcomes, shape, 1), path, False, canvas)
 
 
 def own_outcomes(outcomes: pd.DataFrame, shape: str, path: Path, canvas: type[Canvas] = Canvas) -> BarLabels:

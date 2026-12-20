@@ -19,9 +19,11 @@ from .common import (
     ROOT,
     SHAPES,
     cosmology,
+    exact_evidence,
     prior_density,
     raw,
 )
+from .eight_shapes import olson_moments
 
 PLANETS_PER_MW = 1.0e11
 
@@ -84,11 +86,21 @@ def calculate(output: Path) -> None:
         planets, columns=["shape", "mu0", "civs_per_MW", "planets_per_civilization", "civs_per_planet"]
     ).to_csv(output / "planet_frequencies.csv", index=False)
 
-    # Published eight-shape workbook retains the actual unnormalized evidence terms.
+    # Use the same Olson evidence for both bar charts, the occupancy table and Appendix A.
     components = pd.read_csv(ROOT / "data" / "paper_shape_evidence.csv")
+    olson = dict(zip(PRIORS, olson_moments(ROOT / "data/eight_shapes"), strict=True))
     inside = []
     sim = []
     for row in components.to_dict("records"):
+        if row["shape"] == "olson":
+            prior = row["mu0_prior"]
+            empty, _, outside = olson[prior][:3]
+            row.update(
+                uniform_empty=empty,
+                uniform_outside=outside,
+                uniform_inside=empty - outside,
+                atom_empty=exact_evidence(prior)[0],
+            )
         for name, eps in Q_PRIORS.items():
             total = eps * row["uniform_empty"] + (1 - eps) * row["atom_empty"]
             inside.append((row["shape"], row["mu0_prior"], name, 100 * eps * row["uniform_inside"] / total))

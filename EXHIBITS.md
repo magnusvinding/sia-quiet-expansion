@@ -132,8 +132,8 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| [Olson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Full-posterior histories, with the log-uniform prior B row from the eight-shape evidence | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) · [paper_shape_evidence.csv](data/paper_shape_evidence.csv) |
-| [Olson outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Independent full-posterior histories for the Olson shape | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Olson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Four explanations from the [64-scramble Olson run](data/eight_shapes/olson.npz) | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Olson outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Four outcomes from the same [64-scramble Olson run](data/eight_shapes/olson.npz) | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
 | [Olson medians and intervals](SIMULATIONS.md#full-sia-posterior-figures) | Weighted [Olson histories](data/full/olson/) with realized launch counts and dates. The [independent comparison](reference/olson_full.csv) uses the corrected stellar-density columns where applicable. | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
 
 ## Cook’s shape
@@ -175,7 +175,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | SIA doomsday argument | [Compare *q* = 0 with prior A](CALCULATIONS.md#expansion-probabilities) under log-uniform μ₀ and uniform *p* and *v*. | The probability of expanding if unimpeded rises from 4% to 33–46%. The probability of actually expanding falls from 4% to 0.03–0.14%. |
-| Quiet occupation across eight shapes | Integration of archived evidence components with a separate estimate from spatial histories | [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv) |
+| Quiet occupation across eight shapes | Olson uses the same draws as the two bar charts. The other seven shapes use the archived evidence components. | [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv) |
 | [Territory medians across eight shapes](SIMULATIONS.md#full-sia-posterior-figures) | Original seeded eight-shape calculation and archived quantiles | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
 
 ## Are the upper tails of our priors over μ₀ and q too high?

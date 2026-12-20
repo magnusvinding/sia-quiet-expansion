@@ -20,6 +20,7 @@ from .common import (
     matches_manifest,
     replay_environment,
 )
+from .eight_shapes import olson_outcomes
 from .rare import checks as small_q_checks
 from .rare import high_abundance
 
@@ -411,7 +412,7 @@ def speeds(work: Path, out: Path) -> None:
 
 
 def outcomes(work: Path, out: Path) -> None:
-    """Combine the Hanson calculation with the Olson and Cook full outcomes in out."""
+    """Combine the Hanson calculation, the 64-scramble Olson sample and the Cook full outcomes."""
     for name in ("hanson_speed", "hanson_tables"):
         if not (work / name).is_dir():
             stage(work, name)
@@ -440,5 +441,6 @@ def outcomes(work: Path, out: Path) -> None:
             rows.extend(["hanson", prior, row["q_prior"], fig, i + 1, 100 * v] for i, v in enumerate(values))
     cols = ["shape", "mu0_prior", "q_prior", "figure", "category", "posterior_percent"]
     frames = [pd.DataFrame(rows, columns=cols)]
-    frames.extend(pd.read_csv(out / (s + "_full_outcomes.csv")) for s in ("olson", "cook"))
+    frames.append(olson_outcomes(ROOT / "data/eight_shapes"))
+    frames.append(pd.read_csv(out / "cook_full_outcomes.csv"))
     write(pd.concat(frames, ignore_index=True), out, "benchmark_outcomes")

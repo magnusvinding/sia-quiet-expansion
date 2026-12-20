@@ -117,7 +117,8 @@ class SpatialReplayTests(unittest.TestCase):
                 folder = shutil.copytree(ROOT / "data" / family, Path(tmp) / family)
                 dest = folder / "hanson.npz"
                 out = Path(tmp) / "tables"
-                shutil.copyfile(folder / "olson.npz", dest)
+                # Cook retains the original unlabeled archive in both families.
+                shutil.copyfile(folder / "cook.npz", dest)
                 with self.assertRaisesRegex(ValueError, "hanson.npz: unverified"):
                     summary(folder, out)
                 save_sample(dest, {"sample_identity": np.array(f"{family}/olson")})

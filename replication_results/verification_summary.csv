@@ -1,7 +1,7 @@
 category,values_checked,passed
 analytic and normalization checks,2916,2916
 archive and original-seed comparisons,24709,24709
-cross-table and integration checks,2154,2154
+cross-table and integration checks,2170,2170
 fixed-speed joint cell comparisons,5744,5744
 independent estimator comparisons,256,256
 probability range checks,16275,16275

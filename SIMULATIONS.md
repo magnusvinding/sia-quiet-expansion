@@ -60,7 +60,7 @@ python analysis/spatial.py --simulate --cache fresh/spatial --batches 32 --power
 python analysis/spatial.py --cache fresh/spatial --out fresh/tables
 ```
 
-The first command repeats the original eight-shape median run with 64 scrambles, 131,072 samples per scramble and starting index 4400. The medians are recovered from weighted empirical distributions. The same draws provide an independent estimate of the evidence in the occupancy workbook. The second sampler provides an independent check on the eight shapes and the three fixed speeds for the benchmark shapes. Subsetting `--shapes` is supported for sampling. Summarizing a new cache expects all eight shape files.
+The first command repeats the original eight-shape median run with 64 scrambles, 131,072 samples per scramble and starting index 4400. The medians are recovered from weighted empirical distributions. The same draws provide the primary Olson evidence for both [posterior charts](#full-sia-posterior-figures) and the occupancy table. For the other seven shapes they provide an independent estimate of the evidence in the occupancy workbook. The second sampler provides an independent check on the eight shapes and the three fixed speeds for the benchmark shapes. Subsetting `--shapes` is supported for sampling. Summarizing a new cache expects all eight shape files.
 
 The model geometry is computed in [model/geometry.py](model/geometry.py). The importance sampler in [model/spatial.hpp](model/spatial.hpp) uses causal first arrivals, importance weights, analytic void terms and geometry lookups. The low-abundance launch-count simulators in the benchmark directories provide separate checks. Files under `data/spatial/` and `data/eight_shapes/` contain the retained per-scramble moments and binned weights used by the short replay.
 
@@ -410,14 +410,21 @@ In the first three rows, replace `<shape>` with `hanson`, `olson` or `cook`.
 
 | PNG | What it shows | Input |
 | --- | --- | --- |
-| `<shape>_explanations.png` | Four explanations for empty skies | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 1, with the Olson exception below |
+| `<shape>_explanations.png` | Four explanations for empty skies | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 1 |
 | `<shape>_expansion_outcomes.png` | Four outcomes for our civilization | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 2 |
 | `<shape>_conditional_medians.png` | Medians and 5th–95th percentile ranges inside quiet territory | [Hanson](replication_results/hanson_conditional_full.csv), [Olson](replication_results/olson_conditional_full.csv) or [Cook](replication_results/cook_conditional_full.csv) |
 | `eight_shape_territory_medians.png` | Medians inside quiet territory across eight emergence shapes | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
 
 Both bar charts use uniform priors over p and v. Each segment uses its full unrounded share. The percentages round independently, so printed values can sum to slightly more or less than 100%. The two inside outcomes in the second chart partition the inside event in the first chart.
 
-For Olson’s shape with a log-uniform prior over μ₀ and prior B over q, the empty-skies figure computes all four shares from the [archived eight-shape evidence](data/paper_shape_evidence.csv). This gives the same 92.9442% inside probability as [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv), displayed as 92.9%. The separate benchmark simulation estimates 92.9528%. The two runs straddle a rounding boundary. The original simulation tables and their consistency checks are preserved. When the input row differs from the bundled benchmark, the figure uses the supplied row directly.
+Both Olson partitions, the Olson row of the [eight-shape table](replication_results/eight_shape_occupancy.csv) and the [simulation example](replication_results/simulation_allocation.csv) use the same [64 scrambles of 131,072 draws](data/eight_shapes/olson.npz). The [sampler](analysis/eight_shapes.py) also records moments weighted by the probability of expansion. The [four-way formulas](original/full_posterior/summarize.py) use them to split the inside and outside probabilities. With a log-uniform prior over μ₀ and prior B over q, the two inside shares are 50.0739% and 42.8694%, giving 92.9433% before rounding to one decimal. The [32-scramble run](replication_results/olson_full_outcomes.csv) provides a separate check.
+
+To regenerate just these Olson estimates from the repository root, run the following commands. The second prints all 64 entries from the new sample.
+
+```sh
+python analysis/eight_shapes.py --simulate --shapes olson --cache fresh/olson
+python -c "from pathlib import Path; from analysis.eight_shapes import olson_outcomes; print(olson_outcomes(Path('fresh/olson')).to_csv(index=False))"
+```
 
 The medians condition on being inside quiet territory. All four priors over q yield the same conditional distributions because the point mass at q = 0 contributes no weight inside quiet territory. The three individual figures and the eight-shape comparison use separate simulation estimates, so their medians can differ slightly.
 

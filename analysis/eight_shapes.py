@@ -1,7 +1,7 @@
 """Repeat the original eight-shape median calculation with its production seeds.
 
 The recovered study included eleven shapes. The paper shows eight of them.
-Only its uniform-speed loop is needed for the conditional-geometry figure.
+The uniform-speed Olson draws also supply both four-way posterior charts.
 """
 
 import argparse
@@ -38,6 +38,11 @@ from .common import (
 )
 from .paths import clear_reports, output_directory
 
+if TYPE_CHECKING or (__spec__ is not None and __spec__.parent == "analysis"):
+    from original.full_posterior import summarize as posterior
+else:
+    from ..original.full_posterior import summarize as posterior
+
 
 def simulate(
     out: Path, keys: list[str] | tuple[str, ...], workers: int, *, batches: int = 64, power: int = 17
@@ -71,6 +76,8 @@ def simulate(
                 mass = estimate.RHO * g["S"] * (-np.expm1(-mu * v**3)) / (mu * d)
                 hs = []
                 ms = []
+                # Integrate p analytically for the Olson outcome splits on the same draws.
+                weights = posterior.masses(mu) if key == "olson" else None
                 for j, tail in enumerate(estimate.tails(logmu)):
                     lower = np.maximum(-1.0, logmu)
                     y0 = (
@@ -83,7 +90,26 @@ def simulate(
                     hw = inside * tail / len(mu)
                     vals = (mass, distance * 1000, mu0 * g["H"] / (g["S"] * estimate.RHO), mu0 / mu * c / d)
                     hs.append([estimate.hist(val, hw if k == 1 else w, k) for k, val in enumerate(vals)])
-                    ms.append([np.mean(empty * tail), np.mean(outside * tail), np.mean(inside * tail)])
+                    if weights is None:
+                        ms.append([np.mean(empty * tail), np.mean(outside * tail), np.mean(inside * tail)])
+                    else:
+                        # Keep the column order used by full_posterior.summarize.scenarios.
+                        _, launch = weights[j]
+                        ms.append(
+                            [
+                                np.mean(value)
+                                for value in (
+                                    empty * tail,
+                                    empty * launch,
+                                    outside * tail,
+                                    outside * launch,
+                                    inside * tail,
+                                    inside * launch,
+                                    empty * tail * (r <= 0.1),
+                                    ref * tail,
+                                )
+                            ]
+                        )
                 return np.array(hs), np.array(ms)
 
             hist = np.zeros((2, 4, estimate.BINS))
@@ -92,15 +118,48 @@ def simulate(
                 for h, m in pool.map(one, range(4400, 4400 + batches)):
                     hist += h
                     mom.append(m)
-            save_sample(
-                out / (key + ".npz"),
-                {
-                    "hist": hist,
-                    "moments": np.asarray(mom),
-                    "sample_identity": np.array(f"eight_shapes/{key}"),
-                },
-            )
+            moments = np.asarray(mom)
+            sample: dict[str, int | np.ndarray] = {
+                "hist": hist,
+                "sample_identity": np.array(f"eight_shapes/{key}"),
+            }
+            if key == "olson":
+                sample["posterior_moments"] = moments
+                moments = moments[:, :, [0, 2, 4]]
+            sample["moments"] = moments
+            save_sample(out / (key + ".npz"), sample)
             print("Original seed series finished for", key, flush=True)
+
+
+def olson_moments(cache: Path) -> np.ndarray:
+    """Load both sets of prior weights from the same uniform-speed Olson scrambles."""
+    from .spatial import sample_archive
+
+    with sample_archive(cache / "olson.npz", "eight_shapes") as sample:
+        draws = sample["posterior_moments"]
+        if (
+            draws.ndim != 3
+            or draws.shape[0] < 2
+            or draws.shape[1:] != (len(PRIORS), 8)
+            or draws.dtype.kind != "f"
+            or not np.isfinite(draws).all()
+            or not np.array_equal(draws[:, :, [0, 2, 4]], sample["moments"])
+        ):
+            raise ValueError("Invalid or inconsistent Olson posterior moments")
+    return draws.mean(axis=0)
+
+
+def olson_outcomes(cache: Path) -> pd.DataFrame:
+    """Apply the original four-way partitions to the higher-resolution Olson sample."""
+    rows = []
+    for j, moments in enumerate(olson_moments(cache)):
+        shares = posterior.scenarios(j, moments)
+        for q, values in zip(posterior.QPRIORS, shares, strict=True):
+            for k, percent in enumerate(values[:8]):
+                rows.append(("olson", PRIORS[j], q, 1 + k // 4, 1 + k % 4, percent))
+    return pd.DataFrame(
+        rows, columns=["shape", "mu0_prior", "q_prior", "figure", "category", "posterior_percent"]
+    )
 
 
 def summarize(cache: Path, output: Path) -> None:

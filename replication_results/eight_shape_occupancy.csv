@@ -31,14 +31,14 @@ cook4,Soft cutoff,Uniform,99.29551897399847
 cook4,Soft cutoff,A,79.70464538217496
 cook4,Soft cutoff,B,28.53091118366204
 cook4,Soft cutoff,C,3.844918363754682
-olson,Log-uniform,Uniform,99.97735432039694
-olson,Log-uniform,A,99.23321722645316
-olson,Log-uniform,B,92.94422525254556
-olson,Log-uniform,C,56.88981022117329
-olson,Soft cutoff,Uniform,99.13384659375983
-olson,Soft cutoff,A,76.10105755519751
-olson,Soft cutoff,B,24.45261627239463
-olson,Soft cutoff,C,3.1402557965473474
+olson,Log-uniform,Uniform,99.97734989678004
+olson,Log-uniform,A,99.23310508554724
+olson,Log-uniform,B,92.94326730099756
+olson,Log-uniform,C,56.88623112758823
+olson,Soft cutoff,Uniform,99.13384134166267
+olson,Soft cutoff,A,76.10180095538321
+olson,Soft cutoff,B,24.453393696008145
+olson,Soft cutoff,C,3.1403841751940367
 hanson12,Log-uniform,Uniform,99.98402413996979
 hanson12,Log-uniform,A,99.4590954192994
 hanson12,Log-uniform,B,94.92831704122882

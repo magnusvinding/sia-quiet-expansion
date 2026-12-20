@@ -19,13 +19,13 @@ The historical exports retain their field names and units. In the mixed-prior ex
 
 ## What the verifier checks
 
-`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 35,779 numerical comparisons by purpose.
+`python reproduce.py` checks the freshly generated tables. `python reproduce.py --verify-only` checks the bundled tables. The [verification report](../replication_results/verification.csv) lists each comparison and its largest absolute difference. The [summary](../replication_results/verification_summary.csv) groups the 35,795 numerical comparisons by purpose.
 
 | Purpose | Values checked |
 | --- | ---: |
 | Reproduce archived values or runs with the original seeds | 24,709 |
 | Reconstruct individual fixed-speed joint cells | 5,744 |
-| Check consistency across tables or integration methods | 2,154 |
+| Check consistency across tables or integration methods | 2,170 |
 | Test analytic bounds, identities and normalization | 2,916 |
 | Compare independent estimators | 256 |
 

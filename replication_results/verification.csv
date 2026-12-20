@@ -185,7 +185,7 @@ Worked example / expansion / olson / Log-uniform / A,table consistency,4,4,1.421
 Worked example / expansion / cook / Log-uniform / A,table consistency,4,4,4.263256414560601e-14,percentage points,cross-table and integration checks
 Worked example / expansion / all / Soft cutoff / q = 0,analytic,4,4,8.881784197001252e-16,percentage points,analytic and normalization checks
 Worked example / expansion / hanson / Soft cutoff / A,table consistency,4,4,1.4210854715202004e-14,percentage points,cross-table and integration checks
-Worked example / expansion / olson / Soft cutoff / A,table consistency,4,4,1.4210854715202004e-14,percentage points,cross-table and integration checks
+Worked example / expansion / olson / Soft cutoff / A,table consistency,4,4,2.842170943040401e-14,percentage points,cross-table and integration checks
 Worked example / expansion / cook / Soft cutoff / A,table consistency,4,4,4.263256414560601e-14,percentage points,cross-table and integration checks
 "Worked example / H1 / One world, rival hypotheses",analytic,3,3,5.551115123125783e-17,probability,analytic and normalization checks
 Worked example / H1 / Equal volume shares,analytic,3,3,0.0,probability,analytic and normalization checks
@@ -214,7 +214,7 @@ olson realized launch counts and dates,corrected launch histories,12,12,0.0,rela
 cook conditional percentiles from the same run,stored full-posterior quantiles,36,36,5.88418203051333e-15,relative,archive and original-seed comparisons
 cook monotone quantile inversion,recorded monotone estimates,12,12,0.0,relative,archive and original-seed comparisons
 cook realized launch counts and dates,corrected launch histories,12,12,0.0,relative,archive and original-seed comparisons
-olson explanations and outcomes,independent simulation,64,64,0.03389435625000203,percentage points,independent estimator comparisons
+olson explanations and outcomes,independent simulation,64,64,0.0027010321511227176,percentage points,independent estimator comparisons
 olson conditional distributions against historical figures,independent spatial histories,48,48,0.009212950776520179,relative,independent estimator comparisons
 cook explanations and outcomes,original spatial moments,64,64,4.822254595637787e-09,percentage points,archive and original-seed comparisons
 cook archived date export before monotone inversion,original spatial histories,6,6,5.1442072823704166e-11,relative,archive and original-seed comparisons
@@ -225,7 +225,7 @@ outcomes inside vs two civilization outcomes,table consistency,64,64,2.842170943
 outcomes no other civilization given no launches,analytic,64,64,1.412064909445121e-14,probability,analytic and normalization checks
 benchmark_outcomes sums,normalization,48,48,2.842170943040401e-14,percentage points,analytic and normalization checks
 benchmark_outcomes inside vs two civilization outcomes,table consistency,24,24,2.842170943040401e-14,percentage points,cross-table and integration checks
-benchmark_outcomes no other civilization given no launches,analytic,24,24,1.1358969320696133e-14,probability,analytic and normalization checks
+benchmark_outcomes no other civilization given no launches,analytic,24,24,1.1546319456101628e-14,probability,analytic and normalization checks
 hanson_full_outcomes sums,normalization,16,16,2.842170943040401e-14,percentage points,analytic and normalization checks
 hanson_full_outcomes inside vs two civilization outcomes,table consistency,8,8,2.842170943040401e-14,percentage points,cross-table and integration checks
 hanson_full_outcomes no other civilization given no launches,analytic,8,8,1.7069679003611782e-15,probability,analytic and normalization checks
@@ -266,7 +266,9 @@ Main shape light-cone integrals,original geometry,3,3,3.455099385973881e-05,GlyÂ
 Hanson extended log S at mu = 10000 and q = 0.01%,archived extended histories,2,2,0.0,log probability,archive and original-seed comparisons
 Hanson extended outside upper estimate at mu = 10000,table consistency,1,1,0.0,log probability,cross-table and integration checks
 Hanson outside upper estimates at q = 0.01%,archived rare-event estimates,2,2,0.0,log probability,archive and original-seed comparisons
-Independent eight-shape occupancy,independent spatial histories,64,64,0.01497574985002359,percentage points,independent estimator comparisons
+Independent eight-shape occupancy,independent spatial histories,64,64,0.03584722866177259,percentage points,independent estimator comparisons
+Olson occupancy vs seeded occupancy,table consistency,8,8,7.105427357601002e-15,percentage points,cross-table and integration checks
+Olson occupancy vs empty skies,table consistency,8,8,7.105427357601002e-15,percentage points,cross-table and integration checks
 hanson speed estimators,independent spatial histories,32,32,0.007456758752638848,percentage points,independent estimator comparisons
 cook speed estimators,independent spatial histories,32,32,0.007052246142222884,percentage points,independent estimator comparisons
 olson speed estimators,independent spatial histories,16,16,0.026293734077739828,percentage points,independent estimator comparisons

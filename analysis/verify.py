@@ -1523,7 +1523,18 @@ def check_occupancy(result: Result, check: Check) -> None:
 def check_independent_estimators(result: Result, check: Check) -> None:
     """Compare estimates from independent spatial simulations."""
     f = result("eight_shape_occupancy_independent")
-    t = pair(f, result("eight_shape_occupancy"), ["shape", "mu0_prior", "q_prior"], 64)
+    keys = ["shape", "mu0_prior", "q_prior"]
+    occupancy = result("eight_shape_occupancy")
+    # The published Olson probabilities now use the 64-scramble run. Compare
+    # them with the separate 32-scramble run rather than with themselves.
+    olson = result("olson_full_outcomes").query("figure == 1 and category == 1")
+    independent = pd.concat(
+        [
+            f.loc[f["shape"] != "olson", [*keys, "inside_percent"]],
+            olson[[*keys, "posterior_percent"]].rename(columns={"posterior_percent": "inside_percent"}),
+        ]
+    )
+    t = pair(independent, occupancy, keys, 64)
     check(
         "Independent eight-shape occupancy",
         t.inside_percent_x,
@@ -1532,6 +1543,21 @@ def check_independent_estimators(result: Result, check: Check) -> None:
         "percentage points",
         "independent spatial histories",
     )
+    primary = occupancy.query("shape == 'olson'").set_index(keys).inside_percent
+    benchmark = result("benchmark_outcomes").query("shape == 'olson' and figure == 1 and category == 1")
+    for name, estimate in (
+        ("seeded occupancy", f.query("shape == 'olson'").set_index(keys).inside_percent),
+        ("empty skies", benchmark.set_index(keys).posterior_percent),
+    ):
+        check(
+            "Olson occupancy vs " + name,
+            primary,
+            estimate.reindex(primary.index),
+            1e-10,
+            "percentage points",
+            "table consistency",
+            primary.index,
+        )
     paired = result("speed_estimators")
     for shape, tolerance in (("hanson", 0.01), ("cook", 0.01), ("olson", 0.05)):
         points = paired[(paired["shape"] == shape) & paired.separate_estimate]
