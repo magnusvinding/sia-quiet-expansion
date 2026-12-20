@@ -364,9 +364,25 @@ The Cook shell sampler stages each output before replacement. The standalone and
 
 The Olson fixed-count mixture uses analytic terms for N = 0 and 1 and simulations for every N from 2 through 207. Both the standalone histogram reader and the fixed-speed analysis require [the scheduled history count](original/grid_batches.py) in each stratum before combining weights.
 
+## Published 3D figures
+
+The 19 PNGs in [figures/essay/](figures/essay/) include ten [full posterior charts](#full-sia-posterior-figures) and nine 3D figures. The replay draws six joint posteriors for [Hanson](#hanson-joint-posteriors) and one each for [Olson and Cook](#olson-and-cook-joint-posteriors). A separate [surface renderer](#weight-surfaces) draws the comparison across all three shapes. All nine use fixed views. The scripts typeset the labels, so lettering and label positions can differ by a few pixels from the published copies.
+
+To compare the layouts with the published images, run these commands from the repository root with the pinned dependencies and a C++17 compiler.
+
+```sh
+python reproduce.py --verify-only --figures
+python original/surfaces/plot.py --essay --output reproduced/published/weights-by-shape.png
+python tests/check_figures.py reproduced/published/figures --surface reproduced/published/weights-by-shape.png
+```
+
+The [layout check](tests/check_figures.py) compares image dimensions, overall color differences and local changes in brightness. It allows for small changes in lettering and the flat tiles described below. The [Hanson bar test](tests/test_standalone.py) separately checks which cells the code draws and the height of every bar.
+
 ## Hanson joint posteriors
 
-The *q* and μ plots omit unresolved estimates, including the first positive *q* bin from μ = 10 onward and three further tails affected by numerical resolution. See the [reporting thresholds](CALCULATIONS.md#fixed-speed-integration).
+The [published log-uniform](figures/essay/hanson_q_mu_log_uniform.png) and [soft-cutoff](figures/essay/hanson_q_mu_soft_cutoff.png) *q*–μ figures retain flat tiles for eight cells per panel that the current tables flag as unresolved. Each [earlier estimate](https://github.com/magnusvinding/sia-quiet-expansion/blob/19950c87def0b9beb90dd4790013a5aa78c40491/replication_results/fixed_q_mu_joint.csv) was below 0.0000004%. These values describe the plotted heights. They do not bound the true probabilities.
+
+The current renderer leaves all 24 unresolved cells per panel blank. They include the first positive *q* bin from μ = 10 onward and three further tails affected by numerical resolution. The [reporting thresholds](CALCULATIONS.md#fixed-speed-integration) govern which estimates appear. The [aggregate calculations](CALCULATIONS.md#rare-launch-bounds) still include their numerical weights.
 
 Run `python reproduce.py --verify-only --figures` from the repository root to verify the existing results and render the figures. The [plotting code](analysis/hanson_figures.py) reads `posterior_percent` from the three tables below. The PNGs go in `reproduced/published/figures/`. To verify your own run, use `--out DIRECTORY` to select the input tables. With `--verify-only`, use `--report-dir DIRECTORY` to choose where to save reports and the `figures/` subdirectory.
 
@@ -404,7 +420,7 @@ The Olson layout follows the original plotting code. The Cook layout was reconst
 
 Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `reproduced/published/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) draws all ten charts with Matplotlib and the bundled fonts. It uses the same layout for both sets of percentage columns, with 72-point color keys separated by 21 points.
 
-To reproduce the [published PNGs](figures/essay/) with the original rasterizer, install ReportLab (`python -m pip install reportlab==4.4.10`) and put Poppler’s `pdftocairo` on your PATH. Run `python analysis/essay_figures.py --publication`. The reference images were rendered at 288 dpi with Poppler 25.03.0. Other versions can differ slightly in antialiasing. Both renderers use the same underlying values and rounding rules.
+To reproduce these ten [published PNGs](figures/essay/) with the original rasterizer, install ReportLab (`python -m pip install reportlab==4.4.10`) and put Poppler’s `pdftocairo` on your PATH. Run `python analysis/essay_figures.py --publication`. The reference images were rendered at 288 dpi with Poppler 25.03.0. Other versions can differ slightly in antialiasing. Both renderers use the same underlying values and rounding rules.
 
 In the first three rows, replace `<shape>` with `hanson`, `olson` or `cook`.
 
@@ -430,13 +446,13 @@ The medians condition on being inside quiet territory. All four priors over q yi
 
 ## Weight surfaces
 
-To reproduce the essay’s two-row comparison, run this command from the repository root. Hanson and Olson appear above Cook. All three panels use the same scale.
+To reproduce the essay’s [two-row comparison](figures/essay/weights-by-shape.png), run this command from the repository root. Hanson and Olson appear above Cook. All three panels use the same scale.
 
 ```sh
 python original/surfaces/plot.py --essay --output weights-by-shape.png
 ```
 
-The layout and lettering changed after v1.0. The calculation and source grids are unchanged. The script typesets the labels directly, so the lettering can differ slightly from the published PNG.
+The layout and lettering changed after v1.0. The calculation and source grids are unchanged. The `--essay` layout fixes the camera at 0° rotation and 26° elevation. The command rejects `--rotation` or `--elevation` together with `--essay`.
 
 To reproduce the earlier single row at the same viewing angle, use this command.
 

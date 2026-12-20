@@ -45,7 +45,7 @@ jobs:
         run: |
           mypy
           ruff check .
-          ruff format --check analysis model tests scripts videos original/mixed_prior/output_paths.py reproduce.py
+          ruff format --check analysis model tests scripts videos original/mixed_prior/output_paths.py original/surfaces/plot.py reproduce.py
           clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
       - name: Test editable installation outside the checkout
         if: matrix.python == '3.12'
@@ -62,7 +62,8 @@ jobs:
       - name: Reproduce and verify the calculations and all figures
         run: |
           python reproduce.py --out reproduced --figures
-          python tests/check_figures.py reproduced/figures
+          python original/surfaces/plot.py --essay --output reproduced/weights-by-shape.png
+          python tests/check_figures.py reproduced/figures --surface reproduced/weights-by-shape.png
       - name: Compare with the published tables
         run: python analysis/compare_results.py reproduced
 

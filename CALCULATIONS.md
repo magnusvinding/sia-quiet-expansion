@@ -136,7 +136,7 @@ The [calculation](analysis/kernel_bounds.py) integrates each bound over the bin.
 
 At each μ the calculation saves the total across all q before applying any bounds. It clips the bin integrals to their bounds, then restores the original total by adjusting the bins that can still change in proportion to their weights. An infeasible total takes the nearest feasible value. If adjacent bin averages still decrease, the calculation pools them using their widths as weights (isotonic regression). This preserves the integral and respects the bounds. Above μ = 100 both abundance integrations divide each grid interval into four parts to resolve changes in which bounds apply. These constraints cannot recover missing rare histories.
 
-Both joint tables [flag unresolved cells](analysis/joint_bins.py). Their probabilities are left blank in the tables and in the Hanson q–μ figures. The same conservative reporting limits apply across shapes and priors.
+Both joint tables [flag unresolved cells](analysis/joint_bins.py) and leave their probabilities blank. The same conservative reporting limits apply across shapes and priors. The [current Hanson plotting code](analysis/hanson_figures.py) skips those cells. The [published *q*–μ figures](SIMULATIONS.md#hanson-joint-posteriors) retain flat tiles for eight of them per panel.
 
 | Positive q interval | First unresolved μ decade starts at | Reason |
 | --- | ---: | --- |
@@ -179,7 +179,7 @@ In [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv), the continu
 
 For one successful launch, every other candidate must be reachable from that launch. Let ν be the normalized intensity of potential origins and B(x) the fraction reachable from x. The Poisson process gives P(K = 1) = μ ∫ exp[−μ(1 − B(x))] dν(x). These histories alone contribute 0.005 P(K = 1) to the integral over the first positive *q* bin. At μ = 100 the lowest count among the 100,000 retained histories was 31. Controlling the mean launch count cannot recover this missing tail.
 
-The internal [quadrature weights](analysis/fixed.py) still enter the aggregate calculations. In each panel the omitted weights sum to less than 0.000001 percentage points. This describes the numerical integration. A bound on the true probability requires a separate argument. The verification step recomputes that contribution before checking normalization. The plots skip unresolved bars.
+The internal [quadrature weights](analysis/fixed.py) still enter the aggregate calculations. In each panel the weights omitted from the current plots sum to less than 0.000001 percentage points. This describes the numerical integration. A bound on the true probability requires a separate argument. The verification step recomputes that contribution before checking normalization.
 
 Run `python -m analysis.rare_bin_bound` for [bounds using integer and rational arithmetic](analysis/rare_bin_bound.py). With prior A and log-uniform abundance, the posterior mass of **100 ≤ μ < 1,000 and 0 < q ≤ 0.1 exceeds 1.5 × 10⁻³⁸%**. The posterior mass of **100 ≤ μ ≤ 10¹⁰ and 0 < q ≤ 0.1 is below 0.00024%**.
 

@@ -128,7 +128,11 @@ You can also draw the following four figures directly from the repository root w
 | [SIA weights at matched fractions](replication_results/figures/matched_fraction_weights.png) | `python analysis/matched_weight_figure.py` |
 | [Emergence priors and implied frequencies per planet](replication_results/figures/emergence_priors.png) | `python analysis/emergence_prior_figure.py` |
 
-The remaining PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The [ten published posterior figures](figures/essay/) include the eight-shape comparison with numerical labels.
+The [Hanson emergence curve](replication_results/figures/hanson_shape.png) uses Matplotlib 3.11.2 for a pixel match. The pinned 3.10.8 draws the same curve with slightly different text placement.
+
+The remaining PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv).
+
+The [essay folder](figures/essay/) holds 19 published PNGs. Ten are full SIA posterior charts, including the eight-shape comparison. The other nine are [3D figures](SIMULATIONS.md#published-3d-figures) showing the eight joint posteriors and the three-shape weight comparison. Lettering can shift slightly when redrawn. In the two [Hanson *q*–μ figures](SIMULATIONS.md#hanson-joint-posteriors), the current code leaves some cells blank where the published images show flat tiles.
 
 To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. The [figure guide](SIMULATIONS.md#full-sia-posterior-figures) covers the optional `--publication` renderer and the sources of the plotted estimates. For a fresh calculation and all 27 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
@@ -165,13 +169,13 @@ The [simulation guide](SIMULATIONS.md#source-layout) explains how the replay use
 python -m pip install --only-binary=:all: --require-hashes -r requirements-ci.txt -c requirements.txt -c requirements-dev.txt
 mypy
 ruff check .
-ruff format --check analysis model tests scripts videos original/mixed_prior/output_paths.py reproduce.py
+ruff format --check analysis model tests scripts videos original/mixed_prior/output_paths.py original/surfaces/plot.py reproduce.py
 clang-format --dry-run --Werror model/*.cpp model/*.hpp tests/grid_contract.cpp
 ```
 
 For dependency updates, review the runtime pins in [requirements.in](requirements.in) and the development pins in [requirements-dev.txt](requirements-dev.txt). With `uv` installed, run [`python scripts/refresh_dependencies.py`](scripts/refresh_dependencies.py) to synchronize the package lower bounds in [pyproject.toml](pyproject.toml), the runtime lockfile [requirements.txt](requirements.txt) and the combined hashes in [requirements-ci.txt](requirements-ci.txt). The script keeps compatible existing pins and stages both compilations before replacing any files. Review the diff and run the checks above before merging.
 
-Source archives and wheels build in a temporary directory from the files listed in [MANIFEST.in](MANIFEST.in). Add new source and data files to that list when they should ship. On x86-64 and ARM64 Linux, CI checks the packaged files against Git, verifies binary checksums and citation metadata, then installs a wheel built from the source archive. The x86-64 job also builds a wheel directly from a checkout containing local results and a stale build directory. CI runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 53 tables with the bundled results. The historical Python drivers receive basic lint checks. The shared output guard also receives the main type and formatting checks.
+Source archives and wheels build in a temporary directory from the files listed in [MANIFEST.in](MANIFEST.in). Add new source and data files to that list when they should ship. On x86-64 and ARM64 Linux, CI checks the packaged files against Git, verifies binary checksums and citation metadata, then installs a wheel built from the source archive. The x86-64 job also builds a wheel directly from a checkout containing local results and a stale build directory. CI runs `CXX=clang++ sia-reproduce --resimulate-spatial` outside the checkout and compares all 53 tables with the bundled results. The historical Python drivers receive basic lint checks. CI also checks formatting for the shared output guard and the surface plotting script, and types for the shared output guard.
 
 CI builds and checks the binary input archive with `bash scripts/package_data.sh` on Linux. When a maintainer publishes a GitHub Release, the [release workflow](.github/workflows/release-data.yml) attaches `replication-data.zip`, its SHA-256 checksum and the per-file manifest. The archive retains the paths in the tagged commit. A retry checks the tag against the original release commit and replaces the three assets of the same name.
 

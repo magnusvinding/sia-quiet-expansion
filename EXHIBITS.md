@@ -2,6 +2,8 @@
 
 Find each table, figure, video or worked example by section heading and description. The [video guide](videos/) gives the rendering commands and dependencies. The result links point to the numerical files used for the exhibits. Conceptual illustrations describe model assumptions. The [calculation index](CALCULATIONS.md) links the implementations.
 
+The [19 published PNGs](figures/essay/) include ten [full posterior charts](SIMULATIONS.md#full-sia-posterior-figures) and nine [3D figures](SIMULATIONS.md#published-3d-figures). The PNG links for the 3D figures below open the published versions. For the two Hanson *q*–μ figures, see the [note on flat tiles and unresolved cells](SIMULATIONS.md#hanson-joint-posteriors).
+
 Run `python analysis/essay_examples.py` from the repository root to print the [worked examples](CALCULATIONS.md#worked-examples), including the SIA doomsday comparison and the probabilities in the SSA multiverse figure. Add `--csv` for the unrounded values.
 
 ## Summary
@@ -67,9 +69,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
 | The three skeptical priors over q | [Point masses, tail probabilities and densities](analysis/skeptical_q_priors.py) | [PNG](replication_results/figures/skeptical_q_priors.png) · [SVG](replication_results/figures/skeptical_q_priors.svg) · [quiet_prior_bins.csv](replication_results/quiet_prior_bins.csv) |
-| [Joint q and μ, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| [Joint q and μ, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [PNG](figures/essay/hanson_q_mu_log_uniform.png) · [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
 | Soft-cutoff abundance prior | [Prior masses](replication_results/emergence_prior_bins.csv) and [density per unit of log₁₀ μ](analysis/emergence_figures.py) | [PNG](replication_results/figures/soft_cutoff_prior.png) and [SVG](replication_results/figures/soft_cutoff_prior.svg) |
-| [Joint q and μ, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
+| [Joint q and μ, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [PNG](figures/essay/hanson_q_mu_soft_cutoff.png) · [fixed_q_mu_joint.csv](replication_results/fixed_q_mu_joint.csv) |
 
 ## Varying p and comparing the separate influences of q and p
 
@@ -85,9 +87,9 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| [Joint q and intrinsic non-expansion, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
-| [Joint q and intrinsic non-expansion, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
-| [Joint q and intrinsic non-expansion, uniform q](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Joint q and intrinsic non-expansion, log-uniform abundance](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [PNG](figures/essay/hanson_q_intrinsic_log_uniform.png) · [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Joint q and intrinsic non-expansion, soft cutoff](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [PNG](figures/essay/hanson_q_intrinsic_soft_cutoff.png) · [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Joint q and intrinsic non-expansion, uniform q](SIMULATIONS.md#hanson-joint-posteriors) | Reintegration of recovered Hanson grid | [PNG](figures/essay/hanson_q_intrinsic_uniform_q.png) · [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Point masses of 0.1% at *p* = 0 and *q* = 1 | [Worked example](CALCULATIONS.md#point-masses-at-the-extremes) | The posterior probability of either extreme is 99.6% under the log-uniform prior over μ₀ and 98.7% under the soft-cutoff prior. |
 | Hanson path weights | Reintegration of recovered Hanson grid | [path_weights.csv](replication_results/path_weights.csv) |
 | Odds multiplier for uniform *q* versus *q* = 0 | [Ratio of the two uniform-*p* entries](analysis/essay_examples.py) at 0.5c | About 3,480 under the log-uniform prior and 192 under the soft cutoff |
@@ -98,7 +100,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 | --- | --- | --- |
 | Two expansion speeds | Conceptual illustration | Two illustrative histories with specified speeds. |
 | Hanson speed table | Historical speed-node calculations and dedicated 0.5c integration | [benchmark_speed.csv](replication_results/benchmark_speed.csv) |
-| [Joint q and speed](SIMULATIONS.md#hanson-joint-posteriors) | Recovered speed-node integration | [hanson_q_speed_joint.csv](replication_results/hanson_q_speed_joint.csv) |
+| [Joint q and speed](SIMULATIONS.md#hanson-joint-posteriors) | Recovered speed-node integration | [PNG](figures/essay/hanson_q_speed.png) · [hanson_q_speed_joint.csv](replication_results/hanson_q_speed_joint.csv) |
 
 ## Implications of the full SIA posterior
 
@@ -119,7 +121,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| [Olson joint q and intrinsic non-expansion](SIMULATIONS.md#olson-and-cook-joint-posteriors) | Reintegration of historical Olson counts, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Olson joint q and intrinsic non-expansion](SIMULATIONS.md#olson-and-cook-joint-posteriors) | Reintegration of historical Olson counts, checked against archived bar data | [PNG](figures/essay/olson_q_intrinsic_log_uniform.png) · [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Olson path weights | Reintegration of recovered Olson grid | [path_weights.csv](replication_results/path_weights.csv) |
 
 ## Varying v (Olson’s shape)
@@ -146,13 +148,13 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| Three relative-weight surfaces | [Plotting command for the essay’s viewing angle](SIMULATIONS.md#weight-surfaces) | [Original grids](original/surfaces/sources/) |
+| Three relative-weight surfaces | [Plotting command for the essay’s viewing angle](SIMULATIONS.md#weight-surfaces) | [PNG](figures/essay/weights-by-shape.png) · [Original grids](original/surfaces/sources/) |
 
 ## Evaluating the joint influence of q and p (Cook’s shape)
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| [Cook joint q and intrinsic non-expansion](SIMULATIONS.md#olson-and-cook-joint-posteriors) | Reintegration of historical Cook kernels, checked against archived bar data | [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
+| [Cook joint q and intrinsic non-expansion](SIMULATIONS.md#olson-and-cook-joint-posteriors) | Reintegration of historical Cook kernels, checked against archived bar data | [PNG](figures/essay/cook_q_intrinsic_log_uniform.png) · [fixed_q_intrinsic_joint.csv](replication_results/fixed_q_intrinsic_joint.csv) |
 | Three shapes, posterior high-q probability at 0.5c | Dedicated fixed-speed integrations for all three shapes | [fixed_headlines.csv](replication_results/fixed_headlines.csv) |
 | Cook path weights | Reintegration of recovered Cook kernels | [path_weights.csv](replication_results/path_weights.csv) |
 

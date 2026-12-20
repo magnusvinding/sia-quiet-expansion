@@ -292,7 +292,36 @@ class StandaloneTests(unittest.TestCase):
         self.invoke("original/surfaces/plot.py", "--dpi", "54", "--output", output)
         with Image.open(output) as image:
             self.assertEqual(image.format, "PNG")
+            self.assertIn("Elevation 17 degrees, azimuth 90 degrees", image.info["View"])
             image.verify()
+
+    def test_surface_renderer_custom_view(self):
+        require_compiler()
+        output = self.work / "custom.png"
+        self.invoke(
+            "original/surfaces/plot.py",
+            "--rotation",
+            "0",
+            "--elevation",
+            "26",
+            "--dpi",
+            "54",
+            "--output",
+            output,
+        )
+        with Image.open(output) as image:
+            self.assertIn("Elevation 26 degrees, azimuth -125 degrees", image.info["View"])
+
+    def test_surface_renderer_rejects_camera_options_with_essay(self):
+        output = self.work / "conflict.png"
+        for option in ("--rotation", "--elevation"):
+            with self.subTest(option=option):
+                error = self.invoke(
+                    "original/surfaces/plot.py", "--essay", option, "0", "--output", output, status=2
+                )
+                self.assertIn("--essay fixes the camera", error)
+                self.assertIn(option, error)
+                self.assertFalse(output.exists())
 
     def test_readme_comparison_matches_three_shapes(self):
         table = pd.read_csv(ROOT / "replication_results/ssa_comparison.csv")
