@@ -79,8 +79,14 @@ class Panel:
         align: Literal["left", "center", "right"] = "center",
     ) -> None:
         self.fig.text(
-            *self.position(x, y), label, fontsize=size * self.fig.get_figwidth() * 72 / 2048,
-            color=color, rotation=rotation, ha=align, va="center", linespacing=0.96,
+            *self.position(x, y),
+            label,
+            fontsize=size * self.fig.get_figwidth() * 72 / 2048,
+            color=color,
+            rotation=rotation,
+            ha=align,
+            va="center",
+            linespacing=0.96,
         )
 
     def percentages(self, labels: list[str], right: bool, pad: float) -> None:
