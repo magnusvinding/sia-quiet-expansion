@@ -26,7 +26,7 @@ TARGET_X = float(x_from_r(1e-5))
 INK = "#273e50"
 PANEL_WIDTH = 11.15
 # Artwork coordinates at 240 dpi. Raise Cook by trimming only the space between rows.
-ESSAY_ROW_STEP = 2640 - 192
+ESSAY_ROW_STEP = 2640 - 100
 ESSAY_HEIGHT = 2640 + ESSAY_ROW_STEP
 FRONT_MU_TICKS = (-1, 2, 4, 6, 8, 10)
 
@@ -100,7 +100,7 @@ def essay_panel(fig, index, name):
     col, row = ((0, 0), (1, 0), (.5, 1))[index]
 
     def position(x, y):
-        return (col + x / 2676) / 2, 1 - (row * ESSAY_ROW_STEP + y) / ESSAY_HEIGHT
+        return (col + x / 2676) / 2, (ESSAY_HEIGHT - row * ESSAY_ROW_STEP - y) / ESSAY_HEIGHT
 
     def text(x, y, label, size, rotation=0, color=TEXT):
         fig.text(*position(x, y), label, ha="center", va="center",
@@ -128,10 +128,10 @@ def essay_panel(fig, index, name):
     ticks(ax.yaxis, [(1000, 2463), (945, 2414), (899, 2369), (845, 2329),
                      (787, 2284), (728, 2239), (671, 2194), (613, 2149),
                      (555, 2104), (497, 2059), (439, 2014), (374, 1970)], 15.75)
-    ticks(ax.zaxis, [(397, 1903), (374, 1802), (354, 1695), (348, 1582),
+    ticks(ax.zaxis, [(397, 1902.9), (374, 1802), (354, 1695), (348, 1582),
                      (343, 1467), (339, 1351), (333, 1234), (328, 1116),
                      (323, 997), (318, 876), (300, 754)], 17.64)
-    text(1338, 120, name, 31.2)
+    text(1338, 120, name, 28.08)
     text(205, 1308, "SIA weight", 23.1, 90)
     text(579, 2316, r"$\mu$", 23.1, -37.8)
     text(1836, 2333, "Quiet fraction, $q$", 23.1, 19.75)
