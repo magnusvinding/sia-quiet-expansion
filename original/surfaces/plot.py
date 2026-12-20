@@ -115,7 +115,9 @@ def essay_panel(fig, index, name):
     ax.view_init(elev=26, azim=ORIGINAL_AZIMUTH)
 
     # Retain the renderer's tick values and grid. Place the numbers horizontally
-    # with more room for long percentages and a smaller font on the short mu axis.
+    # and use the same type size along both bottom axes.
+    base_tick_size = 15.75
+
     def ticks(axis, centers, size):
         labels = [label.get_text() for label in axis.get_ticklabels()]
         axis.set_ticklabels([])
@@ -124,10 +126,10 @@ def essay_panel(fig, index, name):
             text(x, y, label, size, color=TICKS)
 
     ticks(ax.xaxis, [(1121, 2464), (1326, 2385), (1525, 2310), (1723, 2235),
-                     (1916, 2163), (2106, 2092), (2294, 2021), (2484, 1949)], 17.64)
+                     (1916, 2163), (2106, 2092), (2294, 2021), (2484, 1949)], base_tick_size)
     ticks(ax.yaxis, [(1000, 2463), (945, 2414), (899, 2369), (845, 2329),
                      (787, 2284), (728, 2239), (671, 2194), (613, 2149),
-                     (555, 2104), (497, 2059), (439, 2014), (374, 1970)], 15.75)
+                     (555, 2104), (497, 2059), (439, 2014), (374, 1970)], base_tick_size)
     ticks(ax.zaxis, [(397, 1902.9), (374, 1802), (354, 1695), (348, 1582),
                      (343, 1467), (339, 1351), (333, 1234), (328, 1116),
                      (323, 997), (318, 876), (300, 754)], 17.64)
