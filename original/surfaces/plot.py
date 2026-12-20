@@ -133,7 +133,8 @@ def essay_panel(fig, index, name):
     ticks(ax.zaxis, [(397, 1902.9), (374, 1802), (354, 1695), (348, 1582),
                      (343, 1467), (339, 1351), (333, 1234), (328, 1116),
                      (323, 997), (318, 876), (300, 754)], 17.64)
-    text(1338, 120, name, 28.08)
+    # Match the heading-to-width ratio of the joint posterior charts.
+    text(1338, 120, name, 25.745)
     text(205, 1308, "SIA weight", 23.1, 90)
     text(579, 2316, r"$\mu$", 23.1, -37.8)
     text(1836, 2333, "Quiet fraction, $q$", 23.1, 19.75)

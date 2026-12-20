@@ -7,7 +7,7 @@ from the essay. All heights come from the selected numerical results.
 
 import argparse
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, cast
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -15,9 +15,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.collections import PolyCollection
 from matplotlib.colors import Normalize
-from matplotlib.figure import Figure
 from matplotlib.patches import Polygon
-from matplotlib.ticker import FuncFormatter
 from mpl_toolkits.mplot3d import Axes3D, proj3d
 
 if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/olson_cook_figures.py
@@ -27,13 +25,11 @@ if not TYPE_CHECKING and __spec__ is None:  # Also support python analysis/olson
 
 from .figure_style import style_axis
 from .joint_bins import INTERVAL_LABELS, Q_LABELS, SKEPTICAL, panel_heights
+from .joint_layout import SLOPE, Layout, Panel
 from .paths import PUBLISHED, figure_directory
 
 TITLES = {"Uniform": "Uniform", **{q: f"{q}: {name}" for q, name in SKEPTICAL.items()}}
-TEXT, TICK, PANE, EDGE = "#233d4b", "#566d80", "#f6f9fb", "#a5b8c7"
-Q_TITLE = "Quiet fraction, $q$ (interval lower bound)"
-P_TITLE = "Non-expansion probability, $1-p$\n(interval lower bound)"
-Z_TITLE = "Posterior probability"
+TEXT, PANE, EDGE = "#233d4b", "#f6f9fb", "#a5b8c7"
 STYLE = {
     "font.family": "DejaVu Sans",
     "mathtext.fontset": "dejavusans",
@@ -47,12 +43,12 @@ COLOR_SCALE = Normalize(0, 25, clip=True)
 Z_MAX = {"olson": 25, "cook": 26}
 
 
-def _olson_panel(fig: Figure, left: float, bottom: float, title: str, heights: np.ndarray) -> None:
+def _olson_panel(panel: Panel, heights: np.ndarray) -> None:
     """Draw one Olson joint posterior with the original 3D viewing angle."""
     ax = cast(
         Axes3D,
-        fig.add_axes(
-            (left + 0.012, bottom + 0.044, 0.476, 0.419),
+        panel.fig.add_axes(
+            (0, 0, 1, 1),
             projection="3d",
             proj_type="ortho",
             computed_zorder=False,
@@ -70,22 +66,12 @@ def _olson_panel(fig: Figure, left: float, bottom: float, title: str, heights: n
 
     # Work in probability units to preserve the original tick placement.
     ax.set(xlim=(-0.52, 10.52), ylim=(-0.52, 9.52), zlim=(0, Z_MAX["olson"] / 100))
-    ax.set_xticks(np.arange(len(Q_LABELS)), Q_LABELS)
-    ax.set_yticks(np.arange(len(INTERVAL_LABELS)), INTERVAL_LABELS)
+    ax.set_xticks(np.arange(len(Q_LABELS)))
+    ax.set_yticks(np.arange(len(INTERVAL_LABELS)))
     ax.set_zticks(np.arange(0.05, 0.251, 0.05))
-    ax.zaxis.set_major_formatter(FuncFormatter(lambda z, _: f"{100 * z:.0f}%"))
-    ax.tick_params(axis="x", labelsize=7.6, pad=1.25, colors=TICK)
-    ax.tick_params(axis="y", labelsize=7.6, pad=-6.5, colors=TICK)
-    ax.tick_params(axis="z", labelsize=8.4, pad=1.3, colors=TICK)
-    for label in ax.get_xticklabels():
-        label.set(ha="left", va="baseline")
-    for label in ax.get_yticklabels():
-        label.set_ha("right")
-    ax.set_xlabel(Q_TITLE, fontsize=11.1, labelpad=13.5)
-    ax.set_ylabel(P_TITLE, fontsize=11, labelpad=15.5, linespacing=1.06)
-    ax.zaxis.set_rotate_label(False)
-    ax.set_zlabel(Z_TITLE, fontsize=11.5, labelpad=9, rotation=90)
-    fig.text(left + 0.25, bottom + 0.489, title, ha="center", va="top", fontsize=17.7)
+    for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+        axis.set_ticklabels([])
+    panel.align(ax)
 
     # Sort complete bars by the depth of their bases. Sorting faces across
     # bars can cause the back faces of tall bars to obscure nearer bars.
@@ -115,8 +101,6 @@ def _olson_panel(fig: Figure, left: float, bottom: float, title: str, heights: n
 # point. Use the same projection for the bars, walls and grid.
 WIDTH, HEIGHT = 2048, 1926
 DX, DY, DZ = 80.4, 69.44, 32.74
-SLOPE = np.sin(np.deg2rad(26))
-ANGLE = np.degrees(np.arctan(SLOPE))
 
 
 Point = tuple[float, float] | tuple[float, float, float]
@@ -127,8 +111,8 @@ def _project(x: float, y: float, z: float = 0) -> tuple[float, float]:
     return 956.2 + DX * x - DY * y, 1650.14 - SLOPE * (DX * x + DY * y) - DZ * z
 
 
-def _cook_axes(ax: Axes, title: str) -> None:
-    """Project the grid, tick marks and captions into the Cook figure’s coordinates."""
+def _cook_axes(ax: Axes) -> None:
+    """Project the grid and tick marks into the Cook figure’s coordinates."""
     top = Z_MAX["cook"]
     x0, x1, y0, y1 = -0.52, 10.52, -0.52, 9.52
     a, b, c, d = (x0, y0), (x1, y0), (x1, y1), (x0, y1)
@@ -142,61 +126,35 @@ def _cook_axes(ax: Axes, title: str) -> None:
             zorder=1,
         )
 
-    def label(
-        x: float,
-        y: float,
-        text: str,
-        size: float = 9.3,
-        ha: Literal["left", "center", "right"] = "center",
-        color: str = TICK,
-        rotation: float = 0,
-    ) -> None:
-        ax.text(
-            x,
-            y,
-            text,
-            color=color,
-            fontsize=size,
-            ha=ha,
-            va="center",
-            rotation=rotation,
-            linespacing=1.02,
-            zorder=4,
-        )
-
     faces: list[list[Point]] = [[a, b, c, d], [d, c, (*c, top), (*d, top)], [c, b, (*b, top), (*c, top)]]
     for face in faces:
         ax.add_patch(Polygon([_project(*p) for p in face], facecolor=PANE, edgecolor="none"))
-    for i, tick in enumerate(Q_LABELS):
+    for i in range(len(Q_LABELS)):
         line((i, y0), (i, y1))
         line((i, y1), (i, y1, top))
-        label(round(1018.81 + i * 80.375), 1701.6 - i * DX * SLOPE, tick, ha="left")
-    for j, tick in enumerate(INTERVAL_LABELS):
+    for j in range(len(INTERVAL_LABELS)):
         line((x0, j), (x1, j))
         line((x1, j), (x1, j, top))
-        label(910.1 - j * 69.354, 1689.5 - j * DY * SLOPE, tick, ha="right")
     for z in range(0, top, 5):
         line((*d, z), (*c, z), (*b, z))
-        if z:
-            label(226, 1391.7 - z * DZ, f"{z}%", 10.1, ha="right")
     line((*d, top), (*c, top), (*b, top))
     line(b, (*b, top))
     line(c, (*c, top))
     edges: list[tuple[Point, Point]] = [(a, b), (a, d), (d, (*d, top))]
     for start, end in edges:
         line(start, end, color=EDGE, width=0.56)
-    label(WIDTH / 2, 68.5, title, 21.7, color=TEXT)
-    label(61, 981, Z_TITLE, 14, color=TEXT, rotation=90)
-    label(1492, 1645, Q_TITLE, 14.1, color=TEXT, rotation=ANGLE)
-    label(478, 1688, P_TITLE, 14.1, color=TEXT, rotation=-ANGLE)
 
 
-def _cook_panel(fig: Figure, left: float, bottom: float, title: str, heights: np.ndarray) -> None:
+def _cook_panel(panel: Panel, heights: np.ndarray) -> None:
     """Build the projected faces for one Cook posterior panel."""
-    ax = fig.add_axes((left, bottom, 0.5, 0.5))
+    # Translate the original pixel grid to meet the shared lettering at the front corner.
+    u, v = panel.position(*panel.layout.front)
+    x, y = _project(-0.52, -0.52)
+    w, h = panel.layout.width, panel.layout.height
+    ax = panel.fig.add_axes((u - x / w, v - (HEIGHT - y) / h, WIDTH / w, HEIGHT / h))
     ax.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0))
     ax.set_axis_off()
-    _cook_axes(ax, title)
+    _cook_axes(ax)
     dx, dy = 22.8 / DX, 20 / DY
     palette = plt.get_cmap("viridis")(COLOR_SCALE(heights))
     faces, colors = [], []
@@ -224,19 +182,29 @@ def render(out: Path, figdir: Path) -> None:
     """Draw four q priors per shape using the CSV in the selected results directory."""
     figdir.mkdir(parents=True, exist_ok=True)
     table = pd.read_csv(out / "fixed_q_intrinsic_joint.csv", float_precision="round_trip")
-    layouts = [
-        ("olson", _olson_panel, (16.8, 15.8), 230),
-        ("cook", _cook_panel, (2 * WIDTH / 200, 2 * HEIGHT / 200), 200),
-    ]
+    layouts = {
+        "olson": Layout(
+            3864, 3732, 230, 1880, 1522.646, (-39.75, 858.85), (-388.16, 404.06), 409.63,
+            (-290, 869), (247.3, 830.5),
+        ),
+        "cook": Layout(
+            4096, 4022, 200, 2026, 0, (-39.75, 875.2), (-388.18, 404.17), 425.71,
+            (-290, 884.25), (247.5, 847),
+        ),
+    }
     with plt.style.context("default"), plt.rc_context(STYLE):
-        for shape, draw, size, dpi in layouts:
-            fig = plt.figure(figsize=size, facecolor="white", dpi=dpi)
+        for shape, layout in layouts.items():
+            fig = layout.figure()
             try:
                 for k, (q_prior, title) in enumerate(TITLES.items()):
-                    row, col = divmod(k, 2)
+                    panel = layout.panel(fig, k, len(TITLES))
                     heights = panel_heights(table, shape, "intrinsic", "Log-uniform", q_prior, Z_MAX[shape])
-                    draw(fig, col * 0.5, (1 - row) * 0.5, title, heights)
-                fig.savefig(figdir / f"{shape}_q_intrinsic_log_uniform.png", dpi=dpi)
+                    if shape == "olson":
+                        _olson_panel(panel, heights)
+                    else:
+                        _cook_panel(panel, heights)
+                    panel.labels(title, "intrinsic", Z_MAX[shape], atom=True, hanson=False)
+                fig.savefig(figdir / f"{shape}_q_intrinsic_log_uniform.png", dpi=layout.dpi)
             finally:
                 plt.close(fig)
 

@@ -39,6 +39,7 @@ include analysis/hanson_figures.py
 include analysis/hanson_olson_shape_figures.py
 include analysis/hanson_rate.py
 include analysis/joint_bins.py
+include analysis/joint_layout.py
 include analysis/kernel_bounds.py
 include analysis/matched_weight_figure.py
 include analysis/occupancy_bound.py
@@ -87,6 +88,15 @@ include data/spatial/hanson.npz
 include data/spatial/hanson12.npz
 include data/spatial/hanson_undelayed.npz
 include data/spatial/olson.npz
+include figures/essay/cook_q_intrinsic_log_uniform.png
+include figures/essay/hanson_q_intrinsic_log_uniform.png
+include figures/essay/hanson_q_intrinsic_soft_cutoff.png
+include figures/essay/hanson_q_intrinsic_uniform_q.png
+include figures/essay/hanson_q_mu_log_uniform.png
+include figures/essay/hanson_q_mu_soft_cutoff.png
+include figures/essay/hanson_q_speed.png
+include figures/essay/olson_q_intrinsic_log_uniform.png
+include figures/essay/weights-by-shape.png
 include model/__init__.py
 include model/binary_layout.hpp
 include model/binary_stdio.hpp
