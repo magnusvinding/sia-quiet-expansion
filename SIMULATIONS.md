@@ -419,13 +419,21 @@ The medians condition on being inside quiet territory. All four priors over q yi
 
 ## Weight surfaces
 
-To render all three emergence shapes at the viewing angle used in the essay, run this command from the repository root.
+To reproduce the essay’s two-row comparison, run this command from the repository root. Hanson and Olson appear above Cook. All three panels use the same scale.
 
 ```sh
-python original/surfaces/plot.py --rotation 0 --elevation 26 --output weights-by-shape.png
+python original/surfaces/plot.py --essay --output weights-by-shape.png
 ```
 
-This renderer compiles a small C++ rasterizer and uses Matplotlib. It reads the packaged grids in [original/surfaces/sources/](original/surfaces/sources/). Omitting the two angle options gives the renderer’s default view.
+The layout and lettering changed after v1.0. The calculation and source grids are unchanged. The script typesets the labels directly, so the lettering can differ slightly from the published PNG.
+
+To reproduce the earlier single row at the same viewing angle, use this command.
+
+```sh
+python original/surfaces/plot.py --rotation 0 --elevation 26 --output weights-by-shape-row.png
+```
+
+This renderer compiles a small C++ rasterizer and uses Matplotlib. It reads the packaged grids in [original/surfaces/sources/](original/surfaces/sources/). Without `--essay`, omitting the two angle options gives the renderer’s default view.
 
 The number of actual launches $K$ cannot exceed the Poisson number of potential launches $N$. Thus $S=E[q^K]\ge E[q^N]=\exp[-\mu(1-q)]$. The [Olson grid](original/olson_surface/continuous_work/continuous_weights.npz) and [Cook grid](original/cook_grid/results/relative_weight_surface.npz) use this floor where the raw estimate falls below it. Their Boolean `unresolved` arrays flag 248 Olson cells and 38 Cook cells whose log weights violate the floor by more than 10⁻¹⁰. These entries are lower bounds for plotting. The source ZIPs retain the raw values. The renderer applies the bound before interpolation and again on the display grid. None of these plotting values enters the posterior integrations.
 

@@ -90,7 +90,56 @@ def mark_value(fig, ax, z, weight, high_mu_faces_viewer):
     label.set_path_effects([pe.withStroke(linewidth=3, foreground="white", alpha=.95)])
 
 
-def render(path, rotation, elevation, dpi, mark):
+def essay_panel(fig, index, name):
+    """Use the essay's fixed camera, with Cook centered below Hanson and Olson."""
+    # Positions are measured in the artwork's 2676 by 2640 panel coordinates.
+    # Work in figure fractions so changing the export DPI scales everything.
+    col, row = ((0, 0), (1, 0), (.5, 1))[index]
+
+    def position(x, y):
+        return (col + x / 2676) / 2, 1 - (row + y / 2640) / 2
+
+    def text(x, y, label, size, rotation=0, color=TEXT):
+        fig.text(*position(x, y), label, ha="center", va="center",
+                 fontsize=size, rotation=rotation, color=color)
+
+    # Keep a square 3D viewport. The extra space on the left accommodates
+    # the upright powers of ten without shrinking the plotted surface.
+    side = 2164
+    rect = [*position(1398 - side / 2, 1323.2 + side / 2), side / 5352, side / 5280]
+    ax = fig.add_axes(rect, projection="3d")
+    style(ax, zoom=True)
+    ax.view_init(elev=26, azim=ORIGINAL_AZIMUTH)
+
+    # Retain the renderer's tick values and grid. Place the numbers horizontally
+    # with more room for long percentages and a smaller font on the short mu axis.
+    def ticks(axis, centers, size):
+        labels = [label.get_text() for label in axis.get_ticklabels()]
+        axis.set_ticklabels([])
+        axis.set_label_text("")
+        for label, (x, y) in zip(labels, centers, strict=True):
+            text(x, y, label, size, color=TICKS)
+
+    ticks(ax.xaxis, [(1121, 2464), (1326, 2385), (1525, 2310), (1723, 2235),
+                     (1916, 2163), (2106, 2092), (2294, 2021), (2484, 1949)], 17.64)
+    ticks(ax.yaxis, [(1000, 2463), (945, 2414), (899, 2369), (845, 2329),
+                     (787, 2284), (728, 2239), (671, 2194), (613, 2149),
+                     (555, 2104), (497, 2059), (439, 2014), (374, 1970)], 15.75)
+    ticks(ax.zaxis, [(397, 1903), (374, 1802), (354, 1695), (348, 1582),
+                     (343, 1467), (339, 1351), (333, 1234), (328, 1116),
+                     (323, 997), (318, 876), (300, 754)], 17.64)
+    text(1338, 120, name, 31.2)
+    text(205, 1308, "SIA weight", 23.1, 90)
+    text(579, 2316, r"$\mu$", 23.1, -37.8)
+    text(1836, 2333, "Quiet fraction, $q$", 23.1, 19.75)
+    return ax
+
+
+def render(path, rotation, elevation, dpi, mark, *, essay=False):
+    if essay:
+        if mark:
+            raise ValueError("The essay layout is unannotated.")
+        rotation, elevation = 0, 26
     surfaces = archived_surfaces()
     x, y, panels = common_grid(surfaces, 520, 260)
     # The graph measures height in log10(1 + relative SIA weight).
@@ -102,12 +151,15 @@ def render(path, rotation, elevation, dpi, mark):
     plt.rcParams.update({"font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans",
                          "text.color": TEXT, "axes.labelcolor": TEXT,
                          "savefig.facecolor": "white"})
-    fig = plt.figure(figsize=(3 * PANEL_WIDTH, 9.45 if frontal else 10.95),
-                     facecolor="white", dpi=dpi)
+    size = (2 * PANEL_WIDTH, 22) if essay else (3 * PANEL_WIDTH, 9.45 if frontal else 10.95)
+    fig = plt.figure(figsize=size, facecolor="white", dpi=dpi)
     axes = []
     right_weight_axis = 0 < azimuth < 90
     panel_left = -.020 if right_weight_axis else .033
     for i, name in enumerate(TITLES):
+        if essay:
+            axes.append(essay_panel(fig, i, name))
+            continue
         rect = ([(i + .008) / 3, .05, .976 / 3, .915] if frontal else
                 [(i + panel_left) / 3, .102, .932 / 3, .832])
         ax = fig.add_axes(rect, projection="3d")
@@ -181,8 +233,10 @@ if __name__ == "__main__":
     parser.add_argument("--elevation", type=float, default=17)
     parser.add_argument("--dpi", type=int, default=240)
     annotations = parser.add_mutually_exclusive_group()
+    annotations.add_argument("--essay", action="store_true",
+                             help="use the published two-row comparison and its fixed viewing angle")
     annotations.add_argument("--annotate", action="store_true", help="mark the previous numerical example")
     annotations.add_argument("--plain", dest="annotate", action="store_false", help="draw just the surfaces and axes (default)")
     parser.set_defaults(annotate=False)
     args = parser.parse_args()
-    render(args.output, args.rotation, args.elevation, args.dpi, args.annotate)
+    render(args.output, args.rotation, args.elevation, args.dpi, args.annotate, essay=args.essay)
