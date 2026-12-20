@@ -93,3 +93,8 @@ follow_imports = "silent"
 [[tool.mypy.overrides]]
 module = ["mpl_toolkits.*"]
 ignore_missing_imports = true
+
+# Optional PDF export dependency for the published posterior PNGs.
+[[tool.mypy.overrides]]
+module = ["reportlab.*"]
+ignore_missing_imports = true

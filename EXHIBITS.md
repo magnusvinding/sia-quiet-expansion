@@ -132,7 +132,7 @@ To render the cosmological constant figure, run `python analysis/cosmological_co
 
 | Table, figure or example | Calculation | Result or interpretation |
 | --- | --- | --- |
-| [Olson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Independent histories with the recovered full-posterior estimator. Historical numeric export also available | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
+| [Olson explanations for empty skies](SIMULATIONS.md#full-sia-posterior-figures) | Full-posterior histories, with the log-uniform prior B row from the eight-shape evidence | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) · [paper_shape_evidence.csv](data/paper_shape_evidence.csv) |
 | [Olson outcomes for our civilization](SIMULATIONS.md#full-sia-posterior-figures) | Independent full-posterior histories for the Olson shape | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv) |
 | [Olson medians and intervals](SIMULATIONS.md#full-sia-posterior-figures) | Weighted [Olson histories](data/full/olson/) with realized launch counts and dates. The [independent comparison](reference/olson_full.csv) uses the corrected stellar-density columns where applicable. | [olson_conditional_full.csv](replication_results/olson_conditional_full.csv) |
 

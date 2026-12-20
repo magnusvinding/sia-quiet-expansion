@@ -1,93 +1,48 @@
-"""Draw ten figures summarizing the full SIA posterior from the result tables.
-
-For Hanson, Olson and Cook, draw the four explanations for empty skies, the outcomes for
-our civilization, and the medians with 5th–95th percentile ranges inside quiet territory.
-The last figure compares territory medians across eight shapes. The CSVs supply all
-plotted values. Only the printed labels are rounded.
+"""Draw the ten full-posterior figures from the selected replication tables.
 
     python analysis/essay_figures.py                      # reads replication_results/
     python analysis/essay_figures.py reproduced --out figs
+    python analysis/essay_figures.py --publication        # original PDF-to-PNG pipeline
 
-The script uses Inter if installed. Font and Matplotlib versions can affect text placement.
+All positions use unrounded estimates. SIMULATIONS.md describes the one row drawn
+from the eight-shape evidence instead of the separate benchmark run.
 """
 
 import argparse
+from math import ceil, floor, log10
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import matplotlib.pyplot as plt
+import matplotlib as mpl
+import matplotlib.style
 import numpy as np
 import pandas as pd
-from matplotlib import font_manager
-from matplotlib.axes import Axes
-from matplotlib.backends.backend_agg import FigureCanvasAgg
-from matplotlib.figure import Figure
-from matplotlib.lines import Line2D
-from matplotlib.text import Text
-from matplotlib.ticker import FuncFormatter, NullFormatter
 
 if not TYPE_CHECKING and __spec__ is None:
     from _checkout import source_spec
 
     __spec__ = source_spec(__file__)
 
-from .paths import PUBLISHED, figure_directory
+from .common import MAIN, PRIORS, Q_PRIORS, exact_evidence
+from .paths import PUBLISHED, ROOT, figure_directory
+from .posterior_canvas import Canvas, PublicationCanvas, width
 
 BarLabels = list[list[str]]
 MedianLabels = dict[tuple[int, str], str]
 TerritoryLabels = dict[tuple[str, str, str], str]
-
-MAIN = ("hanson", "olson", "cook")
-PRIORS = ("Log-uniform", "Soft cutoff")
-PRIOR_LABELS = {"Log-uniform": "Log-uniform prior over μ₀", "Soft cutoff": "Soft-cutoff prior over μ₀"}
-Q_PRIORS = ("Uniform", "A", "B", "C")
-
-SURF = "#fcfcfb"
-INK = "#0b0b0b"
-INK2 = "#52514e"
-MUTED = "#898781"
-GRID = "#e1e0d9"
-AXIS = "#c3c2b7"
-BLUE, ORANGE, AQUA, YELLOW = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
-STYLE = {
-    # The essay's figures were drawn with these two settings, which differ from Matplotlib's defaults.
-    "figure.dpi": 200,
-    "text.hinting": "no_hinting",
-    "font.size": 10,
-    "text.color": INK,
-    "axes.facecolor": SURF,
-    "figure.facecolor": SURF,
-    "savefig.facecolor": SURF,
-    "axes.edgecolor": AXIS,
-    "axes.labelcolor": INK2,
-    "axes.linewidth": 0.8,
-    "xtick.color": MUTED,
-    "ytick.color": MUTED,
-    "xtick.labelcolor": INK2,
-    "ytick.labelcolor": INK2,
-    "axes.grid": True,
-    "grid.color": GRID,
-    "grid.linewidth": 0.8,
-    "grid.linestyle": "-",
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "axes.axisbelow": True,
-    "legend.frameon": False,
-    "axes.titlesize": 11,
-    "axes.titleweight": "semibold",
-    "axes.titlelocation": "left",
-}
+PRIOR_LABELS = ("Log-uniform prior over μ₀", "Soft-cutoff prior over μ₀")
+NOTE, MUTED, DIV, GRID = "#425565", "#566775", "#d7dfe3", "#dde3e7"
+BLUE, ORANGE = "#2979d6", "#ef672d"
+PALETTE = (BLUE, ORANGE)
+WHITE = "#ffffff"
 
 
 def style() -> dict[str, object]:
-    """The figures' settings, with Inter when it is installed."""
-    if any(f.name == "Inter" for f in font_manager.fontManager.ttflist):
-        return {**STYLE, "font.family": ["Inter"]}
-    return dict(STYLE)
+    """Use unhinted text and the same glyph spacing as the print version."""
+    return {"text.hinting": "no_hinting", "text.kerning_factor": 6, "text.usetex": False}
 
 
-# ---------------------------------------------------------------- stacked bars: explanations and outcomes
-
+# Four explanations for empty skies and four possible outcomes for our civilization.
 EXPLANATIONS = (
     "Inside quiet-expansionist territory",
     "Quiet expansion in our past light cone, not yet here",
@@ -95,33 +50,78 @@ EXPLANATIONS = (
     "No other civilization in our past light cone",
 )
 OUTCOMES = (
-    "Inside quiet territory, intrinsic non-expansion",
-    "Inside quiet territory, expansion prevented",
-    "Outside quiet territory, intrinsic non-expansion",
-    "Outside quiet territory, initiates expansion",
+    ("Intrinsic", "non-expansion"),
+    ("Expansion", "prevented"),
+    ("Intrinsic", "non-expansion"),
+    ("We expand",),
 )
+EXPLANATION_COLORS = (BLUE, ORANGE, "#18ac7a", "#eca100")
+OUTCOME_COLORS = ("#6da7ec", "#1c5cab", "#a09e96", "#4f4d48")
+# Column centers stay fixed independent of the width of their text or color keys.
+RULE_WIDTH, RULE_GAP = 72, 21
+CENTERS = tuple(393 + i * (RULE_WIDTH + RULE_GAP) for i in range(4))
+ROW_STEP = 28.9  # 85% of the original 34-point rows
+GROUP_STEP = 3 * ROW_STEP + 66
 
 
-def percent_in_bar(w: float) -> str:
-    """Show enough decimals to distinguish a nearly certain outcome from certainty."""
-    if 99.95 <= w < 100:  # would round to "100.0%" although some posterior mass is elsewhere
-        d = 2
-        while f"{w:.{d}f}" == f"{100:.{d}f}":
-            d += 1
-        return f"{w:.{d}f}%"
-    return (f"{w:.1f}%" if w > 99.5 else f"{w:.0f}%") if w >= 9.95 else f"{w:.1f}%"
-
-
-def percent_beside_bar(w: float) -> str:
-    """Format small percentages for labels outside the stacked bars."""
+def percent_label(w: float) -> str:
+    """One decimal for large shares, with extra precision near zero and certainty."""
+    if 99.95 <= w < 100:
+        digits = 2
+        while f"{w:.{digits}f}" == f"{100:.{digits}f}":
+            digits += 1
+        return f"{w:.{digits}f}%"
     if w >= 0.95:
         return f"{w:.1f}%"
     if 0 < w < 0.00005:
         return "<0.0001%"
-    t = f"{w:.2g}"
-    if "e" in t or len(t.split(".")[-1]) > 4:
-        t = f"{w:.4f}".rstrip("0")
-    return t + "%"
+    if w < 0.001:
+        return f"{w:.4f}%"
+    return f"{w:.2g}%"
+
+
+def olson_explanation_shares(evidence: pd.DataFrame) -> np.ndarray:
+    """Partition log-uniform prior B using the evidence behind eight_shape_occupancy.csv."""
+    prior = "Log-uniform"
+    row = evidence.loc[(evidence["shape"] == "olson") & (evidence.mu0_prior == prior)]
+    if len(row) != 1:
+        raise ValueError("Expected one log-uniform Olson evidence row")
+    uniform, outside, inside, atom = row[
+        ["uniform_empty", "uniform_outside", "uniform_inside", "atom_empty"]
+    ].to_numpy(dtype=float)[0]
+    eps = Q_PRIORS["B"]
+    total = eps * uniform + (1 - eps) * atom
+    # The all-grabby and no-other-civilization terms do not depend on q.
+    no_other = exact_evidence(prior)[2]
+    masses = np.array([eps * inside, eps * (outside - atom), atom - no_other, no_other])
+    if not (total > 0 and (masses >= 0).all() and np.isclose(masses.sum(), total, rtol=1e-12, atol=0)):
+        raise ValueError("Invalid Olson evidence partition")
+    return 100 * masses / total
+
+
+def figure_outcomes(outcomes: pd.DataFrame) -> pd.DataFrame:
+    """Use the more precise estimate for the published row. Retain custom simulation results."""
+
+    def prior_b(table: pd.DataFrame) -> pd.DataFrame:
+        mask = (
+            (table["shape"] == "olson")
+            & (table.figure == 1)
+            & (table.mu0_prior == "Log-uniform")
+            & (table.q_prior == "B")
+        )
+        return table.loc[mask].sort_values("category")
+
+    selected = prior_b(outcomes)
+    reference = prior_b(pd.read_csv(PUBLISHED / "benchmark_outcomes.csv"))
+    if list(selected.category) != [1, 2, 3, 4] or not np.allclose(
+        selected.posterior_percent, reference.posterior_percent, rtol=1e-12, atol=1e-12
+    ):
+        return outcomes
+    result = outcomes.copy()
+    result.loc[selected.index, "posterior_percent"] = olson_explanation_shares(
+        pd.read_csv(ROOT / "data" / "paper_shape_evidence.csv")
+    )
+    return result
 
 
 def outcome_rows(outcomes: pd.DataFrame, shape: str, figure: int) -> list[tuple[str, np.ndarray]]:
@@ -150,155 +150,152 @@ def outcome_rows(outcomes: pd.DataFrame, shape: str, figure: int) -> list[tuple[
     return rows
 
 
-def raster_figure(width: float, height: float) -> Figure:
-    """Measure labels on the same raster canvas used for PNG output."""
-    fig = Figure(figsize=(width, height))
-    FigureCanvasAgg(fig)
-    return fig
+def bar_headings(c: Canvas, expansion: bool) -> None:
+    if expansion:
+        for i, title in ((0, "Inside quiet territory"), (2, "Outside quiet territory")):
+            left, right = CENTERS[i] - RULE_WIDTH / 2, CENTERS[i + 1] + RULE_WIDTH / 2
+            c.label((left + right) / 2, 24, title, "bold", 13, align="center")
+            c.line(left, 31, right, 31, 0.92, DIV)
+        for center, parts in zip(CENTERS, OUTCOMES, strict=True):
+            for i, part in enumerate(parts):
+                c.label(center, 57.5 + 15 * (i - (len(parts) - 1) / 2), part, size=12.5, align="center")
+    else:
+        for i, label in enumerate(EXPLANATIONS):
+            x, y = 11 + 345 * (i // 2), 27 + 24 * (i % 2)
+            c.rect(x, y - 10, 10, 10, EXPLANATION_COLORS[i])
+            c.label(x + 18, y, label, spacing=-0.3)
+        headings = ("Inside", "Not here yet", "No expansion", "No others")
+        for center, title in zip(CENTERS, headings, strict=True):
+            c.label(center, 87, title, size=12, align="center")
 
 
 def stacked_bars(
-    rows: list[tuple[str, np.ndarray]],
-    names: tuple[str, ...],
-    colors: list[str],
-    text_colors: list[str],
-    path: Path,
+    rows: list[tuple[str, np.ndarray]], path: Path, expansion: bool, canvas: type[Canvas]
 ) -> BarLabels:
-    """Horizontal 100% bars in two groups of four. Each segment's percentage is printed inside it
-    where the text fits, and otherwise in a key to the right of the bar, in segment order.
-    Returns the labels as drawn, four per row."""
-    fig = raster_figure(11, 4.9)
-    ax = fig.subplots()
-    fig.subplots_adjust(left=0.077, right=0.79, top=0.862, bottom=0.135)
-    ypos = []
-    y = 0.0
-    for k in range(len(rows)):
-        if k == 4:
-            y += 1.0
-        ypos.append(y)
-        y += 1
-    ax.set_ylim(ypos[-1] + 0.55, ypos[0] - 1.05)
-    ax.set_xlim(0, 100)
-    fig.canvas.draw()
-    to_data = ax.transData.inverted()
-
-    def width(text: Text) -> float:
-        box = text.get_window_extent()
-        return to_data.transform((box.x1, 0))[0] - to_data.transform((box.x0, 0))[0]
-
+    """Two four-row groups, each with a key over four numeric columns."""
+    c = canvas(720, 354 if expansion else 375)
+    colors = OUTCOME_COLORS if expansion else EXPLANATION_COLORS
+    bar_headings(c, expansion)
     drawn = []
-    for yy, (_, percent) in zip(ypos, rows, strict=True):
-        left = 0.0
-        beside = []
-        labels = [percent_in_bar(w) for w in percent]
-        for j, w in enumerate(percent):
-            if w > 0:
-                ax.barh(yy, w, left=left, height=0.56, color=colors[j], lw=0, zorder=3)
-            t = ax.text(
-                left + 0.9,
-                yy,
-                labels[j],
-                va="center",
-                ha="left",
-                color=text_colors[j],
-                fontsize=9.5,
-                fontweight="semibold",
-                zorder=4,
-            )
-            if width(t) + 1.5 > w:
-                t.remove()
-                beside.append((j, w))
-            left += w
-        x = 101.3
-        for j, w in beside:
-            ax.plot(
-                [x + 0.45], [yy], marker="s", ms=6.5, color=colors[j], mec="none", clip_on=False, zorder=5
-            )
-            t = ax.text(
-                x + 1.5,
-                yy,
-                percent_beside_bar(w),
-                va="center",
-                ha="left",
-                color=INK2,
-                fontsize=9,
-                clip_on=False,
-            )
-            labels[j] = percent_beside_bar(w)
-            x += 1.5 + width(t) + 1.3
-        drawn.append(labels)
-    ax.set_yticks(ypos)
-    ax.set_yticklabels([label for label, _ in rows], fontsize=10)
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:.0f}%"))
-    ax.grid(False)
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    for first, prior in zip((0, 4), PRIORS, strict=True):
-        ax.text(
-            0,
-            ypos[first] - 0.62,
-            PRIOR_LABELS[prior],
-            fontsize=10,
-            fontweight="semibold",
-            color=INK,
-            va="bottom",
-            ha="left",
-        )
-    ax.set_xlabel("Share of SIA posterior probability")
-    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in colors]
-    fig.legend(
-        handles,
-        names,
-        loc="upper left",
-        bbox_to_anchor=(ax.get_position().x0, 0.985),
-        ncol=2,
-        fontsize=9.5,
-        handlelength=1.0,
-        handleheight=1.0,
-        columnspacing=2.0,
-        borderpad=0,
-        borderaxespad=0,
-    )
-    fig.savefig(path, dpi=200)
+    for group, title in enumerate(PRIOR_LABELS):
+        first = (100 if expansion else 121) + GROUP_STEP * group
+        heading = first - 31 if group else (59 if expansion else 88)
+        c.label(11, heading, title, "bold", 14.4)
+        for center, color in zip(CENTERS, colors, strict=True):
+            c.rect(center - RULE_WIDTH / 2, first - 26, RULE_WIDTH, 4 if expansion else 3.8, color)
+        for index, (name, shares) in enumerate(rows[group * 4 : group * 4 + 4]):
+            y = first + ROW_STEP * index
+            c.label(11, y, name, size=13.8, color=NOTE)
+            labels = [percent_label(p) for p in shares]
+            left = 95.0
+            for j, (center, color) in enumerate(zip(CENTERS, colors, strict=True)):
+                # Slightly overlap adjacent segments to avoid hairlines at their boundaries.
+                right = 95 + 2.53 * sum(shares[: j + 1])
+                c.rect(left, y - 12, right - left + (0.015 if j < 3 else 0), 14.3, color)
+                left = right
+                if expansion:
+                    c.label(center, y, labels[j], size=14.65, align="center")
+                else:
+                    c.label(center + RULE_WIDTH / 2, y, labels[j], size=14.65, align="right")
+            if index < 3:
+                c.line(11, y + 9.6, 709, y + 9.6, 0.8, "#ebeef1")
+            drawn.append(labels)
+    c.save(path)
     return drawn
 
 
-def explanations(outcomes: pd.DataFrame, shape: str, path: Path) -> BarLabels:
+def explanations(outcomes: pd.DataFrame, shape: str, path: Path, canvas: type[Canvas] = Canvas) -> BarLabels:
     """Draw the posterior shares of the four explanations of empty skies."""
-    return stacked_bars(
-        outcome_rows(outcomes, shape, 1),
-        EXPLANATIONS,
-        [BLUE, ORANGE, AQUA, YELLOW],
-        ["#ffffff", "#ffffff", "#ffffff", INK],
-        path,
-    )
+    table = figure_outcomes(outcomes) if shape == "olson" else outcomes
+    return stacked_bars(outcome_rows(table, shape, 1), path, False, canvas)
 
 
-def own_outcomes(outcomes: pd.DataFrame, shape: str, path: Path) -> BarLabels:
+def own_outcomes(outcomes: pd.DataFrame, shape: str, path: Path, canvas: type[Canvas] = Canvas) -> BarLabels:
     """Draw the four possible expansion outcomes for our civilization."""
-    return stacked_bars(
-        outcome_rows(outcomes, shape, 2),
-        OUTCOMES,
-        ["#6da7ec", "#1c5cab", "#a09e96", ORANGE],
-        [INK, "#ffffff", INK, "#ffffff"],
-        path,
-    )
+    return stacked_bars(outcome_rows(outcomes, shape, 2), path, True, canvas)
 
 
-# Medians and 5–95% ranges inside quiet territory
-
-# Panel titles in drawing order, left column first, with their table numbers.
+# Conditional medians and 5th–95th percentiles inside quiet territory, in row order.
 PANELS = (
-    ("Civilizations at our stage arisen per Milky Way stellar mass to date", 1),
-    ("Median launch date in our past light cone (Gyr after Big Bang)", 3),
-    ("Stellar mass per territory (Milky Way equivalents)", 5),
-    ("Civilizations at our stage arisen per quiet territory to date", 7),
-    ("Quiet expansion origins in our past light cone", 2),
-    ("Age of the expansion that enveloped us (Gyr)", 4),
-    ("Time since our location was enveloped (Gyr)", 6),
-    ("Distance to its origin (million light-years, comoving)", 8),
+    ("Civilizations reaching our stage to date", "per Milky Way stellar mass"),
+    ("Quiet expansion origins in our past light cone", ""),
+    ("Median launch date in our past light cone", "(Gyr after the Big Bang)"),
+    ("Age of the expansion that enveloped us", "(Gyr)"),
+    ("Stellar mass per territory", "(Milky Way equivalents)"),
+    ("Time since our location was enveloped", "(Gyr)"),
+    ("Civilizations reaching our stage to date", "per quiet territory"),
+    ("Distance to the expansion’s origin", "(million light-years, today’s distances)"),
 )
 LOG_PANELS = {1, 2, 5, 7, 8}
+HEADING = 13.3
+MEDIAN_SIZE = 0.9 * HEADING
+# Published axis windows (log10 for counts and distances, linear for dates).
+LIMITS = {
+    "hanson": [
+        (-2.16, 3.55),
+        (2.53, 5.71),
+        (5.30, 8.07),
+        (6.39, 8.75),
+        (3.34, 5.99),
+        (5.36, 8.57),
+        (3.29, 7.88),
+        (1.93, 3.33),
+    ],
+    "olson": [
+        (-1.85, 2.77),
+        (3.46, 5.07),
+        (5.64, 7.86),
+        (6.28, 8.80),
+        (3.84, 5.21),
+        (5.80, 8.30),
+        (2.84, 7.63),
+        (1.93, 3.30),
+    ],
+    "cook": [
+        (-2.61, 3.31),
+        (2.32, 5.98),
+        (4.94, 7.90),
+        (6.68, 8.93),
+        (3.16, 6.25),
+        (5.43, 8.87),
+        (3.04, 7.63),
+        (1.86, 3.40),
+    ],
+}
+
+
+def key(c: Canvas, intervals: bool) -> None:
+    for i, (color, name) in enumerate(zip(PALETTE, PRIOR_LABELS, strict=True)):
+        start = 11 + 262 * i
+        if intervals:
+            c.line(start, 15, start + 22, 15, 2.9, color, True)
+            c.dot(start + 11, 15, 4.2, color)
+        else:
+            c.dot(start + 6, 15, 4.7, color)
+        c.label(start + (30 if intervals else 21), 20, name, "scale", 13.4)
+
+
+def tick(exponent: int) -> str:
+    superscript = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+    return {0: "1", 1: "10"}.get(exponent, "10" + str(exponent).translate(superscript))
+
+
+def median_heading(c: Canvas, panel: int, cx: float, y: float) -> None:
+    """Center the complete heading, including units when they share the first line."""
+    title, rest = PANELS[panel - 1]
+    if panel in (2, 4):
+        y += 8
+    if panel in (4, 5, 6):
+        label_width = c.text_width(title + " ", "medium", HEADING)
+        start = cx - (label_width + c.text_width(rest, "regular", 12.5)) / 2
+        c.label(start, y, title, "medium", HEADING)
+        c.label(start + label_width, y, rest, size=12.5, color=NOTE)
+    else:
+        c.label(cx, y, title, "medium", HEADING, align="center")
+        if panel in (1, 7):
+            c.label(cx, y + 16, rest, "medium", HEADING, align="center")
+        elif rest:
+            c.label(cx, y + 16, rest, size=12.5, color=NOTE, align="center")
 
 
 def median_label(x: float) -> str:
@@ -315,9 +312,90 @@ def median_label(x: float) -> str:
     return f"{x:.2g}"
 
 
-def medians(table: pd.DataFrame, path: Path) -> MedianLabels:
-    """One panel per quantity: the 5-95% range as a line, the median as a dot with its value above.
-    Returns the printed labels by (panel, prior)."""
+def axis_window(
+    bounds: tuple[float, float], labels: list[tuple[float, float]], span: float
+) -> tuple[float, float]:
+    """Widen a published axis if different input values or their labels would be clipped.
+
+    Each constraint gives a position in axis units and space in points needed
+    to its left (negative) or right (positive). Recompute padding after widening.
+    """
+    lo, hi = bounds
+    for _ in range(50):
+        scale = (hi - lo) / span
+        edges = [x + pad * scale for x, pad in labels]
+        if min(edges) >= lo - 1e-10 and max(edges) <= hi + 1e-10:
+            return lo, hi
+        lo, hi = min(lo, min(edges)), max(hi, max(edges))
+    raise ValueError("The labels are too wide for this panel")
+
+
+def conditional_panel(c: Canvas, shape: str, panel: int, table: pd.DataFrame, drawn: MedianLabels) -> None:
+    ix = panel - 1
+    x = 11 + 364 * (ix % 2)
+    title_y = 53 + 154 * (ix // 2) - (16 if panel > 6 else 0)
+    y = title_y - (16 if panel in (5, 6) else 0)
+    median_heading(c, panel, x + 166, title_y)
+    left, span = x + 7, 318
+    logged = panel in LOG_PANELS
+    data = []
+    edges = []
+    for prior in PRIORS:
+        row = table[(table.mu0_prior == prior) & (table.panel == panel)]
+        if len(row) != 1:
+            raise ValueError(f"Expected one row for panel {panel}, {prior}")
+        values = tuple(float(row[k].iloc[0]) for k in ("p05", "median", "p95"))
+        data.append(values)
+        label = median_label(values[1])
+        drawn[panel, prior] = label
+        a, b, d = (log10(v) if logged else v for v in values)
+        half = width(label, "bold", MEDIAN_SIZE) / 2
+        edges.extend([(a, -1.5), (b, -half), (b, half), (d, 1.5)])
+    lo, hi = axis_window(LIMITS[shape][ix], edges, span)
+
+    def position(v: float) -> float:
+        return left + span * (v - lo) / (hi - lo)
+
+    c.line(left, y + 100, left + span, y + 100, 0.85, DIV)
+    factor = 1 if logged else 2
+    for k in range(ceil(lo * factor), floor(hi * factor) + 1):
+        tx = position(k / factor)
+        c.line(tx, y + 29, tx, y + 103, 0.8, GRID)
+        c.label(tx, y + 116, tick(k) if logged else f"{k / 2:.1f}", "scale", 11.7, MUTED, "center")
+
+    # Retain data-coordinate artists for Matplotlib users and for interval checks.
+    first, step = y + 52, 34
+    if not isinstance(c, PublicationCanvas):
+        ax = c.figure.add_axes((left / c.w, 1 - (first + step) / c.h, span / c.w, step / c.h), zorder=2.5)
+        ax.set_axis_off()
+        if logged:
+            ax.set_xscale("log")
+            ax.set_xlim(10**lo, 10**hi)
+        else:
+            ax.set_xlim(lo, hi)
+        ax.set_ylim(1, 0)
+    for i, (prior, color) in enumerate(zip(PRIORS, PALETTE, strict=True)):
+        low, md, high = data[i]
+        mid = position(log10(md) if logged else md)
+        yy = first + step * i
+        if isinstance(c, PublicationCanvas):
+            a, b = [position(log10(v) if logged else v) for v in (low, high)]
+            c.line(a, yy, b, yy, 2.85, color, True)
+            c.dot(mid, yy, 5.35, WHITE)
+            c.dot(mid, yy, 3.96, color)
+        else:
+            ax.plot(
+                [low, high], [i, i], color=color, lw=2.85, solid_capstyle="round", clip_on=False, label=prior
+            )
+            ax.plot([md], [i], "o", ms=9.31, color=color, mec=WHITE, mew=1.39, clip_on=False)
+        text = drawn[panel, prior]
+        length = width(text, "bold", MEDIAN_SIZE)
+        c.rect(mid - length / 2 - 2, yy - 22.5, length + 4, 16, WHITE)
+        c.label(mid, yy - 10, text, "bold", MEDIAN_SIZE, align="center")
+
+
+def medians(table: pd.DataFrame, path: Path, canvas: type[Canvas] = Canvas) -> MedianLabels:
+    """Plot all eight conditional distributions on their own scales."""
     values = table[["p05", "median", "p95"]].to_numpy(dtype=float)
     if (
         not np.isfinite(values).all()
@@ -325,88 +403,34 @@ def medians(table: pd.DataFrame, path: Path) -> MedianLabels:
         or (table.panel.isin(LOG_PANELS) & (table.p05 <= 0)).any()
     ):
         raise ValueError(f"Invalid conditional percentiles for {path.name}")
-    fig = raster_figure(12, 6.7)
-    axes = fig.subplots(4, 2)
-    drawn = {}
-    for ax, (title, panel) in zip(axes.T.ravel(), PANELS, strict=True):
-        for yy, (prior, color) in enumerate(zip(PRIORS, (BLUE, ORANGE), strict=True)):
-            row = table[(table.mu0_prior == prior) & (table.panel == panel)]
-            if len(row) != 1:
-                raise ValueError(f"Expected one row for panel {panel}, {prior}")
-            lo, md, hi = (float(row[c].iloc[0]) for c in ("p05", "median", "p95"))
-            ax.plot([lo, hi], [yy, yy], color=color, lw=3, solid_capstyle="round", zorder=3, label=prior)
-            ax.plot([md], [yy], "o", ms=9, color=color, mec=SURF, mew=2, zorder=4)
-            ax.annotate(
-                median_label(md),
-                (md, yy),
-                xytext=(0, 9),
-                textcoords="offset points",
-                ha="center",
-                fontsize=9.5,
-                color=INK,
-                fontweight="semibold",
-            )
-            drawn[(panel, prior)] = median_label(md)
-        if panel in LOG_PANELS:
-            ax.set_xscale("log")
-        ax.set_ylim(1.6, -0.75)
-        ax.set_yticks([])
-        ax.grid(axis="y", visible=False)
-        ax.spines["left"].set_visible(False)
-        ax.set_title(title, fontsize=10)
-        ax.margins(x=0.12)
-        if panel in LOG_PANELS:
-            # Label powers of ten only, and keep at least two of them in view.
-            ax.xaxis.set_minor_formatter(NullFormatter())
-            lo, hi = ax.get_xlim()
-            l0, l1 = np.log10(lo), np.log10(hi)
-            if np.floor(l1) - np.ceil(l0) + 1 < 2:
-                down = l0 - (np.floor(l0) - np.log10(1.12))
-                up = (np.ceil(l1) + np.log10(1.12)) - l1
-                if down <= up:
-                    ax.set_xlim(10 ** np.floor(l0) / 1.12, hi)
-                else:
-                    ax.set_xlim(lo, 10 ** np.ceil(l1) * 1.12)
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.subplots_adjust(left=0.03, right=0.985, top=0.885, bottom=0.05, hspace=0.95, wspace=0.07)
-    fig.legend(
-        handles,
-        [PRIOR_LABELS[x] for x in labels],
-        loc="upper left",
-        bbox_to_anchor=(axes[0, 0].get_position().x0, 0.985),
-        ncol=2,
-        fontsize=10,
-        handlelength=1.6,
-        borderpad=0,
-        borderaxespad=0,
-    )
-    fig.savefig(path, dpi=200)
+    (shape,) = table["shape"].unique()
+    c = canvas(720, 632)
+    key(c, True)
+    drawn: MedianLabels = {}
+    for panel in range(1, 9):
+        conditional_panel(c, shape, panel, table, drawn)
+    c.save(path)
     return drawn
 
 
-# ---------------------------------------------------------------- territory medians across eight shapes
-
-# Row order and labels of the essay's figure. The three benchmark shapes are set in bold.
 SHAPE_ROWS = (
-    ("cook1", "Cook, 1 step", False),
-    ("cook", "Cook, 2 steps", True),
-    ("hanson", "Hanson et al., 6 steps", True),
-    ("cook4", "Cook, 4 steps", False),
-    ("olson", "Olson", True),
-    ("hanson12", "Hanson et al., 12 steps", False),
-    ("hanson_undelayed", "Hanson et al., no delay", False),
-    ("cook_unadjusted", "Cook, no delay", False),
+    ("cook1", "Cook, 1 step"),
+    ("cook", "Cook, 2 steps"),
+    ("hanson", "Hanson et al., 6 steps"),
+    ("cook4", "Cook, 4 steps"),
+    ("olson", "Olson"),
+    ("hanson12", "Hanson et al., 12 steps"),
+    ("hanson_undelayed", "Hanson et al., no delay"),
+    ("cook_unadjusted", "Cook, no delay"),
 )
 METRICS = (
-    ("stellar_mass_MW", "Stellar mass per quiet territory (Milky Way equivalents)"),
-    ("distance_Mly", "Distance to origin (million light-years)"),
-    ("civs_per_MW", "Civilizations at our stage arisen per Milky Way stellar mass to date"),
-    ("civs_per_quiet_territory", "Civilizations at our stage arisen per quiet territory to date"),
+    ("stellar_mass_MW", ("Stellar mass per quiet territory", "(Milky Way equivalents)"), (3.18, 7.19)),
+    ("distance_Mly", PANELS[7], (2.18, 3.55)),
+    ("civs_per_MW", PANELS[0], (-0.85, 4.44)),
+    ("civs_per_quiet_territory", PANELS[6], (3.24, 9.81)),
 )
-OFFSET = 9.5  # points between a dot's centre and its label
-EDGE = 7.0  # points kept free between a label and the panel edge
-LABEL_SIZE = 9.5
-CAP = 0.727  # cap height of Inter in em: labels are centred on the dots by their digits
+ROW = "#f5f8fa"
+PAIR_SIZE = 13.4 * 0.9
 
 
 def territory_label(x: float) -> str:
@@ -420,171 +444,92 @@ def territory_label(x: float) -> str:
     return f"{x:.1f}"
 
 
-def territories(table: pd.DataFrame, path: Path) -> TerritoryLabels:
-    """One panel per quantity and one row per shape: the two medians as dots joined by a thin line,
-    each with its value beside it. Returns the printed labels by (metric, shape, prior)."""
-    medians_by_key = table.set_index(["metric", "shape", "mu0_prior"], verify_integrity=True)["median"]
-    if not np.isfinite(medians_by_key).all() or (medians_by_key <= 0).any():
+def territories(table: pd.DataFrame, path: Path, canvas: type[Canvas] = Canvas) -> TerritoryLabels:
+    """Compare two posterior medians per shape, always on the same baseline."""
+    values = table.set_index(["metric", "shape", "mu0_prior"], verify_integrity=True)["median"]
+    if not np.isfinite(values).all() or (values <= 0).any():
         raise ValueError("Territory medians must be finite and positive on logarithmic axes")
-    fig = raster_figure(12, 6.9)
-    axes = fig.subplots(2, 2)
-    fig.canvas.draw()
-
-    def text_width(text: str, size: float = LABEL_SIZE, weight: str = "semibold") -> float:
-        t = fig.text(0, 0, text, fontsize=size, fontweight=weight)
-        w = t.get_window_extent().width * 72 / fig.dpi
-        t.remove()
-        return w
-
-    # Reserve room for the row names in both columns. DejaVu Sans is wider than Inter.
-    row_width = max(text_width(name, 10, "semibold" if bold else "regular") for _, name, bold in SHAPE_ROWS)
-    left = max(0.148, (row_width + 12 + EDGE) / (fig.get_figwidth() * 72))
-    right = 0.988
-    gap = max(0.47, 2 * left / (right - 2 * left))  # wspace is measured in axes widths
-    fig.subplots_adjust(left=left, right=right, top=0.868, bottom=0.052, hspace=0.33, wspace=gap)
-
-    def limits(ax: Axes, pairs: list[tuple[tuple[float, str], tuple[float, str]]]) -> tuple[float, float]:
-        """Log-axis limits such that every label fits inside the panel."""
-        W = ax.get_position().width * fig.get_figwidth() * 72
-        left = [(np.log10(min(a, b)), text_width(sa if a < b else sb)) for (a, sa), (b, sb) in pairs]
-        right = [(np.log10(max(a, b)), text_width(sb if a < b else sa)) for (a, sa), (b, sb) in pairs]
-        L = min(x for x, _ in left)
-        R = max(x for x, _ in right)
-        for _ in range(60):
-            s = W / (R - L)
-            L = min(x - (w + OFFSET + EDGE) / s for x, w in left)
-            R = max(x + (w + OFFSET + EDGE) / s for x, w in right)
-        return L, R
-
-    drawn = {}
-    row_labels = []
-    n = len(SHAPE_ROWS)
-    for ax, (metric, _) in zip(axes.ravel(), METRICS, strict=True):
+    drawn: TerritoryLabels = {}
+    c = canvas(828, 652)
+    key(c, False)
+    for row in (0, 1):
+        y = 58 + 308 * row
+        c.label(11, y + 17, "Emergence shape", "bold", 13, NOTE)
+        for i, (_, name) in enumerate(SHAPE_ROWS):
+            yy = y + 46 + 28 * i
+            if i % 2 == 0:
+                # The white gutter separates the independent scales.
+                c.rect(9, yy - 13, 470, 26, ROW)
+                c.rect(499, yy - 13, 318, 26, ROW)
+            c.label(11, yy + 4.5, name, size=12.9)
+    for j, (metric, (title, subtitle), bounds) in enumerate(METRICS):
+        y = 58 + 308 * (j // 2)
+        left, span = 161 + 341 * (j % 2), 315
+        center = left + span / 2
+        c.label(center, y, title, "bold", 13.4, align="center")
+        if j >= 2:
+            c.label(center, y + 17, subtitle, "bold", 13.4, align="center")
+        else:
+            c.label(center, y + 17, subtitle, size=12.5, color=NOTE, align="center")
         pairs = []
-        for shape, _, _ in SHAPE_ROWS:
-            a, b = (float(medians_by_key[(metric, shape, prior)]) for prior in PRIORS)
-            pairs.append(((a, territory_label(a)), (b, territory_label(b))))
-            drawn[(metric, shape, PRIORS[0])], drawn[(metric, shape, PRIORS[1])] = (
-                territory_label(a),
-                territory_label(b),
-            )
-        ax.set_xscale("log")
-        L, R = limits(ax, pairs)
-        if np.floor(R) - np.ceil(L) < 1:  # fewer than two decade ticks: reach the nearer one
-            left_tick, right_tick = np.ceil(L) - 1, np.floor(R) + 1
-            if L - left_tick <= right_tick - R:
-                L = left_tick - 0.03
-            else:
-                R = right_tick + 0.03
-        ax.set_xlim(10**L, 10**R)
-        for i, ((a, sa), (b, sb)) in enumerate(pairs):
-            ax.plot([a, b], [i, i], color=AXIS, lw=1.6, solid_capstyle="round", zorder=2)
-            for x, color in ((b, ORANGE), (a, BLUE)):  # blue on top where the two touch
-                ax.plot([x], [i], "o", ms=9, color=color, mec=SURF, mew=2, zorder=4 if color == BLUE else 3)
-            left_label, right_label = ((a, sa), (b, sb)) if a < b else ((b, sb), (a, sa))
-            for side, (x, text) in ((-1, left_label), (1, right_label)):
-                ax.annotate(
-                    text,
-                    (x, i),
-                    xytext=(side * OFFSET, -CAP * LABEL_SIZE / 2),
-                    textcoords="offset points",
-                    ha="right" if side < 0 else "left",
-                    va="baseline",
-                    fontsize=LABEL_SIZE,
-                    color=INK,
-                    fontweight="semibold",
-                    zorder=5,
-                )
-        ax.set_ylim(n - 0.45, -0.6)
-        ax.set_yticks([])
-        row_labels.append(
-            [
-                ax.annotate(
-                    name,
-                    (0, i),
-                    xycoords=ax.get_yaxis_transform(),
-                    xytext=(-12, -CAP * 10 / 2),
-                    textcoords="offset points",
-                    ha="right",
-                    va="baseline",
-                    fontsize=10,
-                    color=INK,
-                    fontweight="semibold" if bold else "regular",
-                )
-                for i, (_, name, bold) in enumerate(SHAPE_ROWS)
-            ]
-        )
-        ax.grid(axis="y", visible=False)
-        ax.spines["left"].set_visible(False)
-    fig.canvas.draw()
-    x_left = []
-    for ax, labels, (_, title) in zip(
-        axes.ravel(), row_labels, METRICS, strict=True
-    ):  # headings start at the row labels' left edge
-        x0 = min(label.get_window_extent().x0 for label in labels)
-        xf = fig.transFigure.inverted().transform((x0, 0))[0]
-        fig.text(
-            xf,
-            ax.get_position().y1 + 0.020,
-            title,
-            fontsize=10,
-            fontweight="semibold",
-            color=INK,
-            ha="left",
-            va="bottom",
-        )
-        x_left.append(xf)
-    handles = [Line2D([], [], marker="o", ls="", ms=9, color=c, mec=SURF, mew=2) for c in (BLUE, ORANGE)]
-    fig.legend(
-        handles,
-        [PRIOR_LABELS[p] for p in PRIORS],
-        loc="upper left",
-        bbox_to_anchor=(x_left[0] - 0.004, 0.982),
-        ncol=2,
-        fontsize=10,
-        handlelength=1.0,
-        handletextpad=0.5,
-        columnspacing=2.2,
-        borderpad=0,
-        borderaxespad=0,
-    )
-    fig.savefig(path, dpi=200)
+        edges = []
+        for shape, _ in SHAPE_ROWS:
+            pair = []
+            for prior, color in zip(PRIORS, PALETTE, strict=True):
+                value = float(values[metric, shape, prior])
+                label = territory_label(value)
+                drawn[metric, shape, prior] = label
+                pair.append((log10(value), label, color))
+            pair.sort()
+            for sign, (v, label, _) in zip((-1, 1), pair, strict=True):
+                edges.append((v, sign * (8 + width(label, "bold", PAIR_SIZE))))
+            pairs.append(pair)
+        lo, hi = axis_window(bounds, edges, span)
+        for k in range(ceil(lo), floor(hi) + 1):
+            tx = left + (k - lo) * span / (hi - lo)
+            c.line(tx, y + 31, tx, y + 258, 0.85, "#dce5eb")
+            c.label(tx, y + 273, tick(k), "scale", 12, MUTED, "center")
+        c.line(left, y + 256, left + span, y + 256, 0.9, DIV)
+        for i, pair in enumerate(pairs):
+            yy = y + 46 + 28 * i
+            bg = ROW if i % 2 == 0 else WHITE
+            xs = [left + (v - lo) * span / (hi - lo) for v, _, _ in pair]
+            c.line(xs[0], yy, xs[1], yy, 1.8, "#acbbc5", True)
+            for side, x, (_, label, color) in zip((-1, 1), xs, pair, strict=True):
+                if xs[1] - xs[0] >= 10:
+                    c.dot(x, yy, 5.2, WHITE)
+                c.dot(x, yy, 4.05, color)
+                length = width(label, "bold", PAIR_SIZE)
+                start = x - 8 - length if side < 0 else x + 8
+                c.rect(start - 1, yy - 8.5, length + 2, 17, bg)
+                c.label(start, yy + PAIR_SIZE * 0.354, label, "bold", PAIR_SIZE)
+    c.save(path)
     return drawn
 
 
-# ---------------------------------------------------------------- all ten figures
-
-
 def render(
-    results: str | Path, figdir: str | Path | None = None
+    results: str | Path, figdir: str | Path | None = None, *, publication: bool = False
 ) -> dict[str, BarLabels | MedianLabels | TerritoryLabels]:
-    """Draw the ten figures from the CSVs in `results`. Returns every printed label by file name."""
+    """Draw the ten figures and return every printed estimate keyed by file name."""
     results = Path(results)
     figdir = figure_directory(results, Path(figdir) if figdir else None)
     figdir.mkdir(parents=True, exist_ok=True)
-    settings = style()
-    if "font.family" not in settings:
-        print("Inter is not installed. Drawing with Matplotlib's default font.", flush=True)
+    canvas = PublicationCanvas if publication else Canvas
     outcomes = pd.read_csv(results / "benchmark_outcomes.csv")
     labels: dict[str, BarLabels | MedianLabels | TerritoryLabels] = {}
-    with plt.style.context("default"), plt.rc_context(settings):
+    with mpl.style.context("default"), mpl.rc_context(style()):
         for shape in MAIN:
-            labels[f"{shape}_explanations.png"] = explanations(
-                outcomes, shape, figdir / f"{shape}_explanations.png"
-            )
-            labels[f"{shape}_expansion_outcomes.png"] = own_outcomes(
-                outcomes, shape, figdir / f"{shape}_expansion_outcomes.png"
-            )
+            for tag, draw in (("explanations", explanations), ("expansion_outcomes", own_outcomes)):
+                name = f"{shape}_{tag}.png"
+                labels[name] = draw(outcomes, shape, figdir / name, canvas)
             table = pd.read_csv(results / f"{shape}_conditional_full.csv")
             if not table["shape"].eq(shape).all():
                 raise ValueError(f"Unexpected shape in {shape}_conditional_full.csv")
-            labels[f"{shape}_conditional_medians.png"] = medians(
-                table, figdir / f"{shape}_conditional_medians.png"
-            )
+            name = f"{shape}_conditional_medians.png"
+            labels[name] = medians(table, figdir / name, canvas)
         table = pd.read_csv(results / "eight_shape_territories.csv")
-        labels["eight_shape_territory_medians.png"] = territories(
-            table, figdir / "eight_shape_territory_medians.png"
-        )
+        name = "eight_shape_territory_medians.png"
+        labels[name] = territories(table, figdir / name, canvas)
     return labels
 
 
@@ -601,15 +546,22 @@ def main() -> None:
     cli.add_argument(
         "--out", type=Path, help="PNG directory (default: figures/ alongside verification reports)"
     )
+    cli.add_argument(
+        "--publication", action="store_true", help="use ReportLab and pdftocairo for the original PNGs"
+    )
     args = cli.parse_args()
     try:
         figdir = figure_directory(args.results, args.out)
     except ValueError as error:
         cli.error(str(error))
-    labels = render(args.results, figdir)
+    try:
+        labels = render(args.results, figdir, publication=args.publication)
+    except ModuleNotFoundError as error:
+        if not args.publication or error.name != "reportlab":
+            raise
+        cli.error("--publication requires ReportLab. See the rendering instructions in SIMULATIONS.md.")
     print(f"Drew {len(labels)} figures in {figdir}.")
 
 
 if __name__ == "__main__":
-    plt.switch_backend("Agg")
     main()

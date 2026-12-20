@@ -128,9 +128,9 @@ You can also draw the following four figures directly from the repository root w
 | [SIA weights at matched fractions](replication_results/figures/matched_fraction_weights.png) | `python analysis/matched_weight_figure.py` |
 | [Emergence priors and implied frequencies per planet](replication_results/figures/emergence_priors.png) | `python analysis/emergence_prior_figure.py` |
 
-The remaining PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The ten full posterior figures include the eight-shape comparison with numerical labels.
+The remaining PNGs show the [six Hanson joint posteriors](SIMULATIONS.md#hanson-joint-posteriors), the [Olson and Cook joint posteriors](SIMULATIONS.md#olson-and-cook-joint-posteriors), the [ten full SIA posterior figures](SIMULATIONS.md#full-sia-posterior-figures), and the [decision-date figure](SIMULATIONS.md#decision-dates-at-199-cosmic-ages) with [199 estimates per curve](replication_results/decision_dates_dense.csv). The [ten published posterior figures](figures/essay/) include the eight-shape comparison with numerical labels.
 
-To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. For a fresh calculation and all 27 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
+To draw just the ten full posterior figures from the included CSVs, run `python analysis/essay_figures.py`. The [figure guide](SIMULATIONS.md#full-sia-posterior-figures) covers the optional `--publication` renderer and the sources of the plotted estimates. For a fresh calculation and all 27 plots in a separate directory, run `python reproduce.py --figures --out reproduced`. The [weight surfaces](SIMULATIONS.md#weight-surfaces) have separate rendering commands.
 
 ## How a history becomes a probability
 
@@ -189,4 +189,4 @@ For a release, set the same final version in [pyproject.toml](pyproject.toml) an
 
 Magnus Vinding releases the project code under the [BSD Zero Clause License (0BSD)](LICENSE) and dedicates the project’s data and documentation to the public domain under [CC0 1.0 Universal](LICENSE-DATA-AND-DOCUMENTATION). These terms apply by content type, including inside the archived inputs.
 
-The bundled [Fira Sans](analysis/fonts/OFL-FiraSans.txt) and [Liberation Sans](analysis/fonts/OFL-LiberationSans.txt) fonts have their own SIL Open Font License 1.1.
+The bundled fonts use the SIL Open Font License 1.1. See [Fira Sans](analysis/fonts/OFL-FiraSans.txt), [Liberation Sans](analysis/fonts/OFL-LiberationSans.txt), and [Inter](analysis/fonts/OFL-Inter.txt). Summary Chart Medium is an Inter derivative with interpolated glyphs for the median headings.

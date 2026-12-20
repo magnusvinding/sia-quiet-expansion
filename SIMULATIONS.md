@@ -402,18 +402,22 @@ The Olson layout follows the original plotting code. The Cook layout was reconst
 
 ## Full SIA posterior figures
 
-Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `reproduced/published/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) uses Inter when available. Other fonts and Matplotlib versions can change the spacing.
+Run `python analysis/essay_figures.py` from the repository root to draw these ten figures in `reproduced/published/figures/`. To use a different results directory and save the PNGs elsewhere, run `python analysis/essay_figures.py reproduced --out figs`. The [script](analysis/essay_figures.py) draws all ten charts with Matplotlib and the bundled fonts. It uses the same layout for both sets of percentage columns, with 72-point color keys separated by 21 points.
+
+To reproduce the [published PNGs](figures/essay/) with the original rasterizer, install ReportLab (`python -m pip install reportlab==4.4.10`) and put Poppler’s `pdftocairo` on your PATH. Run `python analysis/essay_figures.py --publication`. The reference images were rendered at 288 dpi with Poppler 25.03.0. Other versions can differ slightly in antialiasing. Both renderers use the same underlying values and rounding rules.
 
 In the first three rows, replace `<shape>` with `hanson`, `olson` or `cook`.
 
 | PNG | What it shows | Input |
 | --- | --- | --- |
-| `<shape>_explanations.png` | Four explanations for empty skies | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 1 |
+| `<shape>_explanations.png` | Four explanations for empty skies | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 1, with the Olson exception below |
 | `<shape>_expansion_outcomes.png` | Four outcomes for our civilization | [benchmark_outcomes.csv](replication_results/benchmark_outcomes.csv), figure 2 |
 | `<shape>_conditional_medians.png` | Medians and 5th–95th percentile ranges inside quiet territory | [Hanson](replication_results/hanson_conditional_full.csv), [Olson](replication_results/olson_conditional_full.csv) or [Cook](replication_results/cook_conditional_full.csv) |
 | `eight_shape_territory_medians.png` | Medians inside quiet territory across eight emergence shapes | [eight_shape_territories.csv](replication_results/eight_shape_territories.csv) |
 
-Both bar charts use uniform priors over p and v. Each bar uses the full percentages from the table. The printed labels round independently, so their sum can differ from 100%. The share inside quiet territory in the first chart equals the sum of the two inside shares in the second.
+Both bar charts use uniform priors over p and v. Each segment uses its full unrounded share. The percentages round independently, so printed values can sum to slightly more or less than 100%. The two inside outcomes in the second chart partition the inside event in the first chart.
+
+For Olson’s shape with a log-uniform prior over μ₀ and prior B over q, the empty-skies figure computes all four shares from the [archived eight-shape evidence](data/paper_shape_evidence.csv). This gives the same 92.9442% inside probability as [eight_shape_occupancy.csv](replication_results/eight_shape_occupancy.csv), displayed as 92.9%. The separate benchmark simulation estimates 92.9528%. The two runs straddle a rounding boundary. The original simulation tables and their consistency checks are preserved. When the input row differs from the bundled benchmark, the figure uses the supplied row directly.
 
 The medians condition on being inside quiet territory. All four priors over q yield the same conditional distributions because the point mass at q = 0 contributes no weight inside quiet territory. The three individual figures and the eight-shape comparison use separate simulation estimates, so their medians can differ slightly.
 
